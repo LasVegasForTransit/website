@@ -92,10 +92,10 @@ void test('lists only the linkable channels a member’s roles open, in sidebar 
   assert.deepEqual(channelsOpenedBy(GUILD, roles, channels, []), []);
 });
 
-void test('describes each channel by its topic, or its category when it has none', () => {
+void test('describes each channel by its topic, and leaves channels without one undescribed', () => {
   assert.deepEqual(
     channelsOpenedBy(GUILD, roles, channels, [MEMBER, EVENTS]).map((c) => c.description),
-    ['members', 'Plan rides and meetups'],
+    [null, 'Plan rides and meetups'],
   );
   assert.equal(
     plainTopic(

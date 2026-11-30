@@ -15,7 +15,7 @@ import {
 export interface DiscordChannelLink {
   id: string;
   name: string;
-  /** The channel's Discord topic, or its category name when it has no topic. */
+  /** The channel's Discord topic as plain text, or null when it has none. */
   description: string | null;
 }
 export interface DiscordChannelsInput {
@@ -147,7 +147,6 @@ export function channelsOpenedBy(
     ...roles.flatMap((r): Array<[string, string]> => (r.name ? [[r.id, r.name]] : [])),
     ...channels.map((c): [string, string] => [c.id, c.name]),
   ]);
-  const category = (c: Channel) => (c.parentId ? (categories.get(c.parentId)?.name ?? null) : null);
   return channels
     .filter(
       (c) =>
@@ -159,7 +158,7 @@ export function channelsOpenedBy(
     .map((c) => ({
       id: c.id,
       name: c.name,
-      description: plainTopic(c.topic, names) ?? category(c),
+      description: plainTopic(c.topic, names),
     }));
 }
 
