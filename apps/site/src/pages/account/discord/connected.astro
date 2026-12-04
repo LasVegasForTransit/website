@@ -18,7 +18,9 @@ import { site } from '../../../lib/site';
         <p class="lede mt-4">{t('discord.connectedIntro')}</p>
 
         <div class="mt-8 border-2 border-on-surface p-6">
-          <p class="text-sm font-bold text-primary-ink">{t('discord.cardLabel')}</p>
+          <p class="text-sm font-bold text-primary-ink" data-slot="discord-member-since">
+            {t('discord.cardLabel')}
+          </p>
           <div class="mt-3 flex items-center gap-4">
             <span
               class="flex size-12 shrink-0 items-center justify-center bg-on-surface text-title-lg font-bold text-surface"

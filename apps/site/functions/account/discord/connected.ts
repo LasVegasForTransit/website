@@ -49,27 +49,18 @@ export function channelItems(guildId: string, channels: DiscordChannelLink[]): s
 }
 
 export interface MemberLabels {
-  memberSince: string | null;
   area: string | null;
   committees: DiscordConnectionSummary['committees'];
 }
 
-/** The labels on the member card: area first, then committees, then how long they've been a member. */
-export function labelItems({ memberSince, area, committees }: MemberLabels): string {
+/** The labels on the member card: area first, then committees. */
+export function labelItems({ area, committees }: MemberLabels): string {
   const labels = [
     ...(area ? [{ text: area, primary: true }] : []),
     ...committees.map((committee) => ({
       text: committee.lead ? t('discord.cardLead', { name: committee.name }) : committee.name,
       primary: false,
     })),
-    ...(memberSince
-      ? [
-          {
-            text: t('discord.cardSince', { date: formatMonthYear(new Date(memberSince)) }),
-            primary: false,
-          },
-        ]
-      : []),
   ];
   return labels
     .map(
@@ -77,6 +68,34 @@ export function labelItems({ memberSince, area, committees }: MemberLabels): str
         `<li class="${label.primary ? tagClass.primary : tagClass.default}">${escapeHtml(label.text)}</li>`,
     )
     .join('');
+}
+
+export interface MemberCard {
+  name: string;
+  username: string;
+  memberSince: string | null;
+  labels: string;
+}
+
+/** The member card: Discord account, how long they've been a member, and their labels. */
+export function fillMemberCard(rewriter: HTMLRewriter, card: MemberCard): HTMLRewriter {
+  let filled = rewriter
+    .on('[data-slot="discord-initial"]', showText(Array.from(card.name)[0]?.toUpperCase() ?? 'D'))
+    .on('[data-slot="discord-display-name"]', showText(card.name))
+    .on('[data-slot="discord-username"]', showText(`@${card.username}`));
+  if (card.memberSince)
+    filled = filled.on(
+      '[data-slot="discord-member-since"]',
+      showText(t('account.memberSince', { date: formatMonthYear(new Date(card.memberSince)) })),
+    );
+  if (card.labels)
+    filled = filled.on('[data-slot="discord-labels"]', {
+      element(element) {
+        element.removeAttribute('hidden');
+        element.setInnerContent(card.labels, { html: true });
+      },
+    });
+  return filled;
 }
 
 export function discordServerUrl(guildId: string | undefined): string | null {
@@ -102,27 +121,20 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
           roleIds: connection.roleIds,
         })
       : null;
-  const name = connection.displayName ?? connection.username;
   const session = await readSession(signed.platform, signed.sessionToken);
   const view = session ? await accountView(signed.platform.PLATFORM_DB, session.personId) : null;
-  const labels = labelItems({
+  const card: MemberCard = {
+    name: connection.displayName ?? connection.username,
+    username: connection.username,
     memberSince: view?.memberSince ?? null,
-    area: view ? (regionName(view.person.region_id) ?? view.person.place_name ?? null) : null,
-    committees: connection.committees,
-  });
+    labels: labelItems({
+      area: view ? (regionName(view.person.region_id) ?? view.person.place_name ?? null) : null,
+      committees: connection.committees,
+    }),
+  };
   return accountPage(env, request, '/account/discord/connected/', {
     fill: (rewriter) => {
-      let filled = rewriter
-        .on('[data-slot="discord-initial"]', showText(Array.from(name)[0]?.toUpperCase() ?? 'D'))
-        .on('[data-slot="discord-display-name"]', showText(name))
-        .on('[data-slot="discord-username"]', showText(`@${connection.username}`));
-      if (labels)
-        filled = filled.on('[data-slot="discord-labels"]', {
-          element(element) {
-            element.removeAttribute('hidden');
-            element.setInnerContent(labels, { html: true });
-          },
-        });
+      let filled = fillMemberCard(rewriter, card);
       if (channels?.length && guildId)
         filled = filled.on('[data-slot="discord-access"]', {
           element(element) {
