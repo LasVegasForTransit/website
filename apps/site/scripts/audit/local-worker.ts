@@ -19,8 +19,13 @@ async function availablePort(): Promise<number> {
   });
 }
 
+// A cold `wrangler dev` start takes about 8 seconds on a laptop and longer on
+// a shared CI runner that is also running other packages' tests.
+const READY_TIMEOUT_MS = 60_000;
+
 async function waitForWorker(url: string, process: ChildProcess): Promise<void> {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
     if (process.exitCode !== null) fail(`Wrangler exited with code ${process.exitCode}.`);
     try {
       const response = await fetch(url);
@@ -30,7 +35,7 @@ async function waitForWorker(url: string, process: ChildProcess): Promise<void> 
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  fail('Wrangler did not become ready within 15 seconds.');
+  fail(`Wrangler did not become ready within ${READY_TIMEOUT_MS / 1000} seconds.`);
 }
 
 async function stop(process: ChildProcess): Promise<void> {
