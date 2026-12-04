@@ -19,3 +19,10 @@ export const buttonClass = {
 } as const;
 
 export const linkClass = 'font-bold underline underline-offset-4 decoration-2 decoration-primary';
+
+/** A short label on a card, like an area or a committee. `tagClass.primary` marks the one that matters most. */
+const tagBase = 'inline-flex items-center border px-3 py-1 text-xs font-semibold';
+export const tagClass = {
+  primary: `${tagBase} border-primary text-on-surface`,
+  default: `${tagBase} border-outline text-on-surface-variant`,
+} as const;

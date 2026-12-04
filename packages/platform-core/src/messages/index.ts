@@ -110,6 +110,15 @@ export function formatDate(date: Date): string {
   }).format(date);
 }
 
+/** A month and year, like "Oct 2026". */
+export function formatMonthYear(date: Date): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: TIME_ZONE,
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
 /** A date with its year, like "Oct 5, 2026". */
 export function formatFullDate(date: Date): string {
   return new Intl.DateTimeFormat('en-US', {
