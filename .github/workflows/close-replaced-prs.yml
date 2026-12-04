@@ -1,0 +1,31 @@
+name: Close replaced pull requests
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close pull requests this one replaces
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          refs=$(printf '%s' "$BODY" | grep -oiE '\b(replaces|supersedes)[[:space:]]+#[0-9]+' | grep -oE '[0-9]+$' | sort -un || true)
+          for n in $refs; do
+            [ "$n" = "$NUMBER" ] && continue
+            state=$(gh api "repos/$REPO/pulls/$n" --jq .state 2>/dev/null || echo missing)
+            [ "$state" = open ] || continue
+            gh api "repos/$REPO/issues/$n/comments" -f body="Replaced by #$NUMBER, which merged."
+            gh api -X PATCH "repos/$REPO/pulls/$n" -f state=closed --silent
+            echo "Closed #$n"
+          done
