@@ -1,0 +1,23 @@
+---
+// The slim bar on task screens inside the account, such as the Discord
+// confirmation: the wordmark home and a way back to the account, without the
+// site's full navigation.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { linkClass } from './styles';
+---
+
+<header class="border-b border-outline-variant">
+  <div class="container-page flex h-16 items-center justify-between gap-4">
+    {
+      /* text-xl keeps the orange half of the wordmark at large-text contrast, as in the site header. */
+    }
+    <a
+      href="/"
+      class="shrink-0 text-xl font-extrabold tracking-tight whitespace-nowrap no-underline"
+    >
+      <span class="block leading-none">Las Vegans</span>
+      <span class="block leading-none text-primary">for Better Transit</span>
+    </a>
+    <a href="/account/" class={linkClass}>{t('header.account')}</a>
+  </div>
+</header>
