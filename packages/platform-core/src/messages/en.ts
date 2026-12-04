@@ -300,7 +300,6 @@ export const en = {
     connectedIntro: 'You’re in LVBT’s Discord server.',
     accessHeading: 'Your channels',
     cardLabel: 'LVBT member',
-    cardSince: 'Member since {date}',
     cardLead: '{name} lead',
     accessMember: 'Member channels',
     accessCommittee: '{name}',
