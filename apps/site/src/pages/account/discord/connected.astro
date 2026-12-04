@@ -1,62 +1,58 @@
 ---
 // The confirmation after a member connects Discord. Served through
-// functions/account/discord/connected.ts, which fills in the verified account
-// and the channels LVBT keeps in sync. Discord's own server onboarding covers
-// rules and channel picks, so this page only links to the server.
+// functions/account/discord/connected.ts, which fills in the verified account,
+// the member's labels and the channels LVBT keeps in sync. Discord's own
+// server onboarding covers rules and channel picks, so this page only links
+// to the server.
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Confirmation from '../../../components/app/Confirmation.astro';
 import { t } from '@lasvegasfortransit/platform-core/messages';
 import { buttonClass, linkClass } from '../../../components/app/styles';
 import { site } from '../../../lib/site';
 ---
 
-<BaseLayout title={t('discord.connectedTitle')} noindex navigation="instant">
-  <section class="container-page pt-12 pb-16 md:flex md:min-h-[70svh] md:items-center md:py-16">
-    <div
-      class="mx-auto grid w-full max-w-5xl gap-y-10 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-12 md:border-2 md:border-t-[6px] md:border-on-surface md:border-t-primary md:p-10"
-    >
-      <div class="md:col-start-1 md:row-start-1">
-        <h1 class="text-headline-lg">{t('discord.connectedHeading')}</h1>
+<BaseLayout title={t('discord.connectedTitle')} noindex navigation="instant" chrome="app">
+  <section class="container-page pt-12 pb-16 md:pt-16 md:pb-24">
+    <div class="mx-auto max-w-2xl">
+      <Confirmation heading={t('discord.connectedHeading')}>
         <p class="lede mt-4">{t('discord.connectedIntro')}</p>
 
-        <div class="mt-6 flex items-center gap-3">
-          <span
-            class="flex size-10 shrink-0 items-center justify-center bg-on-surface font-bold text-surface"
-            aria-hidden="true"
-            data-slot="discord-initial">D</span
-          >
-          <div class="min-w-0 leading-tight [overflow-wrap:anywhere]">
-            <p class="font-bold" data-slot="discord-display-name"></p>
-            <p class="text-on-surface-variant" data-slot="discord-username"></p>
+        <div class="mt-8 border-2 border-on-surface p-6">
+          <p class="text-sm font-bold text-primary-ink">{t('discord.cardLabel')}</p>
+          <div class="mt-3 flex items-center gap-4">
+            <span
+              class="flex size-12 shrink-0 items-center justify-center bg-on-surface text-title-lg font-bold text-surface"
+              aria-hidden="true"
+              data-slot="discord-initial">D</span
+            >
+            <div class="min-w-0 leading-tight [overflow-wrap:anywhere]">
+              <p class="text-title-lg font-bold" data-slot="discord-display-name"></p>
+              <p class="mt-1 text-on-surface-variant" data-slot="discord-username"></p>
+            </div>
           </div>
+          <ul class="mt-5 flex flex-wrap gap-2" data-slot="discord-labels" hidden></ul>
         </div>
-      </div>
 
-      <div
-        class="md:col-start-2 md:row-span-2 md:row-start-1 md:border-l md:border-outline-variant md:pl-12"
-      >
-        <h2 class="text-title-lg">{t('discord.accessHeading')}</h2>
-        <ul class="mt-2" data-slot="discord-access">
-          <li class="py-2" data-slot="discord-access-member" hidden>{t('discord.accessMember')}</li>
+        <h2 class="text-title-lg mt-10">{t('discord.accessHeading')}</h2>
+        <ul class="mt-4 space-y-3" data-slot="discord-access">
+          <li data-slot="discord-access-member" hidden>{t('discord.accessMember')}</li>
           <li data-slot="discord-access-committees" hidden></li>
         </ul>
         <p class="mt-4" data-slot="discord-access-none" hidden>
           <a href="/join/#team" class={linkClass}>{t('discord.accessNoCommittees')}</a>
         </p>
-      </div>
 
-      <div class="md:col-start-1 md:row-start-2 md:self-end">
-        <p>{t('discord.startIntro')}</p>
-        <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <a
-            href={site.social.discord ?? 'https://discord.com/app'}
-            class={buttonClass.primary}
-            data-slot="discord-open">{t('discord.startOpen')}</a
-          >
-          <a href="/account/" class={linkClass} data-slot="discord-return-link"
-            >{t('discord.startAccount')}</a
-          >
+        <div class="mt-10 border-t border-outline-variant pt-8">
+          <p data-slot="discord-say-hi-reason" hidden>{t('discord.sayHiReason')}</p>
+          <div class="mt-4 first:mt-0">
+            <a
+              href={site.social.discord ?? 'https://discord.com/app'}
+              class={buttonClass.primary}
+              data-slot="discord-open">{t('discord.startOpen')}</a
+            >
+          </div>
         </div>
-      </div>
+      </Confirmation>
     </div>
   </section>
 </BaseLayout>

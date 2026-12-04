@@ -4,36 +4,32 @@
 // Discord. It reads the verified account and the roles LVBT keeps in sync,
 // then hands off to Discord, whose server onboarding covers the rest.
 
-import { t } from '@lasvegasfortransit/platform-core/messages';
+import { formatMonthYear, t } from '@lasvegasfortransit/platform-core/messages';
+import { regionName } from '@lasvegasfortransit/platform-core/regions';
+import { readSession } from '@lasvegasfortransit/platform-storage/auth';
 import { escapeHtml } from '@lasvegasfortransit/platform-integrations/email';
 import { isDiscordId as discordId } from '@lasvegasfortransit/platform-core/discord-identity';
 import {
   DiscordLinkService,
   type DiscordConnectionSummary,
 } from '@lasvegasfortransit/platform-storage/discord-link';
-import { readCookie } from '@lasvegasfortransit/platform-core/web-auth';
 import {
   requestDiscordChannels,
   type DiscordChannelLink,
 } from '@lasvegasfortransit/platform-integrations/discord-channels';
-import { linkClass } from '../../../src/components/app/styles';
+import { linkClass, tagClass } from '../../../src/components/app/styles';
+import { accountView } from '../../../platform/account';
 import { accountPage } from '../_account';
 import { show, showText } from '../../join/_page';
 import type { SignInPagesEnv } from '../../sign-in/_shared';
-import {
-  DISCORD_NEXT_COOKIE,
-  discordMember,
-  discordNextCookie,
-  discordReply,
-  discordReturnPath,
-} from './_discord';
+import { discordMember, discordReply } from './_discord';
 
 /** One list item per synced committee, in the order the summary gives them. */
 export function committeeItems(connection: DiscordConnectionSummary): string {
   return connection.committees
     .map(
       (committee) =>
-        `<li class="py-2">${escapeHtml(
+        `<li>${escapeHtml(
           committee.lead
             ? t('discord.accessLead', { name: committee.name })
             : t('discord.accessCommittee', { name: committee.name }),
@@ -47,7 +43,38 @@ export function channelItems(guildId: string, channels: DiscordChannelLink[]): s
   return channels
     .map(
       (channel) =>
-        `<li class="py-2 last:pb-0"><a href="https://discord.com/channels/${guildId}/${channel.id}" class="inline-flex min-h-11 items-center ${linkClass}">#${escapeHtml(channel.name)}</a>${channel.description ? `<p class="-mt-2 text-on-surface-variant">${escapeHtml(channel.description)}</p>` : ''}</li>`,
+        `<li><a href="https://discord.com/channels/${guildId}/${channel.id}" class="${linkClass}">#${escapeHtml(channel.name)}</a>${channel.description ? `<p class="mt-1 text-on-surface-variant">${escapeHtml(channel.description)}</p>` : ''}</li>`,
+    )
+    .join('');
+}
+
+export interface MemberLabels {
+  memberSince: string | null;
+  area: string | null;
+  committees: DiscordConnectionSummary['committees'];
+}
+
+/** The labels on the member card: area first, then committees, then how long they've been a member. */
+export function labelItems({ memberSince, area, committees }: MemberLabels): string {
+  const labels = [
+    ...(area ? [{ text: area, primary: true }] : []),
+    ...committees.map((committee) => ({
+      text: committee.lead ? t('discord.cardLead', { name: committee.name }) : committee.name,
+      primary: false,
+    })),
+    ...(memberSince
+      ? [
+          {
+            text: t('discord.cardSince', { date: formatMonthYear(new Date(memberSince)) }),
+            primary: false,
+          },
+        ]
+      : []),
+  ];
+  return labels
+    .map(
+      (label) =>
+        `<li class="${label.primary ? tagClass.primary : tagClass.default}">${escapeHtml(label.text)}</li>`,
     )
     .join('');
 }
@@ -65,9 +92,6 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
       : discordReply(null, 303, { Location: '/account/discord/' });
   const connection = await new DiscordLinkService(signed.platform).connection(signed.sessionToken);
   if (!connection) return discordReply(null, 303, { Location: '/account/discord/' });
-  const returnTo = discordReturnPath(
-    decodeURIComponent(readCookie(request, DISCORD_NEXT_COOKIE) ?? ''),
-  );
   const server = discordServerUrl(env.LVBT_DISCORD_GUILD_ID);
   const guildId = server ? env.LVBT_DISCORD_GUILD_ID : undefined;
   // Live channel names come from the jobs Worker; without them the page lists roles by name.
@@ -79,12 +103,26 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
         })
       : null;
   const name = connection.displayName ?? connection.username;
-  const response = await accountPage(env, request, '/account/discord/connected/', {
+  const session = await readSession(signed.platform, signed.sessionToken);
+  const view = session ? await accountView(signed.platform.PLATFORM_DB, session.personId) : null;
+  const labels = labelItems({
+    memberSince: view?.memberSince ?? null,
+    area: view ? (regionName(view.person.region_id) ?? view.person.place_name ?? null) : null,
+    committees: connection.committees,
+  });
+  return accountPage(env, request, '/account/discord/connected/', {
     fill: (rewriter) => {
       let filled = rewriter
         .on('[data-slot="discord-initial"]', showText(Array.from(name)[0]?.toUpperCase() ?? 'D'))
         .on('[data-slot="discord-display-name"]', showText(name))
         .on('[data-slot="discord-username"]', showText(`@${connection.username}`));
+      if (labels)
+        filled = filled.on('[data-slot="discord-labels"]', {
+          element(element) {
+            element.removeAttribute('hidden');
+            element.setInnerContent(labels, { html: true });
+          },
+        });
       if (channels?.length && guildId)
         filled = filled.on('[data-slot="discord-access"]', {
           element(element) {
@@ -103,23 +141,24 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
       }
       if (!connection.committees.length)
         filled = filled.on('[data-slot="discord-access-none"]', show());
-      if (server)
+      // The first channel is where a new member says hi; without one, the button opens the server.
+      const first = channels?.[0];
+      if (first && guildId)
+        filled = filled
+          .on('[data-slot="discord-say-hi-reason"]', show())
+          .on('[data-slot="discord-open"]', {
+            element(element) {
+              element.setAttribute('href', `https://discord.com/channels/${guildId}/${first.id}`);
+            },
+          })
+          .on('[data-slot="discord-open"]', showText(t('discord.sayHi', { name: first.name })));
+      else if (server)
         filled = filled.on('[data-slot="discord-open"]', {
           element(element) {
             element.setAttribute('href', server);
           },
         });
-      if (returnTo)
-        filled = filled
-          .on('[data-slot="discord-return-link"]', {
-            element(element) {
-              element.setAttribute('href', returnTo);
-            },
-          })
-          .on('[data-slot="discord-return-link"]', showText(t('discord.startReturn')));
       return filled;
     },
   });
-  if (returnTo) response.headers.append('Set-Cookie', discordNextCookie(''));
-  return response;
 };

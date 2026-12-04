@@ -24,10 +24,22 @@ export async function confirmConnection(page: Page, screenshot: string): Promise
     await page.getByText(text, { exact: true }).waitFor();
   assert.equal(await page.getByText('Committees', { exact: true }).count(), 0);
   assert.equal(await page.getByRole('link', { name: '#welcome', exact: true }).count(), 0);
+  // The member card labels their committees and how long they've been a member.
+  const labels = page.locator('[data-slot="discord-labels"] li');
+  assert.deepEqual((await labels.allTextContents()).slice(0, 2), [
+    'Civic Tech Team',
+    'Events Committee',
+  ]);
+  assert.match((await labels.last().textContent()) ?? '', /^Member since [A-Z][a-z]{2} \d{4}$/);
+  // The one action takes them to the first channel to say hi, with a reason to.
+  await page
+    .getByText('Members there can help you find a committee and your next event.', { exact: true })
+    .waitFor();
   assert.equal(
-    await page.getByRole('link', { name: 'Open Discord', exact: true }).getAttribute('href'),
-    'https://discord.com/channels/111111111111111111',
+    await page.getByRole('link', { name: 'Say hi in #members', exact: true }).getAttribute('href'),
+    'https://discord.com/channels/111111111111111111/123000000000000002',
   );
+  assert.equal(await page.getByText('Return to where you left off').count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.screenshot({ path: screenshot, fullPage: true, animations: 'disabled' });
 }
