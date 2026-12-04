@@ -5,6 +5,7 @@ import '../styles/global.css';
 import '../styles/print.css';
 import Header from '../components/site/Header.astro';
 import Footer from '../components/site/Footer.astro';
+import AppHeader from '../components/app/AppHeader.astro';
 import StructuredData from '../components/seo/StructuredData.astro';
 import { site } from '../lib/site';
 import { organizationSchema } from '../lib/structured-data';
@@ -17,7 +18,8 @@ interface Props {
   ogImage?: string | undefined;
   noindex?: boolean;
   searchIndex?: boolean;
-  chrome?: 'site' | 'none';
+  /** 'app' swaps the site header and footer for the slim account bar. */
+  chrome?: 'site' | 'app' | 'none';
   mainClass?: string | undefined;
   navigation?: 'animated' | 'instant';
   /**
@@ -132,7 +134,7 @@ const canonical = canonicalUrl(Astro.url.pathname);
     }
     {chrome === 'site' && <div class="site-scroll-progress" aria-hidden="true" />}
     {
-      chrome === 'site' && (
+      chrome !== 'none' && (
         <a href="#main" class="skip-link">
           Skip to content
         </a>
@@ -149,6 +151,7 @@ const canonical = canonicalUrl(Astro.url.pathname);
     }
     <div class="min-h-dvh flex flex-col">
       {chrome === 'site' && <Header />}
+      {chrome === 'app' && <AppHeader />}
       {
         chrome === 'site' && (
           <div data-print-topbar class="hidden" aria-hidden="true">
