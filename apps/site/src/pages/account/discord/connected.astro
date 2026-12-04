@@ -12,9 +12,9 @@ import { site } from '../../../lib/site';
 <BaseLayout title={t('discord.connectedTitle')} noindex navigation="instant">
   <section class="container-page pt-12 pb-16 md:flex md:min-h-[70svh] md:items-center md:py-16">
     <div
-      class="mx-auto grid w-full max-w-5xl gap-y-10 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-x-12 md:border-2 md:border-t-[6px] md:border-on-surface md:border-t-primary md:p-12"
+      class="mx-auto grid w-full max-w-5xl gap-y-10 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-12 md:border-2 md:border-t-[6px] md:border-on-surface md:border-t-primary md:p-10"
     >
-      <div>
+      <div class="md:col-start-1 md:row-start-1">
         <h1 class="text-headline-lg">{t('discord.connectedHeading')}</h1>
         <p class="lede mt-4">{t('discord.connectedIntro')}</p>
 
@@ -31,7 +31,9 @@ import { site } from '../../../lib/site';
         </div>
       </div>
 
-      <div class="md:border-l md:border-outline-variant md:pl-12">
+      <div
+        class="md:col-start-2 md:row-span-2 md:row-start-1 md:border-l md:border-outline-variant md:pl-12"
+      >
         <h2 class="text-title-lg">{t('discord.accessHeading')}</h2>
         <ul class="mt-2" data-slot="discord-access">
           <li class="py-2" data-slot="discord-access-member" hidden>{t('discord.accessMember')}</li>
@@ -42,11 +44,9 @@ import { site } from '../../../lib/site';
         </p>
       </div>
 
-      <div
-        class="md:col-span-2 md:flex md:items-center md:justify-between md:gap-8 md:border-t md:border-outline-variant md:pt-10"
-      >
+      <div class="md:col-start-1 md:row-start-2 md:self-end">
         <p>{t('discord.startIntro')}</p>
-        <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-4 md:mt-0">
+        <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-4">
           <a
             href={site.social.discord ?? 'https://discord.com/app'}
             class={buttonClass.primary}
