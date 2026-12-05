@@ -4,6 +4,8 @@
  *   mobile  mobile against dist/ with mobile CWV budgets
  *   prod    mobile against production, retaining the mobile thresholds
  *
+ * `LIGHTHOUSE_SHARD` (e.g. `2/4`) limits a run to one slice of the routes.
+ *
  * `sampledPaths` derives URLs from the built sitemap. Dist presets serve
  * `.../index.html`; production uses absolute URLs. Scheduled production
  * audits can run without dist/ and use the evergreen fallback routes.
@@ -64,7 +66,19 @@ function sampledPaths(distDir) {
   return out;
 }
 
-const paths = sampledPaths(DIST_DIR) ?? FALLBACK_PATHS;
+// LIGHTHOUSE_SHARD=INDEX/TOTAL audits every TOTAL-th route starting at INDEX,
+// so CI can split one preset across parallel jobs. Unset audits every route.
+function shardOf(all) {
+  const shard = process.env.LIGHTHOUSE_SHARD?.trim();
+  if (!shard) return all;
+  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard);
+  const index = Number(match?.[1]);
+  const total = Number(match?.[2]);
+  if (!match || index > total) throw new Error(`Invalid LIGHTHOUSE_SHARD: ${shard}`);
+  return all.filter((_, position) => position % total === index - 1);
+}
+
+const paths = shardOf(sampledPaths(DIST_DIR) ?? FALLBACK_PATHS);
 const distUrl = paths.map((p) =>
   p === '/' ? 'http://localhost/index.html' : `http://localhost${p}index.html`,
 );
