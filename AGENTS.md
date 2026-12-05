@@ -212,3 +212,9 @@ markers or GitHub-side prose checks.
 - [`docs/standards/git-guidelines.md`](./docs/standards/git-guidelines.md)
 - [`docs/explanation/events-pipeline.md`](./docs/explanation/events-pipeline.md)
 - [`README.md`](./README.md)
+
+## Shared resource policy
+
+Follow the shared [resource policy](.lvbt/agent-resource-policy.md) before running work.
+
+This shared policy supplements the project-specific instructions in this file.
