@@ -74,9 +74,17 @@ void test('CI runs the required gate with full history and no duplicate security
     new URL('../../../.github/workflows/ci.yml', import.meta.url),
     'utf8',
   );
-  assert.match(workflow, /name: Validate/);
+  assert.match(workflow, /^ {4}name: Validate$/m);
   assert.match(workflow, /fetch-depth: 0/);
-  assert.match(workflow, /run: pnpm check/);
+  // The parallel jobs together cover every command in `pnpm check`.
+  assert.match(workflow, /run: pnpm format:check/);
+  assert.match(workflow, /run: pnpm exec markdownlint-cli2/);
+  assert.match(workflow, /run: pnpm exec lvbt check/);
+  assert.match(workflow, /run: pnpm exec turbo run lint check-types validate/);
+  assert.match(workflow, /run: pnpm exec turbo run test \$\{\{ matrix.filter \}\}/);
+  assert.match(workflow, /turbo run test:ui-contracts --filter=@lasvegasfortransit\/site/);
+  // The required check fails unless every parallel job succeeded.
+  assert.match(workflow, /needs: \[static, test, ui-contracts, staff-workflows, staff-release\]/);
   assert.doesNotMatch(
     workflow,
     /name: Dependency audit|name: Secret scan|docker run|run: pnpm audit/,
@@ -90,7 +98,7 @@ void test('saved staff builds receive the same public website settings as CI', a
     'utf8',
   );
   const environment = (staff.split('\n    steps:')[0] ?? '').split('\n');
-  const settings = [...ci.matchAll(/^ {6}(PUBLIC_LVBT_[A-Z_]+): (.+)$/gm)];
+  const settings = [...ci.matchAll(/^ {2}(PUBLIC_LVBT_[A-Z_]+): (.+)$/gm)];
   assert.ok(settings.some((setting) => setting[1] === 'PUBLIC_LVBT_LINKEDIN'));
   assert.ok(settings.some((setting) => setting[1] === 'PUBLIC_LVBT_DONATE_URL'));
   for (const [, name, value] of settings)

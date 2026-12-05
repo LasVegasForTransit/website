@@ -1,5 +1,7 @@
 # The organization ruleset requires one status check named "Validate" on every
-# pull request. Add steps to this job rather than renaming it.
+# pull request and merge group. The jobs below run `pnpm check` and the browser
+# suites in parallel; the final "Validate" job passes only when every one of
+# them succeeded. Add new checks as jobs listed in its `needs`, not by renaming it.
 name: CI
 
 on:
@@ -18,22 +20,25 @@ concurrency:
   # Cancelling a running merge-group check drops the queued pull request.
   cancel-in-progress: ${{ github.event_name != 'merge_group' }}
 
+# Deployment config baked into the static HTML — see apps/site/src/lib/site.ts.
+# apps/site/turbo.json passes these through to every build below.
+env:
+  PUBLIC_LVBT_INSTAGRAM: ${{ vars.PUBLIC_LVBT_INSTAGRAM }}
+  PUBLIC_LVBT_LINKEDIN: ${{ vars.PUBLIC_LVBT_LINKEDIN }}
+  PUBLIC_LVBT_BLUESKY: ${{ vars.PUBLIC_LVBT_BLUESKY }}
+  PUBLIC_LVBT_DISCORD: ${{ vars.PUBLIC_LVBT_DISCORD }}
+  PUBLIC_LVBT_DONATE_URL: ${{ vars.PUBLIC_LVBT_DONATE_URL }}
+  PUBLIC_LVBT_MEMBERSHIP_FORM_URL: ${{ vars.PUBLIC_LVBT_MEMBERSHIP_FORM_URL }}
+  PUBLIC_LVBT_NEWSLETTER_URL: ${{ vars.PUBLIC_LVBT_NEWSLETTER_URL }}
+  PUBLIC_LVBT_NEWSLETTER_FEED_URL: ${{ vars.PUBLIC_LVBT_NEWSLETTER_FEED_URL }}
+
 jobs:
-  validate:
-    name: Validate
+  # Everything in `pnpm check` except the test suites and UI contracts, which
+  # run in the jobs after this one.
+  static:
+    name: Lint, types and builds
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    # Deployment config baked into the static HTML — see apps/site/src/lib/site.ts.
-    # apps/site/turbo.json passes these through to the build pnpm check runs.
-    env:
-      PUBLIC_LVBT_INSTAGRAM: ${{ vars.PUBLIC_LVBT_INSTAGRAM }}
-      PUBLIC_LVBT_LINKEDIN: ${{ vars.PUBLIC_LVBT_LINKEDIN }}
-      PUBLIC_LVBT_BLUESKY: ${{ vars.PUBLIC_LVBT_BLUESKY }}
-      PUBLIC_LVBT_DISCORD: ${{ vars.PUBLIC_LVBT_DISCORD }}
-      PUBLIC_LVBT_DONATE_URL: ${{ vars.PUBLIC_LVBT_DONATE_URL }}
-      PUBLIC_LVBT_MEMBERSHIP_FORM_URL: ${{ vars.PUBLIC_LVBT_MEMBERSHIP_FORM_URL }}
-      PUBLIC_LVBT_NEWSLETTER_URL: ${{ vars.PUBLIC_LVBT_NEWSLETTER_URL }}
-      PUBLIC_LVBT_NEWSLETTER_FEED_URL: ${{ vars.PUBLIC_LVBT_NEWSLETTER_FEED_URL }}
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,14 +50,124 @@ jobs:
       - name: Setup Node + pnpm
         uses: ./.github/actions/setup-node-pnpm
 
+      - name: Format
+        run: pnpm format:check
+
+      - name: Markdown
+        run: pnpm exec markdownlint-cli2
+
+      - name: Repository standard
+        run: pnpm exec lvbt check
+
+      - name: Lint, types, builds and security scans
+        run: pnpm exec turbo run lint check-types validate
+
+  test:
+    name: Test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: site
+            filter: --filter=@lasvegasfortransit/site
+            browser: true
+          - name: staff
+            filter: --filter=@lasvegasfortransit/staff
+            browser: true
+          - name: platform-storage
+            filter: --filter=@lasvegasfortransit/platform-storage
+          - name: platform-integrations
+            filter: --filter=@lasvegasfortransit/platform-integrations
+          - name: jobs
+            filter: --filter=@lasvegasfortransit/jobs
+          - name: other packages
+            filter: >-
+              --filter=@lasvegasfortransit/workspace-connector
+              --filter=@lasvegasfortransit/platform-core --filter=@lasvegasfortransit/member-backups
+              --filter=@lasvegasfortransit/deploy
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node + pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Install validation browser
+        if: ${{ matrix.browser }}
+        run: pnpm --dir apps/site exec playwright install --with-deps chromium
+
+      - name: Test
+        run: pnpm exec turbo run test ${{ matrix.filter }}
+
+  ui-contracts:
+    name: UI contracts (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node + pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
       - name: Install validation browser
         run: pnpm --dir apps/site exec playwright install --with-deps chromium
 
-      - name: Check
-        run: pnpm check
+      - name: Build and verify UI contracts
+        run: >-
+          pnpm exec turbo run test:ui-contracts --filter=@lasvegasfortransit/site -- --shard ${{
+          matrix.shard }}/3
+
+  staff-workflows:
+    name: Staff workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node + pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Install validation browser
+        run: pnpm --dir apps/site exec playwright install --with-deps chromium
+
+      - name: Build applications
+        run: pnpm exec turbo run build
 
       - name: Verify compiled staff workflows
         run: pnpm -C apps/staff test:e2e
+
+  staff-release:
+    name: Staff handoff, audit and release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node + pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Install validation browser
+        run: pnpm --dir apps/site exec playwright install --with-deps chromium
+
+      - name: Build applications
+        run: pnpm exec turbo run build
 
       - name: Verify member-to-staff browser handoff
         run: pnpm -C apps/site test:staff-link
@@ -66,3 +181,20 @@ jobs:
         run: |
           pnpm staff:release package --directory "$RUNNER_TEMP/staff-release" --commit "$GITHUB_SHA" --release-id "$RELEASE_ID"
           pnpm staff:release check --directory "$RUNNER_TEMP/staff-release" --commit "$GITHUB_SHA" --release-id "$RELEASE_ID"
+
+  validate:
+    name: Validate
+    if: ${{ always() }}
+    needs: [static, test, ui-contracts, staff-workflows, staff-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every check to pass
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if [ "$(jq '[.[] | select(. != "success")] | length' <<<"$RESULTS")" != 0 ]; then
+            echo 'At least one CI job did not succeed.' >&2
+            exit 1
+          fi
