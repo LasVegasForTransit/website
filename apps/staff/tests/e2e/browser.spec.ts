@@ -34,6 +34,9 @@ try {
       },
       redirect: 'manual',
     });
+  // The budget is for search, not for the local Worker's first request after
+  // startup, so warm it with a different search before timing this one.
+  await (await request('/people/?q=Rider00001&zip=89104')).text();
   const started = performance.now();
   const roster = await request('/people/?q=Rider01234&zip=89104');
   const html = await roster.text();
