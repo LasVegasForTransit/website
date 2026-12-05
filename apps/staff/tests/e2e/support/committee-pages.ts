@@ -30,6 +30,8 @@ export async function exerciseCommitteePages(page: Page, fixture: Fixture) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await list.getByRole('link', { name: 'Events Committee', exact: true }).click();
   const roster = page.getByRole('list', { name: 'Current committee members', exact: true });
+  // count() doesn't wait, so let the committee page load before reading its roster.
+  await roster.waitFor();
   assert.equal(await roster.locator('li').count(), 2);
   assert.ok((await roster.textContent())?.includes('Leon Staff'));
   await page.getByRole('link', { name: 'Edit committee', exact: true }).click();
