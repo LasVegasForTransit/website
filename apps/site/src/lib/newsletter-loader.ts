@@ -15,6 +15,7 @@
 
 import type { Loader } from 'astro/loaders';
 import { XMLParser } from 'fast-xml-parser';
+import { fetchFeedText } from './fetch-feed';
 import { site } from './site';
 import { truncate } from './truncate';
 
@@ -104,11 +105,7 @@ export function beehiivNewsletterLoader(): Loader {
       }
 
       logger.info(`Fetching newsletter feed from ${feedUrl}`);
-      const res = await fetch(feedUrl);
-      if (!res.ok) {
-        throw new Error(`Failed to fetch newsletter RSS feed: ${res.status} ${res.statusText}`);
-      }
-      const xml = await res.text();
+      const xml = await fetchFeedText(feedUrl, 'newsletter RSS feed');
 
       const parser = new XMLParser({
         ignoreAttributes: false,
