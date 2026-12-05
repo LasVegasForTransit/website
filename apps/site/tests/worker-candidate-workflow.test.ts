@@ -83,8 +83,12 @@ void test('CI runs the required gate with full history and no duplicate security
   assert.match(workflow, /run: pnpm exec turbo run lint check-types validate/);
   assert.match(workflow, /run: pnpm exec turbo run test \$\{\{ matrix.filter \}\}/);
   assert.match(workflow, /turbo run test:ui-contracts --filter=@lasvegasfortransit\/site/);
-  // The required check fails unless every parallel job succeeded.
-  assert.match(workflow, /needs: \[static, test, ui-contracts, staff-workflows, staff-release\]/);
+  // The required check fails unless every parallel job, the site Audit included, succeeded.
+  assert.match(workflow, /uses: \.\/\.github\/workflows\/audit\.yml/);
+  assert.match(
+    workflow,
+    /needs: \[static, test, ui-contracts, staff-workflows, staff-release, audit\]/,
+  );
   assert.doesNotMatch(
     workflow,
     /name: Dependency audit|name: Secret scan|docker run|run: pnpm audit/,

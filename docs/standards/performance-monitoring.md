@@ -49,12 +49,14 @@ requires investigation; the number alone does not identify a memory leak.
 
 ## Synthetic checks (CI)
 
-[The Audit workflow](../../.github/workflows/audit.yml) runs on pull requests and pushes to `main`.
-These performance checks must pass:
+[The Audit workflow](../../.github/workflows/audit.yml) runs inside CI on every pull request and
+merge-queue entry. The required `Validate` check fails unless every Audit job passes, so a failure
+blocks the merge. These performance checks must pass:
 
 - **Lighthouse desktop and mobile** load a sample from the built sitemap. The config keeps one
-  detail page under each of `/events/`, `/join/` and `/projects/`, plus the other routes. Both
-  presets block merging on failure. Mobile uses the Moto G4 and slow-4G test settings.
+  detail page under each of `/events/`, `/join/` and `/projects/`, plus the other routes. Each
+  preset runs as four parallel jobs that split the routes (`LIGHTHOUSE_SHARD`). Both presets block
+  merging on failure. Mobile uses the Moto G4 and slow-4G test settings.
 - **Runtime memory** checks sitemap pages in Chromium. It scrolls the page and requests garbage
   collection, which frees unused objects, before comparing memory with the 30 MB limit.
 - **Bundle size** compresses CSS and JS from `dist/_astro` and `dist/scripts`, then checks the

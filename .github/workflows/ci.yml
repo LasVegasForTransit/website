@@ -1,7 +1,8 @@
 # The organization ruleset requires one status check named "Validate" on every
-# pull request and merge group. The jobs below run `pnpm check` and the browser
-# suites in parallel; the final "Validate" job passes only when every one of
-# them succeeded. Add new checks as jobs listed in its `needs`, not by renaming it.
+# pull request and merge group. The jobs below run `pnpm check`, the browser
+# suites and the site Audit in parallel; the final "Validate" job passes only
+# when every one of them succeeded. Add a new check as a job listed in its
+# `needs`, not by renaming it.
 name: CI
 
 on:
@@ -13,6 +14,8 @@ on:
 
 permissions:
   contents: read
+  # Audit reads the artifacts its own build job uploads.
+  actions: read
   packages: read
 
 concurrency:
@@ -69,21 +72,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Two groups of about three minutes each keep runners free for Audit.
         include:
-          - name: site
-            filter: --filter=@lasvegasfortransit/site
-            browser: true
-          - name: staff
-            filter: --filter=@lasvegasfortransit/staff
-            browser: true
-          - name: platform-storage
-            filter: --filter=@lasvegasfortransit/platform-storage
-          - name: platform-integrations
-            filter: --filter=@lasvegasfortransit/platform-integrations
-          - name: jobs
-            filter: --filter=@lasvegasfortransit/jobs
-          - name: other packages
+          - name: site, staff, integrations
             filter: >-
+              --filter=@lasvegasfortransit/site --filter=@lasvegasfortransit/staff
+              --filter=@lasvegasfortransit/platform-integrations
+            browser: true
+          - name: storage, jobs, other packages
+            filter: >-
+              --filter=@lasvegasfortransit/platform-storage --filter=@lasvegasfortransit/jobs
               --filter=@lasvegasfortransit/workspace-connector
               --filter=@lasvegasfortransit/platform-core --filter=@lasvegasfortransit/member-backups
               --filter=@lasvegasfortransit/deploy
@@ -104,13 +102,13 @@ jobs:
         run: pnpm exec turbo run test ${{ matrix.filter }}
 
   ui-contracts:
-    name: UI contracts (${{ matrix.shard }}/3)
+    name: UI contracts (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -182,10 +180,14 @@ jobs:
           pnpm staff:release package --directory "$RUNNER_TEMP/staff-release" --commit "$GITHUB_SHA" --release-id "$RELEASE_ID"
           pnpm staff:release check --directory "$RUNNER_TEMP/staff-release" --commit "$GITHUB_SHA" --release-id "$RELEASE_ID"
 
+  audit:
+    name: Audit
+    uses: ./.github/workflows/audit.yml
+
   validate:
     name: Validate
     if: ${{ always() }}
-    needs: [static, test, ui-contracts, staff-workflows, staff-release]
+    needs: [static, test, ui-contracts, staff-workflows, staff-release, audit]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
