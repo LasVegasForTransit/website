@@ -40,9 +40,12 @@ void test('manual retained staging preserves artifact verification and publicati
 });
 
 void test('source checks, production controls and calendar dispatch remain separate', async () => {
-  assert.ok(events(await workflow('ci')).includes('pull_request'));
-  assert.ok(events(await workflow('audit')).includes('push'));
-  assert.ok(events(await workflow('audit')).includes('pull_request'));
+  const ci = await workflow('ci');
+  assert.ok(events(ci).includes('pull_request'));
+  assert.ok(events(ci).includes('merge_group'));
+  // Audit gates every pull request and merge-queue entry through CI's Validate job.
+  assert.ok(events(await workflow('audit')).includes('workflow_call'));
+  assert.match(ci, /uses: \.\/\.github\/workflows\/audit\.yml/);
   assert.ok(events(await workflow('build-staff-release')).includes('push'));
   assert.deepEqual(events(await workflow('deploy-worker-candidate')), ['workflow_dispatch']);
   assert.deepEqual(events(await workflow('deploy-staff-production')), ['workflow_dispatch']);
