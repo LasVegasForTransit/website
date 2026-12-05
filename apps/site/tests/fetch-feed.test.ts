@@ -8,9 +8,9 @@ afterEach(() => {
 });
 
 function respondWith(...outcomes: Array<Response | Error>) {
-  const calls: string[] = [];
-  globalThis.fetch = (input) => {
-    calls.push(String(input));
+  const calls = { length: 0 };
+  globalThis.fetch = () => {
+    calls.length += 1;
     const next = outcomes.shift();
     if (!next) throw new Error('Unexpected extra request');
     return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
