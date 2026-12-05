@@ -1,4 +1,5 @@
 import type { AstroIntegrationLogger } from 'astro';
+import { fetchFeedText } from './fetch-feed';
 
 /**
  * Downloads the calendar feed. CI builds what we deploy, so an unreachable
@@ -10,10 +11,7 @@ export async function fetchCalendarFeed(
   logger: Pick<AstroIntegrationLogger, 'warn'>,
 ): Promise<string | null> {
   try {
-    const res = await fetch(url);
-    if (!res.ok)
-      throw new Error(`Failed to fetch calendar ICS feed: ${res.status} ${res.statusText}`);
-    return await res.text();
+    return await fetchFeedText(url, 'calendar ICS feed');
   } catch (error) {
     if (process.env.CI) throw error;
     const reason = error instanceof Error ? error.message : String(error);
