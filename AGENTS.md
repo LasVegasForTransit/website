@@ -140,6 +140,14 @@ detailed execution receipts out of public docs. Follow
 Pre-approval to commit applies only when the user has explicitly said "commit" / "commit when done"
 / similar in the current task. Otherwise, surface the proposed message and wait.
 
+## Before starting a change
+
+Fetch `main` and check open and recently merged pull requests for the same work. If it is already
+done or in flight, stop and report it. Push to an existing pull request's branch instead of opening
+a replacement; when you must replace one, write `Replaces #N` in the new body so the original
+closes. Rebase onto `main` to update a branch, and keep a linear series of logical commits instead
+of squashing them into one.
+
 ## Create GitHub issues and pull requests
 
 Use the mandatory `github-contribution` skill from the pinned `lvbt-contributions` plugin whenever a
