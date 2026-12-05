@@ -47,9 +47,14 @@ export async function validateRetainedUiArtifact(
   }
 }
 
-async function browserContracts(origin: string, assetsDirectory?: string): Promise<void> {
+async function browserContracts(
+  origin: string,
+  assetsDirectory?: string,
+  shard?: string,
+): Promise<void> {
   const exitCode = await new Promise<number | null>((resolve, reject) => {
-    const browser = spawn('pnpm', ['test:e2e', '--project=ui-contracts'], {
+    const args = ['test:e2e', '--project=ui-contracts', ...(shard ? [`--shard=${shard}`] : [])];
+    const browser = spawn('pnpm', args, {
       cwd: process.cwd(),
       env: {
         ...process.env,
@@ -70,11 +75,17 @@ async function run(): Promise<void> {
       artifact: { type: 'string' },
       commit: { type: 'string' },
       'release-id': { type: 'string' },
+      // CI splits the contracts across runners, e.g. --shard 2/3.
+      shard: { type: 'string' },
     },
   });
+  const shard = values.shard;
+  if (shard !== undefined && !/^[1-9]\d*\/[1-9]\d*$/.test(shard)) {
+    throw new Error('Select a shard as INDEX/TOTAL, e.g. 2/3.');
+  }
   if (!values.artifact) {
     if (values.commit || values['release-id']) throw new Error('Select an artifact directory.');
-    await withLocalWorker(browserContracts);
+    await withLocalWorker((origin) => browserContracts(origin, undefined, shard));
     return;
   }
   if (!values.commit || !values['release-id']) {
@@ -97,7 +108,7 @@ async function run(): Promise<void> {
           ) {
             throw new Error('Local retained Worker identity or preview privacy does not match.');
           }
-          await browserContracts(origin, path.join(directory, 'dist'));
+          await browserContracts(origin, path.join(directory, 'dist'), shard);
         },
         { directory, stateDirectory },
       );
