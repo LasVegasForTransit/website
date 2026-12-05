@@ -6,6 +6,14 @@ description: >
 
   Assumes `setup-node-pnpm` has already run in the same job.
 
+inputs:
+  validate:
+    description: >
+      Run the validation chain before building. CI's Audit passes 'false' because the CI workflow's
+      lint and types job already runs every one of these checks on the same commit.
+    required: false
+    default: 'true'
+
 runs:
   using: composite
   steps:
@@ -20,24 +28,29 @@ runs:
           astro-${{ runner.os }}-
 
     - name: Type check
+      if: ${{ inputs.validate == 'true' }}
       shell: bash
       run: pnpm check-types
 
     - name: Format check
+      if: ${{ inputs.validate == 'true' }}
       shell: bash
       run: pnpm format:check
 
     - name: Stylesheet lint
+      if: ${{ inputs.validate == 'true' }}
       shell: bash
       working-directory: apps/site
       run: pnpm lint:styles
 
     - name: Brand token drift check
+      if: ${{ inputs.validate == 'true' }}
       shell: bash
       working-directory: apps/site
       run: pnpm lint:brand
 
     - name: Validate doc links
+      if: ${{ inputs.validate == 'true' }}
       shell: bash
       working-directory: apps/site
       run: pnpm check:docs
