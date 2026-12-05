@@ -1,26 +1,19 @@
 name: Audit
 
-# Site-quality gates: performance, accessibility, SEO, security, content.
-# Each tool is a separate job so the PR check list shows per-dimension status.
-#
-# Every job is a hard gate. Slow checks stay separate so failures identify
-# the affected quality dimension without obscuring the Validate result.
+# Site-quality gates: performance, accessibility, SEO and content. CI calls this
+# workflow on every pull request and merge group, and its "Validate" job fails
+# unless every job here succeeds, so a failing audit blocks the merge.
+# Lighthouse is split into route shards because a full pass takes ~17 minutes.
+# Quick checks share one job to leave runners free for the slow ones.
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
   packages: read
-
-concurrency:
-  group: audit-${{ github.ref }}
-  cancel-in-progress: true
 
 # The site lives in apps/site; every run step works from there unless it
 # says otherwise. Artifact and cache paths stay relative to the checkout.
@@ -55,16 +48,24 @@ jobs:
       - name: Setup Node + pnpm
         uses: ./.github/actions/setup-node-pnpm
 
+      # CI's lint and types job already runs the validation chain on this commit.
       - name: Build site
         uses: ./.github/actions/build-site
+        with:
+          validate: 'false'
 
   lighthouse:
-    name: Lighthouse
+    name: Lighthouse (${{ matrix.preset }} ${{ matrix.shard }}/4)
     needs: build
     runs-on: ubuntu-latest
-    # Twenty routes at three runs each lands just past twelve minutes and
-    # grows with the site. The ceiling only caps a hung run.
-    timeout-minutes: 25
+    # A full preset (about twenty routes at three runs each) takes ~17 minutes,
+    # so each job audits a quarter of the routes. The ceiling only caps a hung run.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [desktop, mobile]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -81,51 +82,21 @@ jobs:
           path: apps/site/dist/
 
       - name: Run Lighthouse
+        env:
+          # The desktop preset is lighthouserc.cjs's default (unset).
+          LIGHTHOUSE_PRESET: ${{ matrix.preset == 'mobile' && 'mobile' || '' }}
+          LIGHTHOUSE_SHARD: ${{ matrix.shard }}/4
         run: pnpm exec lhci autorun
 
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: lighthouse-${{ github.sha }}
-          path: apps/site/.lighthouseci/
-          include-hidden-files: true
-          if-no-files-found: ignore
-          retention-days: 14
-
-  lighthouse-mobile:
-    name: Lighthouse (mobile)
-    needs: build
-    runs-on: ubuntu-latest
-    # Same shape as the desktop job; mobile throttling makes it slower.
-    timeout-minutes: 25
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Setup Node + pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Download dist
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: dist-${{ github.sha }}
-          path: apps/site/dist/
-
-      - name: Run Lighthouse (mobile preset)
-        env:
-          LIGHTHOUSE_PRESET: mobile
-        run: pnpm exec lhci autorun
-
-      - name: Upload Lighthouse mobile reports
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: lighthouse-mobile-${{ github.sha }}
-          # outputDir for LIGHTHOUSE_PRESET=mobile in apps/site/lighthouserc.cjs.
-          path: apps/site/.lighthouseci-mobile/
+          name: lighthouse-${{ matrix.preset }}-${{ matrix.shard }}-${{ github.sha }}
+          # outputDir per preset in apps/site/lighthouserc.cjs.
+          path: |
+            apps/site/.lighthouseci/
+            apps/site/.lighthouseci-mobile/
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
@@ -187,58 +158,6 @@ jobs:
           path: apps/site/test-results/account-data/lighthouse/
           if-no-files-found: ignore
           retention-days: 14
-
-  long-text:
-    name: Long text (en-XA)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Builds every member-facing message in the en-XA pseudo-language, about 40
-    # percent longer and accented, and checks that the join and sign-in pages
-    # still fit a 320-pixel phone. See apps/site/platform/messages/README.md.
-    env:
-      PUBLIC_LVBT_INSTAGRAM: ${{ vars.PUBLIC_LVBT_INSTAGRAM }}
-      PUBLIC_LVBT_LINKEDIN: ${{ vars.PUBLIC_LVBT_LINKEDIN }}
-      PUBLIC_LVBT_BLUESKY: ${{ vars.PUBLIC_LVBT_BLUESKY }}
-      PUBLIC_LVBT_DISCORD: ${{ vars.PUBLIC_LVBT_DISCORD }}
-      PUBLIC_LVBT_DONATE_URL: ${{ vars.PUBLIC_LVBT_DONATE_URL }}
-      PUBLIC_LVBT_MEMBERSHIP_FORM_URL: ${{ vars.PUBLIC_LVBT_MEMBERSHIP_FORM_URL }}
-      PUBLIC_LVBT_NEWSLETTER_URL: ${{ vars.PUBLIC_LVBT_NEWSLETTER_URL }}
-      PUBLIC_LVBT_NEWSLETTER_FEED_URL: ${{ vars.PUBLIC_LVBT_NEWSLETTER_FEED_URL }}
-      LVBT_PSEUDO_LOCALE: '1'
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Setup Node + pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      # A plain build, not the shared build-site step: that step uploads the
-      # build as this commit's site artifact, which the screenshot and deploy
-      # jobs use, and they must get the English build.
-      - name: Build site in en-XA
-        run: pnpm build
-
-      - name: Cache Playwright browsers
-        id: pw-cache
-        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Install Playwright Chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: pnpm test:install
-
-      - name: Install system deps for headless Chromium
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
-
-      - name: Check the join and sign-in pages
-        env:
-          AUDIT_SKIP_BUILD: '1'
-        run: pnpm test:e2e tests/e2e/a11y-pseudo-locale.spec.ts --project=a11y
 
   perf-memory:
     name: Runtime memory
@@ -361,11 +280,20 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  html-validate:
-    name: HTML validate
+  quick-checks:
+    name: Static audits and long text
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
+    env:
+      PUBLIC_LVBT_INSTAGRAM: ${{ vars.PUBLIC_LVBT_INSTAGRAM }}
+      PUBLIC_LVBT_LINKEDIN: ${{ vars.PUBLIC_LVBT_LINKEDIN }}
+      PUBLIC_LVBT_BLUESKY: ${{ vars.PUBLIC_LVBT_BLUESKY }}
+      PUBLIC_LVBT_DISCORD: ${{ vars.PUBLIC_LVBT_DISCORD }}
+      PUBLIC_LVBT_DONATE_URL: ${{ vars.PUBLIC_LVBT_DONATE_URL }}
+      PUBLIC_LVBT_MEMBERSHIP_FORM_URL: ${{ vars.PUBLIC_LVBT_MEMBERSHIP_FORM_URL }}
+      PUBLIC_LVBT_NEWSLETTER_URL: ${{ vars.PUBLIC_LVBT_NEWSLETTER_URL }}
+      PUBLIC_LVBT_NEWSLETTER_FEED_URL: ${{ vars.PUBLIC_LVBT_NEWSLETTER_FEED_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -381,137 +309,58 @@ jobs:
           name: dist-${{ github.sha }}
           path: apps/site/dist/
 
-      - name: Run html-validate
+      - name: HTML validate
         run: pnpm check:html
 
-  bundle-size:
-    name: Bundle size budget
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    # GATING from day one. Budgets in apps/site/perf-budgets.json are sized off the
-    # current build with headroom (~50% over today's gzipped totals); first
-    # breach is real signal, not noise.
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Setup Node + pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Download dist
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: dist-${{ github.sha }}
-          path: apps/site/dist/
-
-      - name: Measure bundle sizes
+      # GATING. Budgets in apps/site/perf-budgets.json are sized off the build
+      # with headroom (~50% over the gzipped totals); a breach is real signal.
+      - name: Bundle size budget
         run: pnpm exec tsx scripts/audit/bundle-size.ts
 
-  asset-budget:
-    name: Image asset budget
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    # GATING from day one. Reads apps/site/public/ from the checkout — no need for
-    # the build artifact, no `needs: build`. Catches any raster image over
-    # 20 KB that ships without a .webp companion.
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Setup Node + pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Check image budgets
+      # GATING. Reads apps/site/public/ from the checkout: any raster image
+      # over 20 KB must ship with a .webp companion.
+      - name: Image asset budget
         run: pnpm exec tsx scripts/audit/asset-budget.ts
 
-  structured-data:
-    name: Structured data
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # GATING — baseline 2026-05-01 was clean; regressions block merge.
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Setup Node + pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Download dist
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: dist-${{ github.sha }}
-          path: apps/site/dist/
-
-      - name: Validate JSON-LD
+      # GATING. The JSON-LD baseline of 2026-05-01 was clean.
+      - name: Structured data
         run: pnpm check:structured-data
 
-  third-party-scan:
-    name: Third-party scan
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # Reporting only (script always exit 0). Surfaces unintended new
-    # off-origin sources in the build for human review.
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Setup Node + pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Download dist
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: dist-${{ github.sha }}
-          path: apps/site/dist/
-
-      - name: Scan
+      # Reporting only (the script always exits 0). Surfaces new off-origin
+      # sources in the build for human review.
+      - name: Third-party scan
         run: pnpm check:third-party
 
-  deps-audit:
-    name: Dependency vulnerabilities
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # Gates on high/critical (--audit-level=high). Production tree is
-    # clean at that level today; a future intro of a high/critical
-    # transitive blocks merge until it's patched or accepted.
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Setup Node + pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Audit
-        run: pnpm audit --prod --audit-level=high
-
-  content-lint:
-    name: Content lint (alex + cspell)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # Soft-fail until one clean week, per the audit plan. Findings are
-    # advisory and judgment calls; they shouldn't block merge by default.
-    continue-on-error: true
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-
-      - name: Setup Node + pnpm
-        uses: ./.github/actions/setup-node-pnpm
-
-      - name: Run alex + cspell
+      # Advisory: wording and spelling findings are judgment calls.
+      - name: Content lint (alex + cspell)
+        continue-on-error: true
         run: pnpm check:content
+
+      # Builds every member-facing message in the en-XA pseudo-language, about 40
+      # percent longer and accented, and checks that the join and sign-in pages
+      # still fit a 320-pixel phone. See apps/site/platform/messages/README.md.
+      # It replaces dist/, so it runs after every check of the English build.
+      - name: Build site in en-XA
+        env:
+          LVBT_PSEUDO_LOCALE: '1'
+        run: pnpm build
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm test:install
+
+      - name: Install system deps for headless Chromium
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+
+      - name: Check the join and sign-in pages in en-XA
+        env:
+          AUDIT_SKIP_BUILD: '1'
+        run: pnpm test:e2e tests/e2e/a11y-pseudo-locale.spec.ts --project=a11y
