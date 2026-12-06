@@ -53,34 +53,52 @@ def rowid_alias(table):
     raise ValueError('All SQLite row identifier aliases are shadowed')
 
 
-def snapshot_query(inventory):
-    parts = []
-    for table in inventory['tables']:
-        name = table['name']; columns = table['columns']; alias = rowid_alias(table)
-        expressions = ([alias] if alias else []) + [quote(c['name']) for c in columns]
-        order = alias or ','.join(quote(c['name']) for c in sorted(columns, key=lambda c: c['pk']) if c['pk'])
-        if not order:
-            raise ValueError('Snapshot table has no stable ordering')
-        # Each alias repeats in the exact-value guard; short names preserve D1 query headroom.
-        aliases = [chr(ord('a') + i) if i < 26 else 'c' + str(i) for i in range(len(expressions))]
-        projection = ','.join(e + ' AS ' + a for e, a in zip(expressions, aliases))
-        # Format each cell through one expression per table, rather than
-        # repeating its exact-value guard for every column. VALUES retains
-        # SQLite storage types without a compound SELECT for each cell.
-        cells = 'VALUES ' + ','.join('(' + a + ',' + str(i) + ')'
-                                    for i, a in enumerate(aliases))
-        row = '(WITH cells(v,n) AS (' + cells + ') SELECT json_group_array(' + typed('v') + ') FROM (SELECT v FROM cells ORDER BY n))'
-        rows = ('(SELECT json_group_array(json(' + row + ')) FROM (SELECT '
-                + projection + ' FROM ' + quote(name) + ' ORDER BY ' + order + '))')
-        parts.append("json_object('name'," + literal(name) + ",'rowid'," + (literal(alias) if alias else 'NULL')
-                     + ",'rows'," + rows + ')')
-    schema = "(SELECT json_group_array(json_object('type',type,'name',name,'tbl_name',tbl_name,'sql',sql)) FROM (" + SCHEMA_SQL + '))'
-    table_values = 'VALUES ' + ','.join('(' + part + ')' for part in parts)
-    query = ("SELECT json_object('formatVersion',2,'schema'," + schema
-             + ",'tables',(SELECT json_group_array(json(column1)) FROM (" + table_values + '))) AS snapshot')
-    if len(query.encode()) > 95_000:
-        raise ValueError('Schema exceeds the safe single-query snapshot limit; review backup capacity')
+SCHEMA_JSON_SQL = ("SELECT json_group_array(json_object('type',type,'name',name,'tbl_name',tbl_name,'sql',sql))"
+                   " AS schema FROM (" + SCHEMA_SQL + ")")
+MAX_STATEMENT_BYTES = 95_000
+
+
+def table_query(table):
+    """One result row per table row, so no single value nears D1's 2 MB string limit."""
+    name = table['name']; columns = table['columns']; alias = rowid_alias(table)
+    expressions = ([alias] if alias else []) + [quote(c['name']) for c in columns]
+    # Each alias repeats in the exact-value guard; short names preserve D1 query headroom.
+    aliases = [chr(ord('a') + i) if i < 26 else 'c' + str(i) for i in range(len(expressions))]
+    offset = 1 if alias else 0
+    if alias:
+        order = aliases[0]
+    else:
+        keyed = sorted((c['pk'], i) for i, c in enumerate(columns) if c['pk'])
+        order = ','.join(aliases[i + offset] for _, i in keyed)
+    if not order:
+        raise ValueError('Snapshot table has no stable ordering')
+    projection = ','.join(e + ' AS ' + a for e, a in zip(expressions, aliases))
+    # Format each cell through one expression per table, rather than
+    # repeating its exact-value guard for every column. VALUES retains
+    # SQLite storage types without a compound SELECT for each cell.
+    cells = 'VALUES ' + ','.join('(' + a + ',' + str(i) + ')' for i, a in enumerate(aliases))
+    row = ('(WITH cells(v,n) AS (' + cells + ') SELECT json_group_array(' + typed('v')
+           + ') FROM (SELECT v FROM cells ORDER BY n))')
+    query = ('SELECT ' + row + ' AS row FROM (SELECT ' + projection + ' FROM ' + quote(name)
+             + ') ORDER BY ' + order)
+    if len(query.encode()) > MAX_STATEMENT_BYTES:
+        raise ValueError('Table exceeds the safe snapshot statement limit; review backup capacity')
     return query
+
+
+def capture_statements(inventory):
+    """Read-only statements that must run together in one transaction: schema, then each table."""
+    return [SCHEMA_JSON_SQL] + [table_query(t) for t in inventory['tables']]
+
+
+def assemble(inventory, results):
+    """Build a format 2 snapshot from capture_statements results (lists of single-column rows)."""
+    if len(results) != len(inventory['tables']) + 1 or len(results[0]) != 1:
+        raise ValueError('Incomplete database snapshot')
+    tables = [{'name': t['name'], 'rowid': rowid_alias(t), 'rows': [json.loads(r) for r in rows]}
+              for t, rows in zip(inventory['tables'], results[1:])]
+    captured = {'formatVersion': 2, 'schema': json.loads(results[0][0]), 'tables': tables}
+    return complete(captured, inventory)
 
 
 def validate(snapshot):
@@ -151,8 +169,17 @@ def complete(captured, inventory):
 
 def capture_local(db):
     inventory = json.loads(db.execute(INVENTORY_SQL).fetchone()[0])
-    captured = json.loads(db.execute(snapshot_query(inventory)).fetchone()[0])
-    return complete(captured, inventory)
+    statements = capture_statements(inventory)
+    # Match D1's batch semantics: every table is read inside one transaction.
+    owned = not db.in_transaction
+    if owned:
+        db.execute('BEGIN')
+    try:
+        results = [[row[0] for row in db.execute(sql)] for sql in statements]
+    finally:
+        if owned:
+            db.execute('COMMIT')
+    return assemble(inventory, results)
 
 
 def authorize(action, first, second, database, trigger):

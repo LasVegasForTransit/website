@@ -74,9 +74,12 @@ def required(name):
 
 
 def request_json(token, sql):
+    # A list is sent as one D1 batch, which runs as a single SQL transaction.
+    body = ({'batch': [{'sql': s, 'params': []} for s in sql]} if isinstance(sql, list)
+            else {'sql': sql, 'params': []})
     request = urllib.request.Request(
         f'https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/d1/database/{DATABASE}/query',
-        data=json.dumps({'sql': sql, 'params': []}).encode(),
+        data=json.dumps(body).encode(),
         headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}, method='POST')
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
@@ -88,17 +91,36 @@ def request_json(token, sql):
     return json.loads(raw)
 
 
-def query(token, sql):
-    if not sql.lstrip().upper().startswith('SELECT '):
+def read_only(statements):
+    if not statements or any(not s.lstrip().upper().startswith('SELECT ') for s in statements):
         raise ValueError('Only read-only snapshot queries are permitted')
+
+
+def checked(result):
+    meta = result.get('meta', {}) if isinstance(result, dict) else {}
+    if (not isinstance(result, dict) or result.get('success') is not True or not isinstance(result.get('results'), list)
+            or any(meta.get(k, 0) for k in ('changes', 'rows_written', 'changed_db'))):
+        raise ValueError('D1 snapshot query failed or unexpectedly changed data')
+    return result['results']
+
+
+def query(token, sql):
+    read_only([sql])
     response = request_json(token, sql)
     results = response.get('result', [])
     if response.get('success') is not True or len(results) != 1:
         raise ValueError('D1 did not return one complete successful snapshot query')
-    result = results[0]; meta = result.get('meta', {})
-    if result.get('success') is not True or any(meta.get(k, 0) for k in ('changes', 'rows_written', 'changed_db')):
-        raise ValueError('D1 snapshot query failed or unexpectedly changed data')
-    return result['results']
+    return checked(results[0])
+
+
+def batch(token, statements):
+    """Run read-only statements in one D1 batch (one transaction) and return each result's rows."""
+    read_only(statements)
+    response = request_json(token, list(statements))
+    results = response.get('result', [])
+    if response.get('success') is not True or not isinstance(results, list) or len(results) != len(statements):
+        raise ValueError('D1 did not return every snapshot statement in one batch')
+    return [checked(result) for result in results]
 
 
 def capture(token):
@@ -106,11 +128,11 @@ def capture(token):
     if len(inventory_rows) != 1:
         raise ValueError('Incomplete database inventory')
     inventory = json.loads(inventory_rows[0]['inventory'])
-    result = query(token, snapshot.snapshot_query(inventory))
-    if len(result) != 1:
-        raise ValueError('Incomplete database snapshot')
-    captured = json.loads(result[0]['snapshot'])
-    return snapshot.complete(captured, inventory)
+    statements = snapshot.capture_statements(inventory)
+    results = batch(token, statements)
+    columns = ['schema'] + ['row'] * (len(statements) - 1)
+    # complete() rejects a schema that changed between the inventory and the batch.
+    return snapshot.assemble(inventory, [[row[c] for row in rows] for c, rows in zip(columns, results)])
 
 
 def pack(captured, manifest):

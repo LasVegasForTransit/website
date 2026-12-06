@@ -151,12 +151,43 @@ class BackupTests(unittest.TestCase):
         store.objects[pointer['key']] = b'corruption'
         with self.assertRaises(ValueError): backup.committed(store)
 
+    def test_capture_reads_every_table_in_one_d1_batch(self):
+        db = sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT)')
+        db.execute('CREATE TABLE empty(id TEXT PRIMARY KEY)')
+        db.executemany('INSERT INTO people(name) VALUES(?)', [('a',), ('b',)])
+        calls = []
+        def d1(token, sql):
+            calls.append(sql)
+            statements = sql if isinstance(sql, list) else [sql]
+            results = []
+            for statement in statements:
+                cursor = db.execute(statement)
+                names = [d[0] for d in cursor.description]
+                results.append({'success': True, 'meta': {'changes': 0, 'rows_written': 0},
+                                'results': [dict(zip(names, row)) for row in cursor]})
+            return {'success': True, 'result': results}
+        with patch.object(backup, 'request_json', side_effect=d1):
+            captured = backup.capture('token')
+        self.assertEqual(captured, snapshot.capture_local(db))
+        self.assertEqual(len(calls), 2)
+        self.assertIsInstance(calls[1], list)
+        self.assertEqual(len(calls[1]), 3)
+        with patch.object(backup, 'request_json', return_value={'success': True, 'result': [
+                {'success': True, 'results': [{'inventory': db.execute(snapshot.INVENTORY_SQL).fetchone()[0]}]}]}):
+            with self.assertRaises(ValueError): backup.capture('token')
+        db.close()
+
     def test_read_only_api_rejects_writes_and_partial_responses(self):
         for response in ({'success':False}, {'success':True,'result':[]},
                          {'success':True,'result':[{'success':True,'results':[], 'meta':{'changes':1}}]}):
             with patch.object(backup, 'request_json', return_value=response):
                 with self.assertRaises(ValueError): backup.query('token', 'SELECT 1')
         with self.assertRaises(ValueError): backup.query('token', 'DELETE FROM people')
+        with self.assertRaises(ValueError): backup.batch('token', ['SELECT 1', 'DELETE FROM people'])
+        with patch.object(backup, 'request_json', return_value={'success': True, 'result': [
+                {'success': True, 'results': []}, {'success': True, 'results': [], 'meta': {'rows_written': 1}}]}):
+            with self.assertRaises(ValueError): backup.batch('token', ['SELECT 1', 'SELECT 2'])
 
 
 if __name__ == '__main__': unittest.main()
