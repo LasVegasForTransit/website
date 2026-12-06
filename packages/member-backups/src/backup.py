@@ -22,6 +22,10 @@ ACCOUNT = '2557b5c2e166292ded0f8425b73075e9'
 DATABASE = 'dcde8dbd-d827-4405-85b4-97bc2accc906'
 BUCKET = 'lvbt-member-backups'
 LATEST = 'production/latest.json'
+# The bucket's 30-day expiry covers production/ only. This copy is overwritten after every
+# verified backup, so a long outage cannot expire the newest good backup with the rest.
+LAST_GOOD = 'last-good/receipt.json'
+LAST_GOOD_OBJECT = 'last-good/backup.tar.gz.age'
 MAX_BYTES = 100 * 1024 * 1024
 MAX_ERROR_BYTES = 8192
 MAX_ERROR_CODES = 8
@@ -214,7 +218,35 @@ def publish(client, ciphertext, manifest):
     client.put_object(Bucket=BUCKET, Key=LATEST, Body=receipt, ContentType='application/json')
     if get(client, LATEST, 8192) != receipt:
         raise ValueError('R2 success pointer readback differs')
+    retain(client, ciphertext, pointer)
     return pointer
+
+
+def last_good_expires(client):
+    """True when an enabled lifecycle rule would expire the last good copy; None if unreadable."""
+    try:
+        rules = client.get_bucket_lifecycle_configuration(Bucket=BUCKET).get('Rules', [])
+    except Exception:
+        return None
+    for rule in rules:
+        if rule.get('Status') != 'Enabled' or not ('Expiration' in rule or 'NoncurrentVersionExpiration' in rule):
+            continue
+        scope = rule.get('Filter') or {}
+        prefix = scope.get('Prefix', (scope.get('And') or {}).get('Prefix', rule.get('Prefix', '')))
+        if LAST_GOOD.startswith(prefix or ''):
+            return True
+    return False
+
+
+def retain(client, ciphertext, pointer):
+    client.put_object(Bucket=BUCKET, Key=LAST_GOOD_OBJECT, Body=ciphertext, ContentType='application/octet-stream')
+    if hashlib.sha256(get(client, LAST_GOOD_OBJECT)).hexdigest() != pointer['sha256']:
+        raise ValueError('Last good backup readback differs')
+    receipt = json.dumps(pointer | {'key': LAST_GOOD_OBJECT, 'copyOf': pointer['key']},
+                         separators=(',', ':')).encode()
+    client.put_object(Bucket=BUCKET, Key=LAST_GOOD, Body=receipt, ContentType='application/json')
+    if get(client, LAST_GOOD, 8192) != receipt:
+        raise ValueError('Last good receipt readback differs')
 
 
 def validate_pointer(pointer, now=None, max_hours=26):
@@ -223,9 +255,10 @@ def validate_pointer(pointer, now=None, max_hours=26):
         raise ValueError('Backup receipt belongs to a different source or format')
     created = dt.datetime.fromisoformat(pointer['createdAt'])
     age_seconds = (now - created).total_seconds()
-    if age_seconds < -300 or age_seconds > max_hours * 3600:
+    if age_seconds < -300 or (max_hours is not None and age_seconds > max_hours * 3600):
         raise ValueError('Latest committed backup is overdue or has a future timestamp')
-    if not re.fullmatch(r'production/[A-Za-z0-9/_.-]+\.age', pointer.get('key', '')) or '..' in pointer['key']:
+    key = pointer.get('key', '')
+    if key != LAST_GOOD_OBJECT and (not re.fullmatch(r'production/[A-Za-z0-9/_.-]+\.age', key) or '..' in key):
         raise ValueError('Invalid backup object key')
     if not re.fullmatch(r'[a-f0-9]{64}', pointer.get('sha256', '')):
         raise ValueError('Invalid ciphertext checksum')
@@ -234,7 +267,7 @@ def validate_pointer(pointer, now=None, max_hours=26):
 
 
 def committed(client, receipt=LATEST, max_hours=26):
-    if receipt != LATEST and (not receipt.startswith('production/') or '..' in receipt or not receipt.endswith('.age.json')):
+    if receipt not in (LATEST, LAST_GOOD) and (not receipt.startswith('production/') or '..' in receipt or not receipt.endswith('.age.json')):
         raise ValueError('Invalid retained backup receipt')
     pointer = json.loads(get(client, receipt, 8192)); validate_pointer(pointer, max_hours=max_hours)
     ciphertext = get(client, pointer['key'])
@@ -254,9 +287,21 @@ def run(mode, receipt=LATEST):
             result = snapshot.restore(captured, pathlib.Path(directory) / 'fresh.sqlite')
         pointer = publish(client, age(pack(captured, manifest)), manifest)
         return {'operation': mode, 'createdAt': created, 'encryptedBytes': pointer['bytes'], **result}
-    pointer, ciphertext = committed(client, receipt, max_hours=26 if receipt == LATEST else 30*24)
     if mode == 'check':
-        return {'operation': mode, 'createdAt': pointer['createdAt'], 'ciphertextVerified': True}
+        # Report the retained copy first, so a stale or expired latest backup still shows what survives.
+        kept, _ = committed(client, LAST_GOOD, max_hours=None)
+        expires = last_good_expires(client)
+        print(json.dumps({'event': 'member_backup_last_good', 'createdAt': kept['createdAt'],
+                          'lifecycleExpires': expires}), flush=True)
+        if expires:
+            raise ValueError('A bucket lifecycle rule would expire the last good backup copy')
+        pointer, _ = committed(client)
+        if (kept['sha256'], kept['createdAt']) != (pointer['sha256'], pointer['createdAt']):
+            raise ValueError('Last good copy differs from the latest committed backup')
+        return {'operation': mode, 'createdAt': pointer['createdAt'], 'ciphertextVerified': True,
+                'lastGoodVerified': True}
+    max_hours = {LATEST: 26, LAST_GOOD: None}.get(receipt, 30*24)
+    pointer, ciphertext = committed(client, receipt, max_hours=max_hours)
     with tempfile.TemporaryDirectory(prefix='lvbt-isolated-restore-') as directory:
         result = unpack_restore(age(ciphertext, decrypt=True), pathlib.Path(directory) / 'fresh.sqlite')
     return {'operation': mode, 'createdAt': pointer['createdAt'], **result}
@@ -265,7 +310,7 @@ def run(mode, receipt=LATEST):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('backup', 'restore-test', 'check'))
-    parser.add_argument('--receipt', default=LATEST, help='Retained .age.json receipt; restore-test only')
+    parser.add_argument('--receipt', default=LATEST, help='Retained .age.json receipt or ' + LAST_GOOD + '; restore-test only')
     args = parser.parse_args()
     if args.receipt != LATEST and args.mode != 'restore-test':
         parser.error('Only restore tests can select an older receipt')

@@ -178,6 +178,57 @@ class BackupTests(unittest.TestCase):
             with self.assertRaises(ValueError): backup.capture('token')
         db.close()
 
+    def test_last_good_copy_survives_expiry_of_production_objects(self):
+        class Store:
+            def __init__(self): self.objects = {}
+            def put_object(self, **args): self.objects[args['Key']] = args['Body']
+            def get_object(self, **args): return {'Body': io.BytesIO(self.objects[args['Key']])}
+        store = Store()
+        old = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=45)
+        manifest = {'formatVersion': 2, 'accountId': backup.ACCOUNT, 'databaseId': backup.DATABASE,
+                    'createdAt': old.isoformat()}
+        pointer = backup.publish(store, b'ciphertext', manifest)
+        self.assertEqual(json.loads(store.objects[backup.LAST_GOOD])['copyOf'], pointer['key'])
+        # The 30-day lifecycle rule removes everything under production/.
+        for key in [k for k in store.objects if k.startswith('production/')]:
+            del store.objects[key]
+        kept, ciphertext = backup.committed(store, backup.LAST_GOOD, max_hours=None)
+        self.assertEqual(ciphertext, b'ciphertext')
+        self.assertEqual(kept['createdAt'], old.isoformat())
+        output = io.StringIO()
+        with patch.object(backup, 'store', return_value=store), contextlib.redirect_stdout(output):
+            with self.assertRaises(Exception): backup.run('check')
+        self.assertIn('member_backup_last_good', output.getvalue())
+        store.objects[backup.LAST_GOOD_OBJECT] = b'damaged'
+        with self.assertRaises(ValueError): backup.committed(store, backup.LAST_GOOD, max_hours=None)
+
+    def test_check_requires_matching_latest_and_last_good(self):
+        class Store:
+            def __init__(self): self.objects = {}
+            def put_object(self, **args): self.objects[args['Key']] = args['Body']
+            def get_object(self, **args): return {'Body': io.BytesIO(self.objects[args['Key']])}
+        store = Store()
+        manifest = {'formatVersion': 2, 'accountId': backup.ACCOUNT, 'databaseId': backup.DATABASE,
+                    'createdAt': dt.datetime.now(dt.timezone.utc).isoformat()}
+        backup.publish(store, b'ciphertext', manifest)
+        with patch.object(backup, 'store', return_value=store), contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(backup.run('check')['lastGoodVerified'])
+            del store.objects[backup.LAST_GOOD]
+            with self.assertRaises(Exception): backup.run('check')
+
+    def test_lifecycle_scope_detection(self):
+        class Store:
+            def __init__(self, rules): self.rules = rules
+            def get_bucket_lifecycle_configuration(self, **_):
+                if self.rules is None: raise PermissionError('denied')
+                return {'Rules': self.rules}
+        expire = {'Status': 'Enabled', 'Expiration': {'Days': 30}}
+        self.assertFalse(backup.last_good_expires(Store([expire | {'Filter': {'Prefix': 'production/'}}])))
+        self.assertTrue(backup.last_good_expires(Store([expire | {'Filter': {}}])))
+        self.assertTrue(backup.last_good_expires(Store([expire | {'Filter': {'And': {'Prefix': 'last-good/'}}}])))
+        self.assertFalse(backup.last_good_expires(Store([{'Status': 'Disabled', 'Expiration': {'Days': 1}}])))
+        self.assertIsNone(backup.last_good_expires(Store(None)))
+
     def test_read_only_api_rejects_writes_and_partial_responses(self):
         for response in ({'success':False}, {'success':True,'result':[]},
                          {'success':True,'result':[{'success':True,'results':[], 'meta':{'changes':1}}]}):
