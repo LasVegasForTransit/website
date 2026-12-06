@@ -2,10 +2,12 @@
 
 Maintainers use the **Member database backups** GitHub Actions workflow to keep a recovery copy of
 member data. The workflow saves a daily, encrypted copy of the production member database to the
-private `lvbt-member-backups` R2 bucket. Objects under `production/` expire after 30 days. The
-bucket uses Standard storage and has no public access. Backups contain the complete application
-schema and stored values, including consent, identities, sessions and synchronization state. They
-exclude Cloudflare internal tables, external mailing lists and other databases.
+private `lvbt-member-backups` R2 bucket. Objects under `production/` expire after 30 days. Each
+verified backup also overwrites one copy under `last-good/`, which the expiry rule does not cover,
+so an outage longer than 30 days cannot remove the newest good backup. The bucket uses Standard
+storage and has no public access. Backups contain the complete application schema and stored values,
+including consent, identities, sessions and synchronization state. They exclude Cloudflare internal
+tables, external mailing lists and other databases.
 
 ## Before you start
 
@@ -20,7 +22,8 @@ The workflow runs from `main` at these UTC times:
 - Daily at 10:17: capture production, restore locally, encrypt and upload, then download and compare
   the encrypted file before publishing a success receipt.
 - Daily at 12:43: fail if the latest committed backup is older than 26 hours, unavailable or
-  damaged.
+  damaged, if the `last-good/` copy is missing or differs from it, or if a bucket lifecycle rule
+  would expire that copy.
 - January, April, July and October 1 at 14:17: download the latest backup, decrypt it and restore
   into a fresh local database. Check integrity, foreign keys and exact schema, storage types,
   values, row identifiers and sequences. No application process runs against this database.
@@ -30,10 +33,12 @@ backup interval; it does not guarantee a backup every 24 hours. The freshness ch
 scheduler, so a GitHub outage can delay both jobs. GitHub may disable scheduled workflows in an
 inactive public repository; check that this workflow remains enabled during routine operations.
 
-Failures use GitHub Actions failure notifications. The maintainer who enables or last edits the
-schedule must enable Actions email notifications in GitHub settings and verify receipt of a failed
-manual run. Notification delivery is separate from a successful backup or restore test. Inspect
-recent workflow runs to confirm the schedule remains active.
+A failed run opens one issue labeled `member-backup-failure` and assigned to the maintainer, and
+later failures comment on it. The next successful backup or check closes it. Failures also use
+GitHub Actions failure notifications. The maintainer who enables or last edits the schedule must
+enable Actions email notifications in GitHub settings and verify receipt of a failed manual run.
+Notification delivery is separate from a successful backup or restore test. Inspect recent workflow
+runs to confirm the schedule remains active.
 
 Before promoting schema changes, run `pnpm check`, which includes a complete schema snapshot and
 local restore test. Capture is one D1 batch, which runs as a single transaction: the schema, then
@@ -93,9 +98,10 @@ Load the appropriate credentials from secure storage into the environment variab
 
 A retained backup has an encrypted `.age` file and a matching `.age.json` receipt that identifies
 and checks the saved file. To test an older copy, select its receipt from the private bucket and
-pass its complete `production/…` object key with `restore-test --receipt`. The tool refuses expired
-backups, wrong database targets, invalid receipts, unsafe archives and existing restore
-destinations. It restores with reviewed code and never executes scripts from an archive.
+pass its complete `production/…` object key with `restore-test --receipt`. To test the copy that
+survives expiry, pass `--receipt last-good/receipt.json`. The tool refuses expired backups, wrong
+database targets, invalid receipts, unsafe archives and existing restore destinations. It restores
+with reviewed code and never executes scripts from an archive.
 
 ## Recover production after an incident
 
@@ -151,7 +157,10 @@ round-trip exactly require a reviewed format change; do not omit them to make a 
 restore tests aligned with schema changes.
 
 Standard GitHub-hosted runners are free for this public repository. R2 Standard includes a shared
-free allowance; usage must fit alongside other buckets. Keep 30-day retention enabled, avoid
-unnecessary duplicate backups and review usage as the database grows. No additional Worker or paid
-backup service is required. See [R2 pricing](https://developers.cloudflare.com/r2/pricing/) and
+free allowance; usage must fit alongside other buckets. Keep 30-day retention enabled for
+`production/` only. While backups succeed, the `last-good/` copy is at most a day old. During a long
+outage it can hold erased member data for more than 30 days; fix the outage, and once a new backup
+succeeds the copy is replaced. Avoid unnecessary duplicate backups and review usage as the database
+grows. No additional Worker or paid backup service is required. See
+[R2 pricing](https://developers.cloudflare.com/r2/pricing/) and
 [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
