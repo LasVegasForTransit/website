@@ -36,10 +36,12 @@ manual run. Notification delivery is separate from a successful backup or restor
 recent workflow runs to confirm the schedule remains active.
 
 Before promoting schema changes, run `pnpm check`, which includes a complete schema snapshot and
-local restore test. Capture remains one atomic read, with a 95,000-byte query-size guard. If the
-schema exceeds that guard, review the snapshot query generator before release; do not bypass the
-limit or split capture into separately timed reads. A failed capture must not publish a success
-receipt.
+local restore test. Capture is one D1 batch, which runs as a single transaction: the schema, then
+one statement per table that returns one row per table row. Returning rows individually keeps every
+value under D1's 2 MB string limit; a single whole-database value outgrew it in November 2026.
+Each statement has a 95,000-byte size guard. If a table exceeds that guard, review the snapshot
+query generator before release; do not bypass the limit or split capture into separately timed
+reads. A failed capture must not publish a success receipt.
 
 ## Credentials and access
 
