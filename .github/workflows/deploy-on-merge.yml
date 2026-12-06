@@ -2,10 +2,10 @@
 #
 #   push to main ──> Deploy staging ──> Promote website release ──> Deploy staff production
 #
-# Each arrow dispatches the next workflow only after the previous one succeeded,
-# so the existing staging checks, signed artifacts and hosted acceptance still
-# gate production. The release workflows stay dispatch-only; this file only
-# starts them with the exact run that passed.
+# Each step starts only after the previous one succeeded, so the existing staging checks, signed
+# artifacts and hosted acceptance still gate production. Runs started with the workflow token
+# raise no completion events for other workflows, so Deploy staging dispatches its promotion
+# itself and the promotion dispatches the staff job below with the staging run it published.
 #
 # Pipeline doc: docs/reference/deployment-pipeline.md
 name: Deploy on merge
@@ -13,16 +13,19 @@ name: Deploy on merge
 on:
   push:
     branches: [main]
-  workflow_run:
-    workflows: [Deploy staging, Promote website release]
-    types: [completed]
+  workflow_dispatch:
+    inputs:
+      staging_run:
+        description: Successful Deploy staging run that production now serves
+        type: string
+        required: true
 
 permissions:
   actions: write
   contents: read
 
 concurrency:
-  group: deploy-on-merge-${{ github.event_name }}-${{ github.event.workflow_run.name || 'push' }}
+  group: deploy-on-merge-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -38,31 +41,11 @@ jobs:
           REPO: ${{ github.repository }}
         run: gh workflow run deploy-production.yml --ref main --repo "$REPO"
 
-  promote:
-    name: Promote the staging release that passed
-    if: >-
-      github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy staging' &&
-      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch ==
-      'main' && github.event.workflow_run.head_repository.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Dispatch Promote website release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-        run: >-
-          gh workflow run deploy-worker-candidate.yml --ref main --repo "$REPO" -f run_id="$RUN_ID"
-          -f request_id="merge-$RUN_ID"
-
   staff:
     name: Deploy staff for the promoted commit
     if: >-
-      github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Promote website
-      release' && github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.repository == 'LasVegasForTransit/website'
     runs-on: ubuntu-latest
     # Waits for the staff build of the promoted commit, which takes about 20 minutes.
     timeout-minutes: 90
@@ -71,19 +54,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          TITLE: ${{ github.event.workflow_run.display_title }}
+          STAGING_RUN: ${{ inputs.staging_run }}
         run: |
           set -euo pipefail
           # Staff code and the public site share one database. Website promotion applies the
           # migrations, so staff may only ship a commit the promoted release already contains.
-          staging_run=$(grep -oE 'merge-[0-9]+' <<<"$TITLE" | cut -d- -f2 || true)
-          if [ -z "$staging_run" ]; then
-            staging_run=$(sed -nE 's/^Promote website: ([0-9]+)$/\1/p' <<<"$TITLE")
-          fi
-          if [ -z "$staging_run" ]; then
-            echo "::notice::Promotion '$TITLE' names no staging run; staff deploys on the next merge."
-            exit 0
-          fi
+          staging_run=$STAGING_RUN
+          [[ "$staging_run" =~ ^[0-9]+$ ]] || { echo "::error::staging_run must be a run ID."; exit 1; }
           site_sha=$(gh api "repos/$REPO/actions/runs/$staging_run" --jq .head_sha)
           echo "Promoted commit: $site_sha (staging run $staging_run)"
 

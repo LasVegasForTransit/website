@@ -57,3 +57,22 @@ jobs:
       browser-script: worker:test:browser
       browser-project: hosted-acceptance
     secrets: inherit
+
+  # Staff ships after the public promotion, which applied the shared database migrations.
+  staff:
+    name: Deploy staff for this release
+    needs: [source, promote]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the staff step of Deploy on merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          STAGING_RUN: ${{ needs.source.outputs.release-id }}
+        run: >-
+          gh workflow run deploy-on-merge.yml --ref main --repo "$REPO" -f
+          staging_run="$STAGING_RUN"

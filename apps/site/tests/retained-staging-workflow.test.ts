@@ -56,14 +56,17 @@ void test('source checks, production controls and calendar dispatch remain separ
 
 void test('merges deploy through staging, promotion and staff in order', async () => {
   const chain = await workflow('deploy-on-merge');
-  assert.deepEqual(events(chain), ['push', 'workflow_run']);
-  assert.match(chain, /workflows: \[Deploy staging, Promote website release\]/);
+  assert.deepEqual(events(chain), ['push', 'workflow_dispatch']);
   assert.match(chain, /gh workflow run deploy-production\.yml --ref main/);
-  // Promotion and staff deployment follow only a successful previous step.
-  assert.equal(chain.match(/workflow_run\.conclusion == 'success'/g)?.length, 2);
-  assert.match(chain, /gh workflow run deploy-worker-candidate\.yml --ref main[\s\S]*?run_id=/);
+  // Token-started runs raise no workflow_run events, so each passing step dispatches the next.
+  const staging = await workflow('deploy-production');
+  assert.match(staging, /promote:\n[\s\S]*?needs: staging/);
+  assert.match(staging, /gh workflow run deploy-worker-candidate\.yml --ref main[\s\S]*?run_id=/);
+  const promotion = await workflow('deploy-worker-candidate');
+  assert.match(promotion, /staff:\n[\s\S]*?needs: \[source, promote\]/);
+  assert.match(promotion, /gh workflow run deploy-on-merge\.yml --ref main/);
   assert.match(chain, /gh workflow run deploy-staff-production\.yml --ref main/);
   // Staff ships only a commit the promoted release contains, after its migrations applied.
   assert.match(chain, /compare\/\$sha\.\.\.\$site_sha/);
-  assert.doesNotMatch(chain, /secrets\.|environment:|wrangler/);
+  assert.doesNotMatch(chain, /secrets\.|environment:|wrangler|^ {2}workflow_run:/m);
 });
