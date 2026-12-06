@@ -47,13 +47,44 @@ class SnapshotTests(unittest.TestCase):
             row = [values[(i+offset) % len(values)] for i in range(len(names))]
             db.execute('INSERT INTO mixed VALUES(' + ','.join('?' for _ in names) + ')', row)
         inventory = json.loads(db.execute(snapshot.INVENTORY_SQL).fetchone()[0])
-        self.assertLess(len(snapshot.snapshot_query(inventory).encode()), 10000)
+        self.assertLess(max(len(q.encode()) for q in snapshot.capture_statements(inventory)), 10000)
         captured = snapshot.capture_local(db)
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory) / 'mixed.sqlite'
             self.assertTrue(snapshot.restore(captured, path)['typedValuesMatch'])
             with sqlite3.connect(path) as restored:
                 self.assertEqual(snapshot.capture_local(restored), captured)
+        db.close()
+
+    def test_database_larger_than_d1_value_limit_captures_row_by_row(self):
+        # D1 caps any string, BLOB or row at 2 MB. Member data outgrew a whole-database
+        # JSON value, so capture must keep every returned value under that cap.
+        db = sqlite3.connect(':memory:')
+        db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 2_000_000)
+        db.execute('CREATE TABLE people(id INTEGER PRIMARY KEY, bio TEXT)')
+        db.execute('CREATE TABLE notes(person_id INTEGER, body TEXT, PRIMARY KEY(person_id, body)) WITHOUT ROWID')
+        db.executemany('INSERT INTO people(bio) VALUES(?)', [('x' * 4000,) for _ in range(600)])
+        db.executemany('INSERT INTO notes VALUES(?,?)', [(i % 7, 'n' * 900 + str(i)) for i in range(800)])
+        total = db.execute('SELECT sum(length(bio)) FROM people').fetchone()[0]
+        self.assertGreater(total, 2_000_000)
+        captured = snapshot.capture_local(db)
+        self.assertEqual([len(t['rows']) for t in captured['tables']], [800, 600])
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / 'large.sqlite'
+            self.assertTrue(snapshot.restore(captured, path)['typedValuesMatch'])
+        db.close()
+
+    def test_rows_follow_key_order_and_detect_schema_change(self):
+        db = sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE keyed(b TEXT, a TEXT, PRIMARY KEY(a, b)) WITHOUT ROWID')
+        db.executemany('INSERT INTO keyed VALUES(?,?)', [('2', 'y'), ('1', 'y'), ('9', 'x')])
+        captured = snapshot.capture_local(db)
+        rows = [[bytes.fromhex(c[1]).decode() for c in r] for r in captured['tables'][0]['rows']]
+        self.assertEqual(rows, [['9', 'x'], ['1', 'y'], ['2', 'y']])
+        inventory = json.loads(db.execute(snapshot.INVENTORY_SQL).fetchone()[0])
+        db.execute('CREATE TABLE added(id INTEGER PRIMARY KEY)')
+        results = [[row[0] for row in db.execute(sql)] for sql in snapshot.capture_statements(inventory)]
+        with self.assertRaises(ValueError): snapshot.assemble(inventory, results)
         db.close()
 
     def test_refuses_existing_destination_and_imprecise_real(self):
@@ -86,20 +117,20 @@ class SnapshotTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(ValueError): snapshot.restore(captured, pathlib.Path(directory) / 'fresh.sqlite')
 
-    def test_canonical_schema_fits_atomic_query_and_restores(self):
+    def test_canonical_schema_fits_statement_limit_and_restores(self):
         db = sqlite3.connect(':memory:')
         migrations = pathlib.Path(__file__).parents[3] / 'platform-storage/migrations'
         for migration in sorted(migrations.glob('*.sql')):
             db.executescript(migration.read_text())
         inventory = json.loads(db.execute(snapshot.INVENTORY_SQL).fetchone()[0])
         self.assertGreater(len(inventory['tables']), 70)
-        self.assertLess(len(snapshot.snapshot_query(inventory).encode()), 95000)
+        self.assertLess(max(len(q.encode()) for q in snapshot.capture_statements(inventory)), 95000)
         captured = snapshot.capture_local(db)
         with tempfile.TemporaryDirectory() as directory:
             self.assertTrue(snapshot.restore(captured, pathlib.Path(directory) / 'fresh.sqlite')['typedValuesMatch'])
         db.close()
 
-    def test_shared_database_extensions_fit_atomic_backup_and_restore(self):
+    def test_shared_database_extensions_fit_statement_limit_and_restore(self):
         db = sqlite3.connect(':memory:')
         migrations = pathlib.Path(__file__).parents[3] / 'platform-storage/migrations'
         for migration in sorted(migrations.glob('*.sql')):
@@ -108,7 +139,7 @@ class SnapshotTests(unittest.TestCase):
             columns = ','.join('field' + str(i) + ' TEXT' for i in range(12))
             db.execute('CREATE TABLE integration_state_' + str(number) + '(' + columns + ')')
         inventory = json.loads(db.execute(snapshot.INVENTORY_SQL).fetchone()[0])
-        self.assertLess(len(snapshot.snapshot_query(inventory).encode()), 95000)
+        self.assertLess(max(len(q.encode()) for q in snapshot.capture_statements(inventory)), 95000)
         captured = snapshot.capture_local(db)
         with tempfile.TemporaryDirectory() as directory:
             self.assertTrue(snapshot.restore(captured, pathlib.Path(directory) / 'extended.sqlite')['typedValuesMatch'])
