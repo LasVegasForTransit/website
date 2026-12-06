@@ -6,8 +6,9 @@ resolve any remaining failures.
 
 This repository is the Astro site for Las Vegans for Better Transit, in `apps/site`, inside a
 Turborepo workspace that follows the organization's repository standard. Cloudflare Workers serves
-production through explicit promotion of a saved, reviewed staging release. Changes land through
-pull requests with linear history and the current `Validate` check.
+production. Every merge to main deploys itself: staging, then the public site, then staff, each only
+after the previous step passed. Changes land through pull requests with linear history and the
+current `Validate` check.
 
 Start with [`docs/tutorials/start-here.md`](./docs/tutorials/start-here.md) for setup. The
 [`glossary`](./docs/reference/glossary.md) defines unfamiliar terms. Write for contributors who may
@@ -31,9 +32,10 @@ scopes, and destination before an agent runs `pnpm bootstrap --production` or ro
 See [bootstrap and preflight](./docs/reference/bootstrap.md).
 
 Production publication uses **Promote website release** in GitHub Actions. It verifies and publishes
-a saved staging build. An explicit request to promote preview to production authorizes
-`pnpm promote` here. The command resolves the current preview through GitHub Actions and uses the
-existing `worker-preview` Access credentials to publish through `worker-candidate`.
+a saved staging build. **Deploy on merge** dispatches it after each successful staging run, so a
+merged change needs no promotion step. An explicit request to promote preview to production
+authorizes `pnpm promote` here. The command resolves the current preview through GitHub Actions and
+uses the existing `worker-preview` Access credentials to publish through `worker-candidate`.
 
 Ordinary promotion needs no local Cloudflare sign-in, Studio session, or new route screenshots.
 Actions permissions and release checks still apply. Use `pnpm promote --run-id <id>` when the user
