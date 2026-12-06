@@ -1,4 +1,5 @@
 name: Deploy staff production
+run-name: 'Deploy staff production: ${{ inputs.release_run }}'
 
 on:
   workflow_dispatch:

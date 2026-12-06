@@ -188,6 +188,12 @@ processing, Access policies or unlinked accounts' roles.
 
 ### Publish an approved staff production release
 
+**Deploy on merge** runs this workflow automatically after each successful public website promotion.
+It selects the newest successful **Build staff release** run whose commit the promoted release
+contains, because that promotion already applied the shared database migrations. A release that is
+already deployed is skipped. The `staff-production` environment must not require a reviewer, or each
+automatic run waits for one.
+
 This procedure is for a maintainer releasing staff and jobs after configuration, provider and staff
 acceptance. It does not publish the public website. Before you start, complete production Worker,
 Access, domain, membership database and migration and provider setup. The existing staff and jobs

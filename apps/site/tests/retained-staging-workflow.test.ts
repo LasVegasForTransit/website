@@ -15,7 +15,7 @@ function events(source: string): string[] {
   });
 }
 
-void test('retained staging requires dispatch instead of deploying every main push', async () => {
+void test('retained staging stays dispatch-only so each release is one dispatched run', async () => {
   assert.deepEqual(events(await workflow('deploy-production')), ['workflow_dispatch']);
 });
 
@@ -52,4 +52,18 @@ void test('source checks, production controls and calendar dispatch remain separ
   const calendar = await workflow('cron-rebuild');
   assert.ok(events(calendar).includes('schedule'));
   assert.match(calendar, /gh workflow run deploy-production\.yml --ref main/);
+});
+
+void test('merges deploy through staging, promotion and staff in order', async () => {
+  const chain = await workflow('deploy-on-merge');
+  assert.deepEqual(events(chain), ['push', 'workflow_run']);
+  assert.match(chain, /workflows: \[Deploy staging, Promote website release\]/);
+  assert.match(chain, /gh workflow run deploy-production\.yml --ref main/);
+  // Promotion and staff deployment follow only a successful previous step.
+  assert.equal(chain.match(/workflow_run\.conclusion == 'success'/g)?.length, 2);
+  assert.match(chain, /gh workflow run deploy-worker-candidate\.yml --ref main[\s\S]*?run_id=/);
+  assert.match(chain, /gh workflow run deploy-staff-production\.yml --ref main/);
+  // Staff ships only a commit the promoted release contains, after its migrations applied.
+  assert.match(chain, /compare\/\$sha\.\.\.\$site_sha/);
+  assert.doesNotMatch(chain, /secrets\.|environment:|wrangler/);
 });
