@@ -94,3 +94,41 @@ jobs:
         run:
           '"$RUNNER_TEMP/backup-tools/bin/python" -B packages/member-backups/src/backup.py
           restore-test'
+
+  # A failed run opens (or updates) one assigned issue, so a broken backup is visible within a day
+  # instead of only in the Actions tab. The next successful backup or check closes it.
+  alert:
+    needs: [backup, check, restore]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or close the backup failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILED:
+            ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          SUCCEEDED: ${{ needs.backup.result == 'success' || needs.check.result == 'success' }}
+          RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          label=member-backup-failure
+          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+          if [ "$FAILED" = true ]; then
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "Failed again: $RUN_URL"
+            else
+              gh label create "$label" --color B60205 --force \
+                --description 'Member database backup or check failed'
+              gh issue create --label "$label" --assignee williecubed \
+                --title 'Member database backups are failing' \
+                --body "The member backup workflow failed: $RUN_URL
+
+          Member data has no fresh backup until this is fixed. See docs/guides/member-database-backups.md. This issue closes after the next successful backup or check."
+            fi
+          elif [ "$SUCCEEDED" = true ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "Recovered: $RUN_URL"
+          fi
