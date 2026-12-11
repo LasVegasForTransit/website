@@ -5,9 +5,12 @@ export interface BrandPage {
   label: string;
   /** The page's h1. */
   title: string;
-  /** What the page helps you do: the overview's topic cards and the meta description. */
+  /**
+   * The page tagline: one line under the h1 that says what the page helps you do. Also used for
+   * the overview's topic cards and the meta description.
+   */
   summary: string;
-  /** The page introduction: who the page is for and what it covers. The first paragraph is the lede. */
+  /** Paragraphs of the page's Introduction section: who the page is for and what it covers. */
   intro: string[];
   /** The rules to follow if you read nothing else on the page. */
   keyRules?: string[];
@@ -129,6 +132,7 @@ export const brandPrintPage: BrandPage = {
   summary:
     'Every section of the LVBT brand guidelines on one page, for printing or saving as a PDF.',
   intro: [
-    'Every section of the LVBT brand guidelines on one page, in order, for printing or saving as a PDF.',
+    'Use this page when you need the whole guide as one document, such as a PDF for a designer or a printed copy for a volunteer training.',
+    'The sections appear in the same order as the topic pages. When you print, tabs and buttons are hidden and every logo file is listed with its web address.',
   ],
 };

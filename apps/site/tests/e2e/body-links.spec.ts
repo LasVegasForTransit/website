@@ -355,7 +355,9 @@ test.describe('body content links', () => {
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('[data-brand-band]')).toHaveCount(0);
     await expect(page.locator('[data-brand-contents-frame]')).toBeAttached();
-    expect(await page.locator('[data-brand-contents] a[data-brand-contents-link]').count()).toBe(9);
+    expect(await page.locator('[data-brand-contents] a[data-brand-contents-link]').count()).toBe(
+      10,
+    );
     for (const id of [
       'quick-start',
       'foundations',
@@ -445,8 +447,10 @@ test.describe('body content links', () => {
       }
       await expect(rail.locator('a[aria-current="page"]')).toHaveAttribute('href', path);
       await expect(rail.locator('a[href="/brand/print/"]')).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 2, name: 'Introduction' })).toBeVisible();
+      await expect(rail.locator('a[href="#introduction"]')).toHaveCount(1);
       if (path !== '/brand/') {
-        await expect(page.locator('[data-brand-key-rules] li').first()).toBeVisible();
+        await expect(page.locator('#introduction [data-brand-key-rules] li').first()).toBeVisible();
       }
     }
 
@@ -638,28 +642,35 @@ test.describe('body content links', () => {
     expect(audit.sectionTopBorders.every((width) => width === '0px')).toBe(true);
   });
 
-  test('shows every brand page as a visible link on narrow screens', async ({ page }) => {
+  test('puts brand pages behind one menu button on narrow screens', async ({ page }) => {
     for (const width of [390, 768]) {
       await page.setViewportSize({ width, height: 1024 });
       await page.goto('/brand/color/');
       await page.waitForLoadState('networkidle');
 
-      const nav = page.locator('[data-brand-contents]');
-      const pageLinks = nav.locator('[data-brand-contents-list] > li > a');
-      await expect(pageLinks).toHaveCount(8);
-      for (const link of await pageLinks.all()) {
-        await expect(link).toBeVisible();
-      }
-      await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', '/brand/color/');
-      await expect(nav.locator('a[data-brand-contents-link]').first()).toBeHidden();
+      await expect(page.locator('[data-brand-contents]')).toBeHidden();
+      const menu = page.locator('[data-brand-page-menu]');
+      const button = menu.locator('> summary');
+      await expect(button).toBeVisible();
+      await expect(button).toContainText('Color');
+      await expect(menu.locator('a').first()).toBeHidden();
 
       const geometry = await page.evaluate(() => {
-        const navBox = document.querySelector('[data-brand-contents]')?.getBoundingClientRect();
+        const box = document.querySelector('[data-brand-page-menu]')?.getBoundingClientRect();
         const heading = document.querySelector('[data-brand-intro] h1')?.getBoundingClientRect();
-        if (!navBox || !heading) throw new Error('Missing brand layout element');
-        return { navBottom: navBox.bottom, headingTop: heading.top };
+        if (!box || !heading) throw new Error('Missing brand layout element');
+        return { height: box.height, bottom: box.bottom, headingTop: heading.top };
       });
-      expect(geometry.navBottom).toBeLessThanOrEqual(geometry.headingTop);
+      expect(geometry.height).toBeLessThan(90);
+      expect(geometry.bottom).toBeLessThanOrEqual(geometry.headingTop);
+
+      await button.click();
+      const links = menu.locator('a');
+      await expect(links).toHaveCount(8);
+      for (const link of await links.all()) {
+        await expect(link).toBeVisible();
+      }
+      await expect(menu.locator('a[aria-current="page"]')).toHaveAttribute('href', '/brand/color/');
     }
   });
 
