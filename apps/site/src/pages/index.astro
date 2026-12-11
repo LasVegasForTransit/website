@@ -11,7 +11,6 @@ import { site } from '../lib/site';
 import { websiteSchema } from '../lib/structured-data';
 import { programEventFeature, selectProgramEvent } from '../lib/program-events';
 import { paths } from '../lib/paths';
-import { selectEventBody } from '../lib/event-bodies';
 
 const membershipUrl = site.membership.formUrl;
 const membershipHref = membershipUrl ?? '/join/#membership';
@@ -34,21 +33,12 @@ const ways = [
 ];
 
 // The social club is LVBT's easiest way in, so the home page always names the next meetup.
-// The site rebuilds twice a day, so the build-time date stays current.
+// The site rebuilds twice a day, so the build-time date stays current. The date
+// and RSVP link carry data-home-live so screenshot tests can mask them.
 const socialClub = await getEntry('programs', 'vegas-urbanists');
 if (!socialClub) throw new Error('Home page needs the vegas-urbanists program.');
-const [events, eventBodies] = await Promise.all([
-  getCollection('events'),
-  getCollection('eventBodies'),
-]);
 const socialClubEvent = selectProgramEvent(
-  events.map((event) => ({
-    ...event,
-    data: {
-      ...event.data,
-      discussionTopic: selectEventBody(eventBodies, event)?.data.discussionTopic,
-    },
-  })),
+  await getCollection('events'),
   socialClub.data.calendarSeriesUid,
 );
 const socialClubNext = programEventFeature(socialClub.data, socialClubEvent);
@@ -106,12 +96,11 @@ const regionalProjects = [
         <h2 id="campaigns-title" class="text-title-lg">Take part</h2>
         <div class="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-1">
           <article>
-            <p class="text-body-sm font-semibold text-primary-ink">
+            <p class="text-body-sm font-semibold text-primary-ink" data-home-live>
               {
                 socialClubUpcoming && socialClubNext.dateIso ? (
                   <time datetime={socialClubNext.dateIso}>
-                    {socialClubNext.dateLabel ?? socialClubNext.headline} ·{' '}
-                    {socialClubNext.timeLabel}
+                    {socialClubNext.headline} · {socialClubNext.timeLabel}
                   </time>
                 ) : (
                   socialClub.data.cadence
@@ -119,11 +108,6 @@ const regionalProjects = [
               }
             </p>
             <h3 class="mt-2 text-headline-sm text-balance">{socialClub.data.title}</h3>
-            {
-              socialClubUpcoming && socialClubNext.dateLabel ? (
-                <p class="mt-2 text-body-md font-semibold">This month: {socialClubNext.headline}</p>
-              ) : null
-            }
             <p class="mt-3 text-body-md leading-relaxed text-on-surface-variant">
               Come talk about transit, neighborhoods, and development in the Valley over coffee.
               Each month we pick one local topic, then spend time meeting people. You don't need any
@@ -134,13 +118,15 @@ const regionalProjects = [
               {socialClub.data.venue ? ` · ${socialClub.data.venue.name}` : ''}
             </p>
             <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-              {
-                socialClubUpcoming && socialClubNext.eventHref ? (
-                  <a href={socialClubNext.eventHref} class="body-link font-semibold">
-                    RSVP for the next meetup
-                  </a>
-                ) : null
-              }
+              <a
+                href={socialClubUpcoming && socialClubNext.eventHref
+                  ? socialClubNext.eventHref
+                  : paths.events}
+                class="body-link font-semibold"
+                data-home-live
+              >
+                {socialClubUpcoming && socialClubNext.eventHref ? 'RSVP' : 'See events'}
+              </a>
               <a href={paths.program('vegas-urbanists')} class="body-link font-semibold">
                 About the club
               </a>
