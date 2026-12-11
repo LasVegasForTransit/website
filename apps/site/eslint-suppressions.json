@@ -25,7 +25,7 @@
   },
   "public/scripts/brand-guide.js": {
     "no-undef": {
-      "count": 17
+      "count": 15
     }
   },
   "public/scripts/copy-anchor.js": {
