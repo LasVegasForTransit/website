@@ -45,18 +45,19 @@ export const brandPages: BrandPage[] = [
     ],
   },
   {
-    href: '/brand/name/',
-    label: 'Name and boilerplate',
-    title: 'Name and boilerplate',
-    summary: 'How to write LVBT’s name and describe the organization.',
+    href: '/brand/messaging/',
+    label: 'Messaging',
+    title: 'Messaging',
+    summary: 'How to name and describe LVBT.',
     intro: [
-      'Use this page when you write about LVBT: press releases, event programs, grant applications, speaker bios, and partner websites.',
-      'It has the rules for writing the name and two descriptions of LVBT, a short one and a standard one, that you can copy as written.',
+      'Use this page when you write about LVBT for someone outside the organization: a press release, an event program, a grant application, a speaker bio, or a partner’s website.',
+      'It has the rules for writing the name, the mission statement, two descriptions of LVBT you can copy as written, and the facts reporters and partners most often ask for.',
     ],
     keyRules: [
       'Write Las Vegans for Better Transit the first time, then LVBT.',
       'It is “Las Vegans,” not “Las Vegas.”',
       'Use the short description where you have one sentence of space. Use the standard description everywhere else.',
+      'Quote the mission statement word for word.',
     ],
   },
   {

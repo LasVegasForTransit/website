@@ -21,7 +21,7 @@ const { page, sections = [] } = Astro.props;
 const isOverview = page.href === '/brand/';
 const isPrint = page.href === brandPrintPage.href;
 
-const navItems: BrandContentsItem[] = [...brandPages, brandPrintPage].map((guidePage) => ({
+const navItems: BrandContentsItem[] = brandPages.map((guidePage) => ({
   id: `brand-page-${guidePage.href.split('/').filter(Boolean).join('-')}`,
   label: guidePage.label,
   href: guidePage.href,
@@ -42,86 +42,84 @@ const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Bra
 <BaseLayout title={title} description={page.summary} searchIndex={!isPrint}>
   <div
     data-brand-body
-    class="container-page grid items-start gap-y-8 pt-8 pb-10 md:pt-12 lg:grid-cols-[14rem_minmax(0,68rem)] lg:gap-x-14 lg:pt-14 xl:grid-cols-[13rem_minmax(0,1fr)_12rem] xl:gap-x-12"
+    class="container-page grid items-start gap-y-8 pt-8 pb-10 md:gap-y-10 md:pt-12 lg:grid-cols-[14rem_minmax(0,68rem)] lg:gap-x-14 lg:pt-14 xl:grid-cols-[13rem_minmax(0,1fr)_12rem] xl:gap-x-12"
   >
     <BrandContents items={navItems} />
 
-    <div class="grid min-w-0 gap-8 md:gap-10">
-      <header data-brand-page data-brand-intro>
-        <HeadingLink id="brand-guidelines" as="h1" label={page.title} class="text-display-md" />
-        <p data-brand-tagline class="lede mt-5 max-w-3xl">{page.summary}</p>
-      </header>
-      <hr class="rule-thick" />
+    {
+      /* The title block spans the content and right-rail columns, so the rail starts level with the page content. */
+    }
+    <header data-brand-page data-brand-intro class="min-w-0 lg:col-start-2 xl:col-span-2">
+      <HeadingLink id="brand-guidelines" as="h1" label={page.title} class="text-display-md" />
+      <p data-brand-tagline class="lede mt-5 max-w-3xl">{page.summary}</p>
+      <hr class="rule-thick mt-8 md:mt-10" />
+    </header>
 
-      <div data-brand-shell class="grid min-w-0 gap-14">
-        <BrandSection id="introduction" title="Introduction">
-          <div class="grid gap-8">
-            {
-              page.intro.length > 0 && (
-                <div
-                  data-readable
-                  class="grid max-w-3xl gap-4 text-body-lg text-on-surface-variant"
-                >
-                  {page.intro.map((paragraph) => (
-                    <p>{paragraph}</p>
+    <div data-brand-shell class="grid min-w-0 gap-14 lg:col-start-2">
+      <BrandSection id="introduction" title="Introduction">
+        <div class="grid gap-8">
+          {
+            page.intro.length > 0 && (
+              <div data-readable class="grid max-w-3xl gap-4 text-body-lg text-on-surface-variant">
+                {page.intro.map((paragraph) => (
+                  <p>{paragraph}</p>
+                ))}
+              </div>
+            )
+          }
+          {
+            page.keyRules && (
+              <div
+                data-brand-key-rules
+                class="max-w-3xl border-l-4 border-primary bg-surface-container px-5 py-5 md:px-6"
+              >
+                <HeadingLink
+                  id="introduction-key-rules"
+                  as="h3"
+                  label="Key rules"
+                  class="text-headline-sm scroll-mt-24"
+                />
+                <ul data-readable class="mt-3 grid list-disc gap-2 pl-5 text-body-md">
+                  {page.keyRules.map((rule) => (
+                    <li>{rule}</li>
                   ))}
-                </div>
-              )
-            }
-            {
-              page.keyRules && (
-                <div
-                  data-brand-key-rules
-                  class="max-w-3xl border-l-4 border-primary bg-surface-container px-5 py-5 md:px-6"
-                >
-                  <HeadingLink
-                    id="introduction-key-rules"
-                    as="h3"
-                    label="Key rules"
-                    class="text-headline-sm scroll-mt-24"
-                  />
-                  <ul data-readable class="mt-3 grid list-disc gap-2 pl-5 text-body-md">
-                    {page.keyRules.map((rule) => (
-                      <li>{rule}</li>
-                    ))}
-                  </ul>
-                </div>
-              )
-            }
-          </div>
-        </BrandSection>
-        <slot />
+                </ul>
+              </div>
+            )
+          }
+        </div>
+      </BrandSection>
+      <slot />
 
-        {
-          (previous || next) && (
-            <nav
-              aria-label="Previous and next brand guide pages"
-              data-brand-print-hide
-              class="grid gap-4 border-t border-outline-variant/25 pt-8 sm:grid-cols-2"
-            >
-              {previous && (
-                <a href={previous.href} class="group grid gap-1 no-underline">
-                  <span class="text-label-lg text-on-surface-variant">Previous</span>
-                  <span class="text-title-lg text-on-surface underline decoration-on-surface/40 underline-offset-4 group-hover:decoration-on-surface">
-                    {previous.title}
-                  </span>
-                </a>
-              )}
-              {next && (
-                <a
-                  href={next.href}
-                  class="group grid gap-1 no-underline sm:col-start-2 sm:text-right"
-                >
-                  <span class="text-label-lg text-on-surface-variant">Next</span>
-                  <span class="text-title-lg text-on-surface underline decoration-on-surface/40 underline-offset-4 group-hover:decoration-on-surface">
-                    {next.title}
-                  </span>
-                </a>
-              )}
-            </nav>
-          )
-        }
-      </div>
+      {
+        (previous || next) && (
+          <nav
+            aria-label="Previous and next brand guide pages"
+            data-brand-print-hide
+            class="grid gap-4 border-t border-outline-variant/25 pt-8 sm:grid-cols-2"
+          >
+            {previous && (
+              <a href={previous.href} class="group grid gap-1 no-underline">
+                <span class="text-label-lg text-on-surface-variant">Previous</span>
+                <span class="text-title-lg text-on-surface underline decoration-on-surface/40 underline-offset-4 group-hover:decoration-on-surface">
+                  {previous.title}
+                </span>
+              </a>
+            )}
+            {next && (
+              <a
+                href={next.href}
+                class="group grid gap-1 no-underline sm:col-start-2 sm:text-right"
+              >
+                <span class="text-label-lg text-on-surface-variant">Next</span>
+                <span class="text-title-lg text-on-surface underline decoration-on-surface/40 underline-offset-4 group-hover:decoration-on-surface">
+                  {next.title}
+                </span>
+              </a>
+            )}
+          </nav>
+        )
+      }
     </div>
 
     <BrandOnThisPage sections={pageSections} />

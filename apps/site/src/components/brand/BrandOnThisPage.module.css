@@ -6,6 +6,8 @@
 @media (min-width: 1280px) {
   .frame {
     display: block;
+    grid-column: 3;
+    grid-row: 2;
     position: sticky;
     top: calc(var(--lvbt-header-h) + 1.5rem);
     max-height: calc(100dvh - var(--lvbt-header-h) - 3rem);
