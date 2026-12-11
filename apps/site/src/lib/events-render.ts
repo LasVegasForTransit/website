@@ -1,11 +1,12 @@
 import {
   FORMAT_LABEL,
   PENDING_FORMAT_LABEL,
-  pastWhereLabel,
   whereLabel,
   type EventFormat,
   type EventLocation,
 } from './event-format';
+import { eventRowsHtml, seeAllHtml } from './events-render-list';
+import { escapeHtml } from './html';
 import type { LiveEventEntry } from './events-live';
 import {
   formatEventTimeLabel,
@@ -14,11 +15,14 @@ import {
   TIMEZONE,
   type RelativeLabel,
 } from './event-time';
-import { selectListedEvents, splitEvents } from './event-window';
+import { selectListedEvents } from './event-window';
 import { usableEventSummary } from './event-seo';
 import { paths } from './paths';
 import { site } from './site';
 import { breadcrumbSchema } from './structured-data';
+
+export { escapeHtml } from './html';
+export { renderEventsListBody } from './events-render-list';
 
 const ICON_BODY = {
   virtual:
@@ -41,19 +45,6 @@ const cardDateFmt = new Intl.DateTimeFormat('en-US', {
   timeZone: TIMEZONE,
 });
 
-const pastDateFmt = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: TIMEZONE,
-});
-
-const monthFmt = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: TIMEZONE,
-});
-
 const detailDateFmt = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',
   month: 'long',
@@ -61,15 +52,6 @@ const detailDateFmt = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   timeZone: TIMEZONE,
 });
-
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 function formatPill(format: EventFormat | undefined): string {
   const key = format ?? 'pending';
@@ -145,74 +127,6 @@ function renderEventCard(entry: LiveEventEntry, featured: boolean, now: Date): s
     : `<span data-event-fallback${isUrgent ? ' hidden' : ''}>${formatPill(format)}</span>`;
 
   return `<a href="${escapeHtml(href)}" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd} class="lift group flex h-full flex-col border border-outline-variant/25 no-underline transition-colors ${classes.surface}"><span data-event-badge${!isUrgent ? ' hidden' : ''} class="self-start">${badgePill(relative)}</span>${fallbackHtml}<p class="${classes.time}"><time datetime="${escapeHtml(date.toISOString())}">${escapeHtml(cardDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="ml-2 font-normal ${classes.inline}">· <span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></p><h3 class="${classes.title}">${escapeHtml(title)}</h3><p class="${classes.summary}">${cardSummaryHtml(entry)}</p>${cardFooterHtml(entry, featured)}</a>`;
-}
-
-interface EventRowEntry {
-  slug: string;
-  data: {
-    title: string;
-    date: Date;
-    allDay?: boolean | undefined;
-    location?: EventLocation | undefined;
-  };
-}
-
-const rowDateFmt = new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  timeZone: TIMEZONE,
-});
-
-// Past rows show the full date. Upcoming rows sit under a month heading, so
-// they show the weekday and time instead.
-function rowDateLabel(entry: EventRowEntry, past: boolean): string {
-  if (past) return pastDateFmt.format(entry.data.date);
-  return `${rowDateFmt.format(entry.data.date)} · ${formatEventTimeLabel(entry.data)}`;
-}
-
-function seeAllHtml(lead: string, href: string, label: string): string {
-  const leadHtml = lead ? `${escapeHtml(lead)} ` : '';
-  return `<p class="text-body-md text-on-surface-variant" data-events-more>${leadHtml}<a href="${escapeHtml(href)}" class="body-link font-bold">${escapeHtml(label)}</a></p>`;
-}
-
-function eventRowsHtml(entries: readonly EventRowEntry[], past: boolean): string {
-  return `<ul class="mt-8 border-y border-outline-variant/20">${entries
-    .map((entry) => {
-      const where = past ? pastWhereLabel(entry.data.location) : whereLabel(entry.data.location);
-      const columns = past
-        ? 'md:grid-cols-[9rem_minmax(0,1fr)_minmax(10rem,auto)]'
-        : 'md:grid-cols-[13rem_minmax(0,1fr)_minmax(10rem,auto)]';
-      return `<li><a href="${escapeHtml(paths.event(entry.slug))}" class="press group -mx-4 grid gap-2 border-b border-outline-variant/20 px-4 py-5 no-underline transition-colors last:border-b-0 hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface ${columns} md:items-baseline md:gap-6"><span class="text-body-sm text-on-surface-variant">${escapeHtml(rowDateLabel(entry, past))}</span><span class="text-title-md">${escapeHtml(entry.data.title)}</span><span class="text-body-sm text-on-surface-variant md:text-right">${escapeHtml(where)}</span></a></li>`;
-    })
-    .join('')}</ul>`;
-}
-
-/**
- * The full list behind /events/upcoming/ and /events/past/, grouped by
- * month so a year of recurring meetings stays scannable.
- */
-export function renderEventsListBody(
-  entries: readonly EventRowEntry[],
-  kind: 'upcoming' | 'past',
-  now: Date = new Date(),
-): string {
-  const list = splitEvents(entries, now)[kind];
-  if (list.length === 0) {
-    const empty = kind === 'upcoming' ? 'Nothing is scheduled right now.' : 'No past events yet.';
-    return `<section class="max-w-2xl"><p class="text-body-lg leading-relaxed">${empty}</p>${seeAllHtml('', paths.events, 'Back to events')}</section>`;
-  }
-  const months = new Map<string, EventRowEntry[]>();
-  for (const entry of list) {
-    const month = monthFmt.format(entry.data.date);
-    months.set(month, [...(months.get(month) ?? []), entry]);
-  }
-  return [...months]
-    .map(
-      ([month, rows]) =>
-        `<section class="pb-10 md:pb-12"><h2 class="text-headline-md">${escapeHtml(month)}</h2>${eventRowsHtml(rows, kind === 'past')}</section>`,
-    )
-    .join('');
 }
 
 export function renderEventsIndexBody(
@@ -326,12 +240,11 @@ function comingUpHtml(comingUp: readonly LiveEventEntry[], now: Date): string {
     .join('')}</div></div></section>`;
 }
 
-export function renderEventDetail(
+function detailHeaderHtml(
   entry: LiveEventEntry,
-  bodyHtml: string | null,
   canonical: string,
-  now: Date = new Date(),
-  comingUp: readonly LiveEventEntry[] = [],
+  now: Date,
+  hasComingUp: boolean,
 ): string {
   const { title, date, endDate, location } = entry.data;
   const relative = relativeLabel(entry.data, now);
@@ -351,13 +264,25 @@ export function renderEventDetail(
   const dataFormat = location?.format ? ` data-format="${escapeHtml(location.format)}"` : '';
   const dataEnd = endDate ? ` data-end="${escapeHtml(endDate.toISOString())}"` : '';
 
-  const headerHtml = `<header class="container-page pt-6 pb-8 md:pt-14 md:pb-10" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd}>${breadcrumbsHtml}<p data-event-badge${!isUrgent ? ' hidden' : ''} class="mt-4 md:mt-5">${badgePill(relative)}</p><h1 class="text-headline-lg md:text-display-md ${isUrgent ? 'mt-3 md:mt-4' : 'mt-4 md:mt-5'}">${escapeHtml(title)}</h1>${detailLedeHtml(entry)}<dl class="mt-8 grid max-w-2xl grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 md:mt-10 md:gap-y-6"><div><dt class="text-title-sm text-on-surface-variant">When</dt><dd class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base font-semibold"><time datetime="${escapeHtml(date.toISOString())}" class="min-w-0">${escapeHtml(detailDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="inline-flex whitespace-nowrap font-normal text-on-surface-variant"><span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></dd></div>${detailWhereHtml(location, hasPassed)}</dl>${detailActionRowHtml(entry, canonical, hasPassed, comingUp.length > 0)}</header>`;
+  return `<header class="container-page pt-6 pb-8 md:pt-14 md:pb-10" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd}>${breadcrumbsHtml}<p data-event-badge${!isUrgent ? ' hidden' : ''} class="mt-4 md:mt-5">${badgePill(relative)}</p><h1 class="text-headline-lg md:text-display-md ${isUrgent ? 'mt-3 md:mt-4' : 'mt-4 md:mt-5'}">${escapeHtml(title)}</h1>${detailLedeHtml(entry)}<dl class="mt-8 grid max-w-2xl grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 md:mt-10 md:gap-y-6"><div><dt class="text-title-sm text-on-surface-variant">When</dt><dd class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base font-semibold"><time datetime="${escapeHtml(date.toISOString())}" class="min-w-0">${escapeHtml(detailDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="inline-flex whitespace-nowrap font-normal text-on-surface-variant"><span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></dd></div>${detailWhereHtml(location, hasPassed)}</dl>${detailActionRowHtml(entry, canonical, hasPassed, hasComingUp)}</header>`;
+}
 
+export interface EventDetailOptions {
+  now?: Date;
+  /** The next few events, shown at the bottom of the page. */
+  comingUp?: readonly LiveEventEntry[];
+}
+
+export function renderEventDetail(
+  entry: LiveEventEntry,
+  bodyHtml: string | null,
+  canonical: string,
+  { now = new Date(), comingUp = [] }: EventDetailOptions = {},
+): string {
   const detailBody = bodyHtml
     ? `<hr class="rule-thick container-page" /><div class="container-prose pt-8 pb-16 md:pt-10 md:pb-16 prose-doc">${bodyHtml}</div>`
     : '';
-
-  return `${headerHtml}${detailBody}${comingUpHtml(comingUp, now)}`;
+  return `${detailHeaderHtml(entry, canonical, now, comingUp.length > 0)}${detailBody}${comingUpHtml(comingUp, now)}`;
 }
 
 export function renderEventRemoved(): string {
