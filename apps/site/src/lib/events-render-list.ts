@@ -60,14 +60,14 @@ function filterButtonsHtml(list: readonly EventRowEntry[]): string {
   }
   if (counts.size < 2) return '';
   const chip =
-    'press inline-flex items-center gap-2 border-2 border-outline px-3 py-1.5 text-sm font-semibold hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface aria-pressed:bg-on-surface aria-pressed:text-surface';
+    'press inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-2 border-outline px-3 py-1.5 text-sm font-semibold hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface aria-pressed:bg-on-surface aria-pressed:text-surface';
   const buttons = EVENT_CATEGORIES.filter(({ key }) => counts.has(key))
     .map(
       ({ key, label }) =>
         `<button type="button" class="${chip}" data-event-filter="${key}" aria-pressed="false">${escapeHtml(label)} <span class="font-normal opacity-75">${String(counts.get(key))}</span></button>`,
     )
     .join('');
-  return `<div role="group" aria-label="Show only" class="mb-10 flex flex-wrap gap-2" data-event-filters><button type="button" class="${chip}" data-event-filter="" aria-pressed="true">All events <span class="font-normal opacity-75">${String(list.length)}</span></button>${buttons}</div>`;
+  return `<div role="group" aria-label="Show only" class="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:mb-10 md:flex-wrap md:overflow-visible md:px-0 md:pb-0" data-event-filters><button type="button" class="${chip}" data-event-filter="" aria-pressed="true">All events <span class="font-normal opacity-75">${String(list.length)}</span></button>${buttons}</div>`;
 }
 
 export function eventRowsHtml(entries: readonly EventRowEntry[], past: boolean): string {
