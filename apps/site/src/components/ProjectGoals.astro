@@ -11,9 +11,12 @@ interface Goal {
 
 interface Props {
   goals: Goal[];
+  // Off for planned projects: their goal dates were set before anyone took the
+  // project on, so showing them would read as deadlines already missed.
+  showTargets?: boolean;
 }
 
-const { goals } = Astro.props;
+const { goals, showTargets = true } = Astro.props;
 
 const monthYear = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
 ---
@@ -29,7 +32,7 @@ const monthYear = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'nume
               <GoalStatusPill status={goal.status} />
               <p class="text-base leading-snug">{goal.text}</p>
             </div>
-            {goal.target && (
+            {showTargets && goal.target && (
               <p class="mt-1.5 text-[0.7rem] text-on-surface-variant">
                 Target {monthYear.format(goal.target)}
               </p>

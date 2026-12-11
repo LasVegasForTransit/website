@@ -17,14 +17,14 @@ const initiatives = await getCollection('initiatives');
 const sorted = [...projects].sort(byOrderThenTitle);
 const initiativesById = new Map(initiatives.map((i) => [i.id, i]));
 
-// Cross-tagged projects appear in every section they're tagged with — for a
-// small roadmap this reads as a feature, not duplication.
+// Each project appears once, under its first-listed initiative. Its card still
+// shows every initiative tag. Listing cross-tagged projects in every section
+// made the same card repeat two or three times down the page.
 const projectsByInitiative = new Map(initiatives.map((i) => [i.id, [] as typeof sorted]));
 
 for (const project of sorted) {
-  for (const initiativeId of project.data.initiatives) {
-    projectsByInitiative.get(initiativeId)?.push(project);
-  }
+  const home = project.data.initiatives.find((id) => projectsByInitiative.has(id));
+  if (home) projectsByInitiative.get(home)?.push(project);
 }
 
 // Filtered list drives the rendered sections; stable index lets us skip

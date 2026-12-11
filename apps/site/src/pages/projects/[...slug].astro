@@ -37,6 +37,9 @@ const today = new Date();
 
 const startLabel = dateFmt.format(project.data.startDate);
 const startLabelName = project.data.startDate <= today ? 'Started' : 'Starts';
+// A planned project hasn't started, so a past start date would contradict its
+// status. It stays undated until it is scheduled or someone takes it on.
+const showStart = !(project.data.status === 'planned' && project.data.startDate <= today);
 
 const endLabel = project.data.endDate ? dateFmt.format(project.data.endDate) : null;
 const endLabelName = project.data.endDate && project.data.endDate <= today ? 'Wrapped' : 'Wraps';
@@ -82,7 +85,7 @@ const leadsLabel = project.data.contacts.length > 1 ? `${LEAD_ROLE}s` : LEAD_ROL
   <div class="container-page pt-8 pb-16 grid gap-12 md:grid-cols-[2fr_1fr]">
     <article class="prose-doc max-w-none">
       <Content />
-      <ProjectGoals goals={project.data.goals} />
+      <ProjectGoals goals={project.data.goals} showTargets={project.data.status !== 'planned'} />
     </article>
 
     <aside class="md:border-l md:pl-10 md:border-outline-variant/20 space-y-8">
@@ -92,18 +95,20 @@ const leadsLabel = project.data.contacts.length > 1 ? `${LEAD_ROLE}s` : LEAD_ROL
           <StatusPill status={displayStatus.status} label={displayStatus.label} />
         </div>
       </div>
-      <div>
-        <p class="text-title-sm text-on-surface-variant">{startLabelName}</p>
-        <p class="mt-2 text-lg font-semibold">{startLabel}</p>
-        {
-          endLabel && (
-            <>
-              <p class="mt-4 text-title-sm text-on-surface-variant">{endLabelName}</p>
-              <p class="mt-2 text-lg font-semibold">{endLabel}</p>
-            </>
-          )
-        }
-      </div>
+      {
+        showStart && (
+          <div>
+            <p class="text-title-sm text-on-surface-variant">{startLabelName}</p>
+            <p class="mt-2 text-lg font-semibold">{startLabel}</p>
+            {endLabel && (
+              <>
+                <p class="mt-4 text-title-sm text-on-surface-variant">{endLabelName}</p>
+                <p class="mt-2 text-lg font-semibold">{endLabel}</p>
+              </>
+            )}
+          </div>
+        )
+      }
       {
         project.data.contacts.length > 0 && (
           <div>
