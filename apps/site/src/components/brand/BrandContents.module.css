@@ -124,34 +124,6 @@
   font-weight: 700;
 }
 
-/* Section links only fit the sidebar. */
-.childList {
-  display: none;
-}
-
-.childLink {
-  display: block;
-  border-left: 2px solid transparent;
-  padding: 0.25rem 0 0.25rem 0.875rem;
-  color: var(--color-on-surface-variant);
-  font-size: var(--text-body-sm);
-  line-height: var(--text-body-sm--line-height);
-  text-decoration: none;
-  transition:
-    border-color 150ms ease,
-    color 150ms ease;
-}
-
-.childLink:hover {
-  border-left-color: var(--color-outline);
-  color: var(--color-on-surface);
-}
-
-.childLink[aria-current='location'] {
-  border-left-color: var(--color-primary);
-  color: var(--color-primary-ink);
-}
-
 /* Wide screens: a sticky left sidebar beside the page. */
 @media (min-width: 1024px) {
   .frame {
@@ -170,11 +142,5 @@
   .nav {
     display: grid;
     gap: 1rem;
-  }
-
-  .childList {
-    display: grid;
-    gap: 1px;
-    margin: 0.125rem 0 0.5rem 0.875rem;
   }
 }

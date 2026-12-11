@@ -13,10 +13,10 @@ const current = items.find((item) => item.current);
 
 {
   /*
-  Brand guide navigation. On wide screens it is a sticky left sidebar: every
-  guide page, with the current page's sections under it (brand-guide.js marks
-  the section in view). On narrow screens it is one menu button that names the
-  current page and opens the page list.
+  Brand guide page navigation. On wide screens it is a sticky left sidebar that
+  lists every guide page; the current page's sections are in BrandOnThisPage on
+  the right. On narrow screens it is one menu button that names the current
+  page and opens the page list.
 */
 }
 <aside data-brand-contents-frame class={styles.frame}>
@@ -63,17 +63,6 @@ const current = items.find((item) => item.current);
             >
               {item.label}
             </a>
-            {item.children?.length ? (
-              <ul class={styles.childList}>
-                {item.children.map((child) => (
-                  <li>
-                    <a href={`#${child.id}`} data-brand-contents-link class={styles.childLink}>
-                      {child.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
           </li>
         ))
       }

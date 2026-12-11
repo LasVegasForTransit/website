@@ -448,7 +448,8 @@ test.describe('body content links', () => {
       await expect(rail.locator('a[aria-current="page"]')).toHaveAttribute('href', path);
       await expect(rail.locator('a[href="/brand/print/"]')).toHaveCount(1);
       await expect(page.getByRole('heading', { level: 2, name: 'Introduction' })).toBeVisible();
-      await expect(rail.locator('a[href="#introduction"]')).toHaveCount(1);
+      await expect(page.locator('[data-brand-toc] a[href="#introduction"]')).toHaveCount(1);
+      await expect(rail.locator('a[href^="#"]')).toHaveCount(0);
       if (path !== '/brand/') {
         await expect(page.locator('#introduction [data-brand-key-rules] li').first()).toBeVisible();
       }
@@ -471,19 +472,24 @@ test.describe('body content links', () => {
     const nav = page.locator('[data-brand-contents]');
     await expect(nav).toBeVisible();
     await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', '/brand/logos/');
-    await expect(nav.locator('a[href="#logos-partners"]')).toBeVisible();
+    await expect(nav.locator('a[href^="#"]')).toHaveCount(0);
+    const toc = page.locator('[data-brand-toc]');
+    await expect(toc.locator('a[href="#logos-partners"]')).toBeVisible();
     await expect(page.locator('[data-brand-contents-frame]')).toHaveCSS('position', 'sticky');
 
     const layout = await page.evaluate(() => {
       const frame = document.querySelector('[data-brand-contents-frame]');
       const heading = document.querySelector('[data-brand-intro] h1');
-      if (!frame || !heading) throw new Error('Missing brand layout element');
+      const toc = document.querySelector('[data-brand-toc]');
+      if (!frame || !heading || !toc) throw new Error('Missing brand layout element');
       return {
+        tocLeft: toc.getBoundingClientRect().left,
         navRight: frame.getBoundingClientRect().right,
         headingLeft: heading.getBoundingClientRect().left,
       };
     });
     expect(layout.navRight).toBeLessThan(layout.headingLeft);
+    expect(layout.tocLeft).toBeGreaterThan(layout.headingLeft);
   });
 
   test('keeps brand layout readable at major responsive widths', async ({ page }) => {

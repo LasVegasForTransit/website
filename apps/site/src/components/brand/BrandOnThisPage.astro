@@ -1,0 +1,34 @@
+---
+import type { BrandContentsItem } from '../../lib/brand-guide';
+import styles from './BrandOnThisPage.module.css';
+
+interface Props {
+  sections: BrandContentsItem[];
+}
+
+const { sections } = Astro.props;
+---
+
+{
+  /*
+  The current page's sections, in a right-hand rail on wide screens. Page
+  links stay in the left sidebar so the two lists never read as one page.
+  brand-guide.js marks the section in view.
+*/
+}
+<aside data-brand-toc data-brand-print-hide class={styles.frame}>
+  <nav aria-label="On this page" class={styles.nav}>
+    <p class={styles.title}>On this page</p>
+    <ul class={styles.list}>
+      {
+        sections.map((section) => (
+          <li>
+            <a href={`#${section.id}`} data-brand-contents-link class={styles.link}>
+              {section.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</aside>
