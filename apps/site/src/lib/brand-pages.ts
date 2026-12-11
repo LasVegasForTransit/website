@@ -22,7 +22,7 @@ export const brandPages: BrandPage[] = [
     href: '/brand/',
     label: 'Overview',
     title: 'Brand Guidelines',
-    summary: 'How to use the Las Vegans for Better Transit name, logo, colors, type, and voice.',
+    summary: 'The rules for using the LVBT name, logo, colors, type, and voice.',
     intro: [
       'Use these guidelines for anything that carries the LVBT name: flyers, slides, social posts, newsletters, testimony, event graphics, and materials made with partners.',
       'Volunteers, partner organizations, designers, and reporters can use the files and rules here without asking first. Start with the logo, colors, and font below. Each topic has its own page with the full rules.',
@@ -32,7 +32,7 @@ export const brandPages: BrandPage[] = [
     href: '/brand/logos/',
     label: 'Logos',
     title: 'Logos',
-    summary: 'Download logo files and check spacing, sizes, backgrounds, and co-branding rules.',
+    summary: 'The LVBT wordmark and mark, and how to use them.',
     intro: [
       'LVBT has two logos: the full wordmark and the square LVBT mark. This page covers which one to use, how much space and size each needs, which backgrounds work, and how to place LVBT next to a partner’s logo.',
       'Every logo file is at the bottom of the page, in SVG and PNG, for light and dark backgrounds.',
@@ -48,7 +48,7 @@ export const brandPages: BrandPage[] = [
     href: '/brand/name/',
     label: 'Name and boilerplate',
     title: 'Name and boilerplate',
-    summary: 'Write the name correctly and copy a ready-made description of LVBT.',
+    summary: 'How to write LVBT’s name and describe the organization.',
     intro: [
       'Use this page when you write about LVBT: press releases, event programs, grant applications, speaker bios, and partner websites.',
       'It has the rules for writing the name and two descriptions of LVBT, a short one and a standard one, that you can copy as written.',
@@ -63,7 +63,7 @@ export const brandPages: BrandPage[] = [
     href: '/brand/voice/',
     label: 'Voice',
     title: 'Voice',
-    summary: 'Write in LVBT’s voice, with examples for each audience.',
+    summary: 'How LVBT sounds in writing.',
     intro: [
       'Use this page when you write for LVBT: social posts, newsletters, flyers, emails to officials, and testimony.',
       'Each guideline shows a strong example next to a weak one, so you can see the difference before you write.',
@@ -79,7 +79,7 @@ export const brandPages: BrandPage[] = [
     href: '/brand/color/',
     label: 'Color',
     title: 'Color',
-    summary: 'Get hex values and see which colors go where.',
+    summary: 'LVBT’s colors and where each one goes.',
     intro: [
       'Use this page when you choose colors for a flyer, slide, graphic, or web page.',
       'LVBT uses four core colors. Ember is the brand orange. Paper is the background. Ink is for text and dark sections. Ember text is a darker orange for text and links. Select any color card to copy its hex value.',
@@ -94,7 +94,7 @@ export const brandPages: BrandPage[] = [
     href: '/brand/typography/',
     label: 'Typography',
     title: 'Typography',
-    summary: 'Set type in Public Sans at the right sizes.',
+    summary: 'One typeface, Public Sans, at a fixed set of sizes.',
     intro: [
       'Use this page when you set text for any LVBT material.',
       'LVBT uses one typeface, Public Sans, for everything. It is free from Google Fonts. This page shows each type size, from display headlines to small body text, and when to use it.',
@@ -110,7 +110,7 @@ export const brandPages: BrandPage[] = [
     href: '/brand/layout/',
     label: 'Layout',
     title: 'Layout and visual style',
-    summary: 'Arrange flyers, slides, and graphics so the main point reads first.',
+    summary: 'How to arrange LVBT materials so the main point comes first.',
     intro: [
       'Use this page when you arrange a flyer, slide, social graphic, or web page.',
       'It covers alignment, the order of information, spacing, buttons and calls to action, and the overall look of LVBT materials.',
@@ -129,8 +129,7 @@ export const brandPrintPage: BrandPage = {
   href: '/brand/print/',
   label: 'Full guide for printing',
   title: 'Brand Guidelines',
-  summary:
-    'Every section of the LVBT brand guidelines on one page, for printing or saving as a PDF.',
+  summary: 'The full brand guidelines on one page.',
   intro: [
     'Use this page when you need the whole guide as one document, such as a PDF for a designer or a printed copy for a volunteer training.',
     'The sections appear in the same order as the topic pages. When you print, tabs and buttons are hidden and every logo file is listed with its web address.',
