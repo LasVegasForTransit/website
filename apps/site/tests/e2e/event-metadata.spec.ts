@@ -4,9 +4,10 @@ import { builtSitemapPaths } from '../support/sitemap-paths';
 
 type JsonLd = Record<string, unknown>;
 
-const eventPaths = builtSitemapPaths(import.meta.url).filter((path) =>
-  /^\/events\/[^/.]+\/?$/.test(path),
-);
+// Event pages are named by date. Other pages under /events/, such as the full
+// upcoming and past lists, carry no single event's structured data.
+const EVENT_PAGE = /^\/events\/\d{4}-\d{2}-\d{2}-[^/.]+\/?$/;
+const eventPaths = builtSitemapPaths(import.meta.url).filter((path) => EVENT_PAGE.test(path));
 if (eventPaths.length === 0) throw new Error('The built sitemap contains no event pages.');
 
 async function jsonLdBlocks(page: import('@playwright/test').Page): Promise<JsonLd[]> {
@@ -85,7 +86,7 @@ test.describe('event metadata', () => {
           .evaluateAll((links) =>
             links
               .map((link) => new URL((link as HTMLAnchorElement).href).pathname)
-              .filter((path) => /^\/events\/[^/.]+\/?$/.test(path)),
+              .filter((path) => /^\/events\/\d{4}-\d{2}-\d{2}-[^/.]+\/?$/.test(path)),
           ),
       ),
     ];

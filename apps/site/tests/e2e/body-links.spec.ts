@@ -179,7 +179,7 @@ test.describe('body content links', () => {
           .evaluateAll((links) =>
             links
               .map((link) => new URL((link as HTMLAnchorElement).href).pathname)
-              .filter((path) => /^\/events\/[^/]+\/?$/.test(path)),
+              .filter((path) => /^\/events\/\d{4}-\d{2}-\d{2}-[^/]+\/?$/.test(path)),
           ),
       ),
     ];
