@@ -15,29 +15,33 @@ const initiatives = await getCollection('initiatives');
 const sorted = [...projects].sort(byOrderThenTitle);
 const initiativesById = new Map(initiatives.map((initiative) => [initiative.id, initiative]));
 
-type TimelineGroup = {
-  quarter?: string;
+type RoadmapGroup = {
+  id: string;
   title: string;
   description: string;
   projects: typeof sorted;
 };
 
-// Planned projects are listed without dates. Their start dates were set before
-// anyone took them on, and grouping them by quarter turned every slipped date
-// into a visible missed promise. A project gets a date on its page once it is
-// active. Not depending on the build date also keeps this page's screenshot
-// baseline stable.
-const timelineGroups: TimelineGroup[] =
-  sorted.length > 0
-    ? [
-        {
-          title: 'What we want to build next',
-          description:
-            'Each project starts when someone steps up to lead it or a partner is ready to work on it with us.',
-          projects: sorted,
-        },
-      ]
-    : [];
+// Planned projects are grouped by strategic area, not by date. Their start
+// dates were set before anyone took them on, so grouping by quarter turned
+// every slipped date into a visible missed promise. Each project appears once,
+// under its first strategic area, matching the projects directory. Not
+// depending on the build date also keeps this page's screenshot stable.
+const projectsByInitiative = new Map(initiatives.map((i) => [i.id, [] as typeof sorted]));
+for (const project of sorted) {
+  const home = project.data.initiatives.find((id) => projectsByInitiative.has(id));
+  if (home) projectsByInitiative.get(home)?.push(project);
+}
+
+const roadmapGroups: RoadmapGroup[] = initiatives
+  .map((initiative) => ({
+    id: initiative.id,
+    title: initiative.data.title,
+    description: initiative.data.description,
+    projects: projectsByInitiative.get(initiative.id) ?? [],
+  }))
+  .filter((group) => group.projects.length > 0)
+  .sort((a, b) => b.projects.length - a.projects.length || a.title.localeCompare(b.title));
 ---
 
 <BaseLayout
@@ -74,55 +78,50 @@ const timelineGroups: TimelineGroup[] =
   </section>
 
   {
-    timelineGroups.map((group) => {
-      return (
-        <section
-          id={group.title.toLowerCase().replaceAll(' ', '-')}
-          class="container-page pb-16 md:pb-20 scroll-mt-24"
-        >
-          <div class="grid gap-8 lg:grid-cols-[minmax(14rem,22rem)_minmax(0,1fr)]">
-            <div class="min-w-0 lg:sticky lg:top-24 lg:self-start">
-              {group.quarter && (
-                <span class="mb-2 block text-title-sm font-bold text-primary-ink">
-                  {group.quarter}
-                </span>
-              )}
-              <h2 class="text-headline-md">{group.title}</h2>
-              <p class="mt-4 text-body-lg leading-relaxed text-on-surface-variant">
-                {group.description}
-              </p>
-            </div>
-            <div class="grid gap-4">
-              {group.projects.map((project) => (
+    roadmapGroups.map((group) => (
+      <section id={group.id} class="container-page pb-16 md:pb-20 scroll-mt-24">
+        <div class="grid gap-8 border-t border-outline-variant/40 pt-10 lg:grid-cols-[minmax(14rem,22rem)_minmax(0,1fr)]">
+          <div class="min-w-0 lg:sticky lg:top-24 lg:self-start">
+            <span class="mb-2 block text-title-sm font-bold text-primary-ink">
+              {group.projects.length} {group.projects.length === 1 ? 'project' : 'projects'}
+            </span>
+            <h2 class="text-headline-md">{group.title}</h2>
+            <p class="mt-4 text-body-lg leading-relaxed text-on-surface-variant">
+              {group.description}
+            </p>
+          </div>
+          <div class="grid gap-4 md:grid-cols-2">
+            {group.projects.map((project) => {
+              const otherAreas = project.data.initiatives
+                .filter((id) => id !== group.id)
+                .map((id) => initiativesById.get(id)?.data.title ?? id);
+              return (
                 <a
                   href={paths.project(project.id)}
                   data-print-card
                   data-print-url={paths.project(project.id)}
-                  class="group grid gap-4 border border-outline-variant/30 bg-surface-container p-5 no-underline transition-colors hover:bg-slab hover:text-on-slab focus-visible:bg-slab focus-visible:text-on-slab md:grid-cols-[minmax(0,1fr)_auto]"
+                  class="group flex flex-col border border-outline-variant/30 bg-surface-container p-5 no-underline transition-colors hover:bg-slab hover:text-on-slab focus-visible:bg-slab focus-visible:text-on-slab"
                 >
-                  <div class="min-w-0">
-                    <h3 class="text-title-md">{project.data.title}</h3>
-                    <p class="mt-2 text-body-md leading-relaxed text-on-surface-variant group-hover:text-on-slab/75 group-focus-visible:text-on-slab/75">
-                      {project.data.tldr}
-                    </p>
+                  <h3 class="text-title-md">{project.data.title}</h3>
+                  <p class="mt-2 text-body-md leading-relaxed text-on-surface-variant group-hover:text-on-slab/75 group-focus-visible:text-on-slab/75">
+                    {project.data.tldr}
+                  </p>
+                  {otherAreas.length > 0 && (
                     <p class="mt-3 text-sm leading-relaxed text-on-surface-variant group-hover:text-on-slab/75 group-focus-visible:text-on-slab/75">
-                      Strategic area:{' '}
-                      {project.data.initiatives
-                        .map((id) => initiativesById.get(id)?.data.title ?? id)
-                        .join(', ')}
+                      Also: {otherAreas.join(', ')}
                     </p>
-                  </div>
-                  <span class="flex items-center gap-2 self-start font-bold">
+                  )}
+                  <span class="mt-auto flex items-center gap-2 pt-4 font-bold">
                     Read brief
                     <Icon name="mdi:arrow-right" aria-hidden="true" class="size-5" />
                   </span>
                 </a>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        </section>
-      );
-    })
+        </div>
+      </section>
+    ))
   }
 
   <section data-print-callout class="bg-primary-container text-on-primary-container">
