@@ -22,12 +22,16 @@ const h3 = headless ? 'h2' : 'h3';
   lede="LVBT sounds clear, specific, useful, and human. Start with the audience, then choose the tone that helps them understand the issue and act."
 >
   <div class="grid min-w-0 gap-8">
-    <div class="max-w-2xl">
-      <p data-readable class="text-body-md text-on-surface-variant">
-        Voice is how LVBT sounds in writing and in person. Adjust the wording to the audience, but
-        every piece should tell people what is happening and what they can do next.
-      </p>
-    </div>
+    {
+      !headless && (
+        <div class="max-w-2xl">
+          <p data-readable class="text-body-md text-on-surface-variant">
+            Voice is how LVBT sounds in writing and in person. Adjust the wording to the audience,
+            but every piece should tell people what is happening and what they can do next.
+          </p>
+        </div>
+      )
+    }
 
     {
       voiceGuidelines.map((item) => (

@@ -1,0 +1,59 @@
+/* Only wide screens have room for a second rail. */
+.frame {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .frame {
+    display: block;
+    position: sticky;
+    top: calc(var(--lvbt-header-h) + 1.5rem);
+    max-height: calc(100dvh - var(--lvbt-header-h) - 3rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-self: start;
+  }
+}
+
+.nav {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.title {
+  color: var(--color-on-surface);
+  font-size: var(--text-title-sm);
+  line-height: var(--text-title-sm--line-height);
+  font-weight: 700;
+}
+
+.list {
+  display: grid;
+  gap: 1px;
+  border-left: 1px solid color-mix(in srgb, var(--color-outline-variant) 20%, transparent);
+}
+
+.link {
+  display: block;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  padding: 0.25rem 0 0.25rem 0.875rem;
+  color: var(--color-on-surface-variant);
+  font-size: var(--text-body-sm);
+  line-height: var(--text-body-sm--line-height);
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.link:hover {
+  border-left-color: var(--color-outline);
+  color: var(--color-on-surface);
+  text-decoration: underline;
+}
+
+.link[aria-current='location'] {
+  border-left-color: var(--color-primary);
+  color: var(--color-primary-ink);
+}
