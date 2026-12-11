@@ -1,3 +1,4 @@
+import { EVENT_CATEGORIES, eventCategory } from './event-category';
 import { pastWhereLabel, whereLabel, type EventLocation } from './event-format';
 import { formatEventTimeLabel, TIMEZONE } from './event-time';
 import { splitEvents } from './event-window';
@@ -49,33 +50,24 @@ export function seeAllHtml(lead: string, href: string, label: string): string {
   return `<p class="text-body-md text-on-surface-variant" data-events-more>${leadHtml}<a href="${escapeHtml(href)}" class="body-link font-bold">${escapeHtml(label)}</a></p>`;
 }
 
-// Recurring events share a title, so the title names the series a filter
-// button selects.
-function seriesKey(entry: EventRowEntry): string {
-  return entry.data.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
+// Filters by broad kind of event. Only kinds with events on this list get a
+// button, and the buttons only show when there are at least two kinds.
 function filterButtonsHtml(list: readonly EventRowEntry[]): string {
-  const series = new Map<string, { label: string; count: number }>();
+  const counts = new Map<string, number>();
   for (const entry of list) {
-    const key = seriesKey(entry);
-    const current = series.get(key);
-    series.set(key, { label: entry.data.title, count: (current?.count ?? 0) + 1 });
+    const { key } = eventCategory(entry.data.title);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  if (series.size < 2) return '';
+  if (counts.size < 2) return '';
   const chip =
     'press inline-flex items-center gap-2 border-2 border-outline px-3 py-1.5 text-sm font-semibold hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface aria-pressed:bg-on-surface aria-pressed:text-surface';
-  const buttons = [...series]
-    .sort(([, a], [, b]) => b.count - a.count || a.label.localeCompare(b.label))
+  const buttons = EVENT_CATEGORIES.filter(({ key }) => counts.has(key))
     .map(
-      ([key, { label, count }]) =>
-        `<button type="button" class="${chip}" data-event-filter="${escapeHtml(key)}" aria-pressed="false">${escapeHtml(label)} <span class="font-normal opacity-75">${count}</span></button>`,
+      ({ key, label }) =>
+        `<button type="button" class="${chip}" data-event-filter="${key}" aria-pressed="false">${escapeHtml(label)} <span class="font-normal opacity-75">${String(counts.get(key))}</span></button>`,
     )
     .join('');
-  return `<div role="group" aria-label="Show only" class="mb-10 flex flex-wrap gap-2" data-event-filters><button type="button" class="${chip}" data-event-filter="" aria-pressed="true">All events <span class="font-normal opacity-75">${list.length}</span></button>${buttons}</div>`;
+  return `<div role="group" aria-label="Show only" class="mb-10 flex flex-wrap gap-2" data-event-filters><button type="button" class="${chip}" data-event-filter="" aria-pressed="true">All events <span class="font-normal opacity-75">${String(list.length)}</span></button>${buttons}</div>`;
 }
 
 export function eventRowsHtml(entries: readonly EventRowEntry[], past: boolean): string {
@@ -85,7 +77,7 @@ export function eventRowsHtml(entries: readonly EventRowEntry[], past: boolean):
       const columns = past
         ? 'md:grid-cols-[9rem_minmax(0,1fr)_minmax(10rem,auto)]'
         : 'md:grid-cols-[13rem_minmax(0,1fr)_minmax(10rem,auto)]';
-      return `<li data-event-series="${escapeHtml(seriesKey(entry))}"><a href="${escapeHtml(paths.event(entry.slug))}" class="press group -mx-4 grid gap-2 border-b border-outline-variant/20 px-4 py-5 no-underline transition-colors last:border-b-0 hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface ${columns} md:items-baseline md:gap-6"><span class="text-body-sm text-on-surface-variant">${escapeHtml(rowDateLabel(entry, past))}</span><span class="text-title-md">${escapeHtml(entry.data.title)}</span><span class="text-body-sm text-on-surface-variant md:text-right">${escapeHtml(where)}</span></a></li>`;
+      return `<li data-event-category="${eventCategory(entry.data.title).key}"><a href="${escapeHtml(paths.event(entry.slug))}" class="press group -mx-4 grid gap-2 border-b border-outline-variant/20 px-4 py-5 no-underline transition-colors last:border-b-0 hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface ${columns} md:items-baseline md:gap-6"><span class="text-body-sm text-on-surface-variant">${escapeHtml(rowDateLabel(entry, past))}</span><span class="text-title-md">${escapeHtml(entry.data.title)}</span><span class="text-body-sm text-on-surface-variant md:text-right">${escapeHtml(where)}</span></a></li>`;
     })
     .join('')}</ul>`;
 }
