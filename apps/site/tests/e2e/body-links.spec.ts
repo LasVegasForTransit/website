@@ -427,7 +427,7 @@ test.describe('body content links', () => {
     const pages = [
       { path: '/brand/', heading: 'Brand Guidelines' },
       { path: '/brand/logos/', heading: 'Logos' },
-      { path: '/brand/name/', heading: 'Name and boilerplate' },
+      { path: '/brand/messaging/', heading: 'Messaging' },
       { path: '/brand/voice/', heading: 'Voice' },
       { path: '/brand/color/', heading: 'Color' },
       { path: '/brand/typography/', heading: 'Typography' },
@@ -444,7 +444,7 @@ test.describe('body content links', () => {
         await expect(rail.locator(`a[href="${target}"]`)).toHaveCount(1);
       }
       await expect(rail.locator('a[aria-current="page"]')).toHaveAttribute('href', path);
-      await expect(rail.locator('a[href="/brand/print/"]')).toHaveCount(1);
+      await expect(rail.locator('a[href="/brand/print/"]')).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 2, name: 'Introduction' })).toBeVisible();
       await expect(page.locator('[data-brand-toc] a[href="#introduction"]')).toHaveCount(1);
       await expect(rail.locator('a[href^="#"]')).toHaveCount(0);
@@ -458,7 +458,9 @@ test.describe('body content links', () => {
     await page.goto('/brand/logos/');
     await expect(page.locator('[data-brand-logo-kit]')).toBeVisible();
     await expect(page.locator('main a[download^="lvbt-"]')).toHaveCount(16);
-    await page.goto('/brand/name/');
+    await page.goto('/brand/messaging/');
+    await expect(page.locator('[data-brand-mission]')).toBeVisible();
+    await expect(page.locator('[data-brand-facts] dt')).toHaveCount(8);
     await expect(page.locator('[data-brand-boilerplate] dd')).toHaveCount(2);
   });
 
@@ -670,7 +672,7 @@ test.describe('body content links', () => {
 
       await button.click();
       const links = menu.locator('a');
-      await expect(links).toHaveCount(8);
+      await expect(links).toHaveCount(7);
       for (const link of await links.all()) {
         await expect(link).toBeVisible();
       }
