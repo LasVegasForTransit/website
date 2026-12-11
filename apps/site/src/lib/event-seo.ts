@@ -8,6 +8,7 @@ export interface EventSeoInput {
     title: string;
     summary: string;
     date: Date;
+    allDay?: boolean | undefined;
   };
 }
 
@@ -52,7 +53,9 @@ export function eventMetaTitle(event: EventSeoInput): string {
 // a list. The description always opens with what, when and who, then adds the
 // summary when it says something on its own.
 export function eventMetaDescription(event: EventSeoInput): string {
-  const when = `${eventDateLabel(event)} at ${formatEventTime(event.data.date)}`;
+  const when = event.data.allDay
+    ? eventDateLabel(event)
+    : `${eventDateLabel(event)} at ${formatEventTime(event.data.date)}`;
   const context = `Join ${site.shortName} on ${when} for ${event.data.title}.`;
   const summary = event.data.summary.trim().replace(/\s+/g, ' ');
   const usable =

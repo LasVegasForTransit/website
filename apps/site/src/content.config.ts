@@ -41,6 +41,8 @@ const events = defineCollection({
       calendarOccurrenceId: z.string(),
       date: z.coerce.date(),
       endDate: z.coerce.date().optional(),
+      // A whole-day calendar entry. Shown with its date and no time of day.
+      allDay: z.boolean().default(false),
       // How to attend, as a discriminated union (`format` is its discriminant).
       // Omitted when the event's details aren't arranged yet — confirmed and
       // dated, but join URL / venue still pending. See lib/event-format.ts.
