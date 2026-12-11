@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PAST_LIMIT, UPCOMING_MORE_LIMIT, selectListedEvents } from '../src/lib/event-window';
+import {
+  PAST_LIMIT,
+  UPCOMING_MORE_LIMIT,
+  selectComingUp,
+  selectListedEvents,
+  splitEvents,
+} from '../src/lib/event-window';
 
 const now = new Date('2026-12-11T20:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -45,4 +51,38 @@ void test('lists only the most recent past events', () => {
   assert.equal(result.featured, null);
   assert.equal(result.past.length, PAST_LIMIT);
   assert.equal(result.past[0]?.id, 'p0');
+});
+
+void test('counts the past events left off the page', () => {
+  const past = Array.from({ length: 25 }, (_, i) => event(`p${i}`, -(i + 1)));
+  assert.equal(selectListedEvents(past, now).hiddenPast, 25 - PAST_LIMIT);
+  assert.equal(selectListedEvents(past.slice(0, 3), now).hiddenPast, 0);
+});
+
+void test('splits every event into upcoming and past', () => {
+  const { upcoming, past } = splitEvents([event('b', 5), event('x', -2), event('a', 1)], now);
+  assert.deepEqual(
+    upcoming.map((e) => e.id),
+    ['a', 'b'],
+  );
+  assert.deepEqual(
+    past.map((e) => e.id),
+    ['x'],
+  );
+});
+
+void test('suggests the next events after the current one', () => {
+  const current = event('now', 1);
+  const all = [
+    event('old', -3),
+    current,
+    event('a', 2),
+    event('b', 3),
+    event('c', 4),
+    event('d', 5),
+  ];
+  assert.deepEqual(
+    selectComingUp(all, (e) => e.id === current.id, now).map((e) => e.id),
+    ['a', 'b', 'c'],
+  );
 });

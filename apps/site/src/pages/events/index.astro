@@ -18,6 +18,7 @@ const {
   moreUpcoming: otherUpcoming,
   hiddenUpcoming,
   past,
+  hiddenPast,
 } = selectListedEvents(all, now);
 ---
 
@@ -105,8 +106,8 @@ const {
             {hiddenUpcoming > 0 && (
               <p class="text-body-md text-on-surface-variant" data-events-more>
                 More events are scheduled further out.{' '}
-                <a href={site.calendar.url} rel="noopener" target="_blank" class="body-link">
-                  See the full calendar
+                <a href={paths.eventsUpcoming} class="body-link font-bold">
+                  See all upcoming events
                 </a>
               </p>
             )}
@@ -143,6 +144,15 @@ const {
               );
             })}
           </ul>
+          {hiddenPast > 0 && (
+            <div class="mt-6">
+              <p class="text-body-md text-on-surface-variant" data-events-more>
+                <a href={paths.eventsPast} class="body-link font-bold">
+                  See all past events
+                </a>
+              </p>
+            </div>
+          )}
         </section>
       )
     }

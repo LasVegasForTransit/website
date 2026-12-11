@@ -14,6 +14,8 @@ export const paths = {
   letters: '/letters/',
   letter: (id: string) => `/letters/${id}/`,
   events: '/events/',
+  eventsUpcoming: '/events/upcoming/',
+  eventsPast: '/events/past/',
   event: (id: string) => `/events/${id}/`,
   join: '/join/',
   role: (id: string) => `/join/${id}/`,

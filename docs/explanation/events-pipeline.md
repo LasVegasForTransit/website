@@ -128,6 +128,12 @@ Request-time routing runs in [`apps/site/functions/events/`](../../apps/site/fun
 `/events/shell/`, `/events/bodies/`, and `sitemap-0.xml` so the site layout, CSP headers, and
 optional MDX fragments stay prebuilt and checked at build time.
 
+`/events/` lists only the next event, up to six more in the next 60 days, and the ten most recent
+past events (limits live in `src/lib/event-window.ts`). `/events/upcoming/` and `/events/past/` list
+every event, grouped by month. Both are built as pages, and `functions/events/[slug].ts` fills their
+`events-body` slot with the live calendar the same way `/events/` is filled. Event pages end with
+the next three events.
+
 - **Two-tier 5-minute edge caching**: Anonymous GETs (`200` and `301`) store rendered responses in
   Cloudflare's edge cache (`caches.default`) for `300` seconds. When a response misses or carries
   `__Host-lvbt_session` (`Cache-Control: private, no-store`), `loadLiveEvents` checks the shared
