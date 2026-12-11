@@ -20,7 +20,7 @@ const h3 = headless ? 'h2' : 'h3';
   headless={headless}
   id="layout"
   title="Layout and spacing"
-  lede="Arrange each piece so readers see the main point first, then the details, then the action. This applies to pages, flyers, slides, and social graphics."
+  lede="Put the main point first, then the details, then the action."
 >
   <div class="grid min-w-0 gap-14">
     {/* Alignment */}
@@ -35,33 +35,24 @@ const h3 = headless ? 'h2' : 'h3';
         />
         <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
           <p>
-            Default to left-aligning copy, headings, buttons, captions, and stacked elements. A
-            strong left edge makes flyers, carousels, one-page briefs, and meeting slides faster to
-            scan.
+            Left-align text, headings, buttons, and captions. Text that starts at the same left edge
+            is faster to read on flyers, slides, and social graphics.
           </p>
           <p>
-            Center only for a short, intentional moment: a poster-like campaign line, a single stat,
-            a lone call to action. Never center long paragraphs or mix alignments in one small
-            block.
+            Center only one short line, such as a campaign slogan, a single number, or one button.
+            Never center a paragraph.
           </p>
         </div>
       </div>
-      <BrandExample
-        slot="example"
-        caption="Left edge by default. Center only a short, intentional line, never long copy."
-      >
+      <BrandExample slot="example" caption="Left-align by default. Center only one short line.">
         <div class="grid gap-5">
           <div class="border-l-[6px] border-primary pl-4">
             <p class="text-title-sm">Left by default</p>
-            <p class="text-body-sm mt-1 text-on-surface-variant">
-              Left edge for reading, comparison, and action.
-            </p>
+            <p class="text-body-sm mt-1 text-on-surface-variant">Left-aligned text for reading.</p>
           </div>
           <div class="border-t border-outline-variant/40 pt-5 text-center">
             <p class="text-title-sm">Center for emphasis</p>
-            <p class="text-body-sm mt-1 text-on-surface-variant">
-              Center one short idea when it should feel like a moment.
-            </p>
+            <p class="text-body-sm mt-1 text-on-surface-variant">One centered line for emphasis.</p>
           </div>
         </div>
       </BrandExample>
@@ -73,31 +64,27 @@ const h3 = headless ? 'h2' : 'h3';
         <HeadingLink
           id="layout-communications"
           as={h3}
-          label="Communication layouts"
+          label="Order of information"
           class="text-headline-sm scroll-mt-24"
           includeInContents
         />
         <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
           <p>
             <span class="font-semibold text-on-surface">Start with the message.</span> Put the headline,
-            fact, date, or ask at the top left, where readers look first. Decoration should never be larger
-            or louder than the message.
+            fact, date, or ask at the top left, where readers look first. No decoration should be bigger
+            than the message.
           </p>
           <p>
-            <span class="font-semibold text-on-surface">Build one clear path.</span> Most pieces read
-            top-left to bottom-right. Use columns only for comparison, lists, or paired choices.
+            <span class="font-semibold text-on-surface">Read top to bottom.</span> Use columns only to
+            compare things side by side.
           </p>
           <p>
-            <span class="font-semibold text-on-surface">Keep groups obvious.</span> Related items sit
-            close together; separate sections with space first, then a rule if the break needs to stay
-            visible.
+            <span class="font-semibold text-on-surface">Group related items.</span> Put related items
+            close together and leave more space between groups.
           </p>
         </div>
       </div>
-      <BrandExample
-        slot="example"
-        caption="One reading path: message, then context, then proof, then the action."
-      >
+      <BrandExample slot="example" caption="Message, then context, then evidence, then the action.">
         <ol class="grid gap-4">
           <li class="flex items-baseline gap-4">
             <span class="text-label-md text-on-surface-variant">01</span>
@@ -129,37 +116,32 @@ const h3 = headless ? 'h2' : 'h3';
         <HeadingLink
           id="layout-spacing"
           as={h3}
-          label="Spacing and rhythm"
+          label="Spacing"
           class="text-headline-sm scroll-mt-24"
           includeInContents
         />
         <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
+          <p>Leave large gaps between sections and small gaps between items in the same group.</p>
           <p>
-            Use larger gaps between major ideas and tighter gaps inside a related group. The page
-            should feel organized before it feels decorated.
-          </p>
-          <p>
-            Avoid stacking redundant separators. If a sticky header already has a rule, the first
-            block below it usually does not need another.
+            Use a dividing line only when space alone does not separate two groups. Never put two
+            lines in a row.
           </p>
         </div>
       </div>
       <BrandExample
         slot="example"
-        caption="Big gaps between ideas, tight gaps within a group. Add a rule only when space isn't enough."
+        caption="Large gaps between sections, small gaps within a group."
       >
         <div class="grid gap-8">
           <div class="grid gap-1.5">
             <p class="text-title-sm">Major section</p>
             <p class="text-body-sm text-on-surface-variant">
-              Strong break, clear title, then content.
+              A large gap and a heading start a new section.
             </p>
           </div>
           <div class="grid gap-1.5">
             <p class="text-title-sm">Supporting block</p>
-            <p class="text-body-sm text-on-surface-variant">
-              Thin rules divide related tools or repeated rows.
-            </p>
+            <p class="text-body-sm text-on-surface-variant">Thin lines separate items in a list.</p>
           </div>
         </div>
       </BrandExample>
@@ -176,12 +158,11 @@ const h3 = headless ? 'h2' : 'h3';
           includeInContents
         />
         <p data-readable class="mt-4 text-body-md text-on-surface-variant">
-          Actions sit with the content they complete. Align buttons to the same left edge as the
-          surrounding copy in forms, briefs, emails, and guide pages. Center a button only when it
-          follows a centered, one-message moment.
+          Put each button right after the text it belongs to, lined up with that text's left edge.
+          Center a button only under a centered line.
         </p>
       </div>
-      <BrandExample slot="example" caption="Buttons share the left edge of the copy they complete.">
+      <BrandExample slot="example" caption="Buttons line up with the text above them.">
         <div class="grid justify-items-start gap-3" aria-hidden="true">
           <span
             class="text-title-sm inline-flex items-center justify-center gap-2 bg-on-surface px-4 py-3 text-surface"
@@ -203,13 +184,13 @@ const h3 = headless ? 'h2' : 'h3';
     <BrandGuidance>
       <BrandGuidanceCard
         variant="recommended"
-        title="Lead with a left-aligned path"
-        text="Left-align copy and buttons, group related items with space, and make the main point the first thing people see."
+        title="Left-align and lead with the point"
+        text="Left-align text and buttons, group related items, and put the main point first."
       />
       <BrandGuidanceCard
         variant="avoid"
-        title="Don't center long copy or over-divide"
-        text="Reserve centering for one short moment, and don't stack redundant rules where space already marks the break."
+        title="Don't center paragraphs or add extra lines"
+        text="Center only one short line, and don't add dividing lines where space already separates groups."
       />
     </BrandGuidance>
   </div>

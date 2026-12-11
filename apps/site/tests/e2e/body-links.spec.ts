@@ -374,9 +374,7 @@ test.describe('body content links', () => {
     await expect(page.locator('button[data-brand-color][data-copy-color]')).toHaveCount(5);
     await page.locator('[data-brand-color="primary"]').click();
     await expect(page.locator('[data-brand-color-status]')).toHaveText('#E5471A copied.');
-    await expect(page.locator('[data-brand-color="primary-container"]')).toContainText(
-      '--color-on-primary-container',
-    );
+    await expect(page.locator('[data-brand-color="primary-container"]')).toContainText('#FFE9D6');
 
     const downloads = page.locator('main a[download^="lvbt-"]');
     await expect(downloads).toHaveCount(16);
