@@ -122,3 +122,9 @@ export function whereLabel(location?: EventLocation): string {
     ? `${location.venue.name} · also online`
     : location.venue.name;
 }
+
+// After an event, "Location to be announced" is noise, so past listings
+// leave the place blank when none was ever set.
+export function pastWhereLabel(location?: EventLocation): string {
+  return location ? whereLabel(location) : '';
+}

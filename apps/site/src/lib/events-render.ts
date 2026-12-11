@@ -1,4 +1,10 @@
-import { FORMAT_LABEL, PENDING_FORMAT_LABEL, whereLabel, type EventFormat } from './event-format';
+import {
+  FORMAT_LABEL,
+  PENDING_FORMAT_LABEL,
+  pastWhereLabel,
+  whereLabel,
+  type EventFormat,
+} from './event-format';
 import type { LiveEventEntry } from './events-live';
 import { formatEventTimeLabel, relativeLabel, TIMEZONE, type RelativeLabel } from './event-time';
 import { selectListedEvents } from './event-window';
@@ -166,7 +172,7 @@ export function renderEventsIndexBody(
       ? `<section class="pt-16 md:pt-20"><h2 class="text-headline-lg">Past events</h2><ul class="mt-8 border-y border-outline-variant/20">${past
           .map(
             (entry) =>
-              `<li><a href="${escapeHtml(paths.event(entry.slug))}" class="press group -mx-4 grid gap-2 border-b border-outline-variant/20 px-4 py-5 no-underline transition-colors last:border-b-0 hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface md:grid-cols-[9rem_minmax(0,1fr)_minmax(10rem,auto)] md:items-baseline md:gap-6"><span class="text-body-sm text-on-surface-variant">${escapeHtml(pastDateFmt.format(entry.data.date))}</span><span class="text-title-md">${escapeHtml(entry.data.title)}</span><span class="text-body-sm text-on-surface-variant md:text-right">${escapeHtml(whereLabel(entry.data.location))}</span></a></li>`,
+              `<li><a href="${escapeHtml(paths.event(entry.slug))}" class="press group -mx-4 grid gap-2 border-b border-outline-variant/20 px-4 py-5 no-underline transition-colors last:border-b-0 hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface md:grid-cols-[9rem_minmax(0,1fr)_minmax(10rem,auto)] md:items-baseline md:gap-6"><span class="text-body-sm text-on-surface-variant">${escapeHtml(pastDateFmt.format(entry.data.date))}</span><span class="text-title-md">${escapeHtml(entry.data.title)}</span><span class="text-body-sm text-on-surface-variant md:text-right">${escapeHtml(pastWhereLabel(entry.data.location))}</span></a></li>`,
           )
           .join('')}</ul></section>`
       : '';

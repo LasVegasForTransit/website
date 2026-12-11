@@ -5,7 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import EventCard from '../../components/EventCard.astro';
 import { getCollection } from 'astro:content';
-import { whereLabel } from '../../lib/event-format';
+import { pastWhereLabel } from '../../lib/event-format';
 import { TIMEZONE } from '../../lib/event-time';
 import { site } from '../../lib/site';
 import { selectListedEvents } from '../../lib/event-window';
@@ -136,7 +136,7 @@ const {
                     <span class="text-body-sm text-on-surface-variant">{dateLabel}</span>
                     <span class="text-title-md">{e.data.title}</span>
                     <span class="text-body-sm text-on-surface-variant md:text-right">
-                      {whereLabel(e.data.location)}
+                      {pastWhereLabel(e.data.location)}
                     </span>
                   </a>
                 </li>
