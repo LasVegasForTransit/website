@@ -238,7 +238,7 @@ function buildEventEntry(options: BuildEventOptions): ParsedEventEntry | null {
         : uid,
     date: startDate,
     endDate,
-    allDay: event.startDate?.isDate === true,
+    allDay: event.startDate.isDate,
     location,
     rsvpUrl: findRsvpUrl(description),
     admissionUrl: admission?.url,
