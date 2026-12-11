@@ -90,7 +90,7 @@ test.describe('landmark accessibility', () => {
     await page.goto('/brand/print/');
     await preparePageForA11y(page);
 
-    for (const name of ['Brand Guidelines', 'Communication layouts', 'Spacing and rhythm']) {
+    for (const name of ['Brand Guidelines', 'Order of information', 'Spacing']) {
       await expect(page.getByRole('heading', { name })).toBeVisible();
     }
 

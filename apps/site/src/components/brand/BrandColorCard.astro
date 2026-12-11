@@ -5,10 +5,7 @@ interface Props {
   color: {
     id: string;
     name: string;
-    token: string;
     hex: string;
-    pairedToken: string;
-    pairedName: string;
     text: string;
     sampleBackground?: string;
     sampleText?: string;
@@ -44,12 +41,7 @@ const sampleText = color.sampleText ?? color.text;
         <span
           class="text-title-sm mt-1 block text-primary-ink group-hover:text-primary-soft group-focus-visible:text-primary-soft"
         >
-          {color.token} · {color.hex}
-        </span>
-        <span
-          class="text-body-sm mt-1 block text-on-surface-variant group-hover:text-on-slab/75 group-focus-visible:text-on-slab/75"
-        >
-          {color.pairedToken} · {color.pairedName}
+          {color.hex}
         </span>
       </span>
       <span
