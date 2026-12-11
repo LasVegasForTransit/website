@@ -32,7 +32,7 @@ const { items } = Astro.props;
               {item.label}
             </a>
             {item.children?.length ? (
-              <ul class={styles.childList} aria-label="On this page">
+              <ul class={styles.childList}>
                 {item.children.map((child) => (
                   <li>
                     <a href={`#${child.id}`} data-brand-contents-link class={styles.childLink}>
