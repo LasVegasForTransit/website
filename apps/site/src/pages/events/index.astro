@@ -94,7 +94,7 @@ const {
           </div>
         ) : (
           <div class="mt-10 space-y-8 md:mt-12 md:space-y-10">
-            {featured && <EventCard event={featured} featured />}
+            <EventCard event={featured} featured />
             {otherUpcoming.length > 0 && (
               <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {otherUpcoming.map((e) => (

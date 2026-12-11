@@ -15,12 +15,12 @@ const initiatives = await getCollection('initiatives');
 const sorted = [...projects].sort(byOrderThenTitle);
 const initiativesById = new Map(initiatives.map((initiative) => [initiative.id, initiative]));
 
-type RoadmapGroup = {
+interface RoadmapGroup {
   id: string;
   title: string;
   description: string;
   projects: typeof sorted;
-};
+}
 
 // Planned projects are grouped by strategic area, not by date. Their start
 // dates were set before anyone took them on, so grouping by quarter turned

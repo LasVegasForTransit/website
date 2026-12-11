@@ -10,15 +10,17 @@ export const PAST_LIMIT = 10;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-type Listable = { data: { date: Date; featured?: boolean | undefined } };
+interface Listable {
+  data: { date: Date; featured?: boolean | undefined };
+}
 
-export type EventSelection<T> = {
+export interface EventSelection<T> {
   featured: T | null;
   moreUpcoming: T[];
   /** Upcoming events left off the page. */
   hiddenUpcoming: number;
   past: T[];
-};
+}
 
 export function selectListedEvents<T extends Listable>(
   entries: readonly T[],
