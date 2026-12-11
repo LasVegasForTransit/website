@@ -1,5 +1,5 @@
 // Filter buttons on /events/upcoming/ and /events/past/. Each button shows
-// one recurring series; "All events" clears the filter. The choice is kept in
+// one kind of event; "All events" clears the filter. The choice is kept in
 // ?show= so a filtered list can be shared. Months with nothing left to show
 // are hidden.
 
@@ -7,11 +7,11 @@ function applyFilter(root: HTMLElement, key: string): void {
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-event-filter]')) {
     button.setAttribute('aria-pressed', String(button.dataset.eventFilter === key));
   }
-  for (const row of root.querySelectorAll<HTMLElement>('[data-event-series]')) {
-    row.hidden = key !== '' && row.dataset.eventSeries !== key;
+  for (const row of root.querySelectorAll<HTMLElement>('[data-event-category]')) {
+    row.hidden = key !== '' && row.dataset.eventCategory !== key;
   }
   for (const month of root.querySelectorAll<HTMLElement>('[data-event-month]')) {
-    month.hidden = month.querySelector('[data-event-series]:not([hidden])') === null;
+    month.hidden = month.querySelector('[data-event-category]:not([hidden])') === null;
   }
 }
 
