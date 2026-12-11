@@ -2,7 +2,7 @@ import { expect, test } from '../../scripts/deploy/access-browser';
 import { preparePageForA11y } from '../support/a11y-helpers';
 
 test.describe('landmark accessibility', () => {
-  test('home introduces LVBT and Week Without Driving', async ({ page }) => {
+  test('home introduces LVBT and the Vegas Urbanist Social Club', async ({ page }) => {
     await page.goto('/');
 
     const hero = page.locator('main > section').first();
@@ -11,12 +11,12 @@ test.describe('landmark accessibility', () => {
 
     const campaign = hero.getByRole('complementary', { name: 'Take part' });
     await expect(campaign.getByRole('heading', { level: 3 }).first()).toHaveText(
-      'Week Without Driving',
+      'Vegas Urbanist Social Club',
     );
-    await expect(campaign).toContainText('October 1–8, 2026');
-    await expect(
-      campaign.getByRole('link', { name: 'Take the One Trip Challenge' }),
-    ).toHaveAttribute('href', 'https://lvwwd.org/');
+    await expect(campaign.getByRole('link', { name: 'About the club' })).toHaveAttribute(
+      'href',
+      '/programs/vegas-urbanists/',
+    );
     await expect(campaign.getByRole('link', { name: 'Explore the campaign' })).toHaveAttribute(
       'href',
       '/campaigns/arts-district/',
@@ -30,7 +30,7 @@ test.describe('landmark accessibility', () => {
     ]) {
       await page.setViewportSize(viewport);
       await page.goto('/');
-      const action = page.getByRole('link', { name: 'Take the One Trip Challenge' });
+      const action = page.getByRole('link', { name: 'About the club' });
       await action.focus();
       await expect(action).toBeFocused();
       await expect(action).toBeInViewport({ ratio: 1 });
