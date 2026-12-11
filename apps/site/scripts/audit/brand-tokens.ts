@@ -30,7 +30,7 @@ const globalCss = readFileSync(resolve(root, 'src/styles/global.css'), 'utf8');
 
 /** Files that are allowed to carry brand hexes, and are checked for drift. */
 const HEX_CARRIERS = [
-  'src/pages/brand.astro',
+  'src/lib/brand-guide.ts',
   'src/pages/qr.astro',
   'src/lib/qr-svg.ts',
   'scripts/generate-og-image.ts',

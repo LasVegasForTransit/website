@@ -1,0 +1,87 @@
+---
+import { boilerplate } from '../../../lib/brand-guide';
+import HeadingLink from '../../HeadingLink.astro';
+import BrandGuidance from '../BrandGuidance.astro';
+import BrandGuidanceCard from '../BrandGuidanceCard.astro';
+import BrandSection from '../BrandSection.astro';
+
+interface Props {
+  /** Render without the section heading, for a page whose h1 already names it. */
+  headless?: boolean;
+}
+
+const { headless = false } = Astro.props;
+const h3 = headless ? 'h2' : 'h3';
+---
+
+<BrandSection
+  headless={headless}
+  id="name"
+  title="Name and boilerplate"
+  lede="How to write the organization's name, plus descriptions you can paste into press releases, programs, and bios."
+>
+  <div class="grid min-w-0 gap-10">
+    <div>
+      <HeadingLink
+        id="name-usage"
+        as={h3}
+        label="Writing the name"
+        class="text-headline-sm scroll-mt-24"
+        includeInContents
+      />
+      <ul
+        data-readable
+        class="mt-4 grid max-w-2xl list-disc gap-2 pl-5 text-body-md text-on-surface-variant"
+      >
+        <li>
+          Write <strong class="text-on-surface">Las Vegans for Better Transit</strong> the first time,
+          then <strong class="text-on-surface">LVBT</strong> after that.
+        </li>
+        <li>
+          The name says "Las Vegans," meaning people who live in Las Vegas. It is not "Las Vegas for
+          Better Transit."
+        </li>
+        <li>
+          The web address, lasvegasfortransit.org, is a shortened form. Use the full name in
+          writing.
+        </li>
+      </ul>
+      <div class="mt-6">
+        <BrandGuidance>
+          <BrandGuidanceCard
+            variant="recommended"
+            text="Las Vegans for Better Transit (LVBT) testified at the RTC board meeting. LVBT asked the board to delay the fare vote."
+          />
+          <BrandGuidanceCard
+            variant="avoid"
+            text="Las Vegas for Better Transit testified at the RTC board meeting."
+          />
+        </BrandGuidance>
+      </div>
+    </div>
+
+    <div>
+      <HeadingLink
+        id="name-boilerplate"
+        as={h3}
+        label="Boilerplate"
+        class="text-headline-sm scroll-mt-24"
+        includeInContents
+      />
+      <p data-readable class="mt-4 max-w-2xl text-body-md text-on-surface-variant">
+        Use the standard version in press releases, event programs, grant materials, and partner
+        materials. Use the short version in social bios, captions, and speaker introductions.
+      </p>
+      <dl data-brand-boilerplate class="mt-5 grid max-w-3xl gap-4">
+        {
+          boilerplate.map((item) => (
+            <div class="border-l-[6px] border-primary bg-surface-container py-4 pr-5 pl-5">
+              <dt class="text-label-lg text-on-surface-variant">{item.label}</dt>
+              <dd class="text-body-md mt-2 text-on-surface">{item.text}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </div>
+</BrandSection>

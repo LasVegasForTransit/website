@@ -1,12 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
+import type { BrandContentsItem } from '../../lib/brand-guide';
 import styles from './BrandContents.module.css';
-
-export interface BrandContentsItem {
-  id: string;
-  label: string;
-  children?: BrandContentsItem[];
-}
 
 interface Props {
   items: BrandContentsItem[];
@@ -43,9 +38,19 @@ const { items } = Astro.props;
         {
           items.map((item) => (
             <li>
-              <a href={`#${item.id}`} data-brand-contents-link class={styles.topLink}>
-                {item.label}
-              </a>
+              {item.href ? (
+                <a
+                  href={item.href}
+                  aria-current={item.current ? 'page' : undefined}
+                  class={styles.topLink}
+                >
+                  {item.label}
+                </a>
+              ) : (
+                <a href={`#${item.id}`} data-brand-contents-link class={styles.topLink}>
+                  {item.label}
+                </a>
+              )}
               {item.children?.length ? (
                 <ul class={styles.childList}>
                   {item.children.map((child) => (

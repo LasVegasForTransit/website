@@ -1,0 +1,88 @@
+---
+import { typeSamples, typeFamilies } from '../../../lib/brand-guide';
+import { slugify } from '../../../lib/slugify';
+import HeadingLink from '../../HeadingLink.astro';
+import BrandGuidance from '../BrandGuidance.astro';
+import BrandGuidanceCard from '../BrandGuidanceCard.astro';
+import BrandSection from '../BrandSection.astro';
+
+interface Props {
+  /** Render without the section heading, for a page whose h1 already names it. */
+  headless?: boolean;
+}
+
+const { headless = false } = Astro.props;
+const h3 = headless ? 'h2' : 'h3';
+---
+
+<BrandSection
+  headless={headless}
+  id="typography"
+  title="Typography"
+  lede="Use Public Sans everywhere, and save display type for moments that need real emphasis."
+>
+  <div data-readable class="mb-10 grid max-w-2xl gap-4 text-body-md text-on-surface-variant">
+    <p>
+      Public Sans is free from{' '}
+      <a class="body-link" href="https://fonts.google.com/specimen/Public+Sans">Google Fonts</a>.
+    </p>
+    <p>
+      The scale keeps a few roles so pages stay consistent and easy to scan. Reach for the smallest
+      role that still gives the content its proper rank.
+    </p>
+    <p>
+      Labels, buttons, metadata, and section markers should use sentence case or title case.
+      Acronyms can stay uppercase when they are the actual term, but do not force text into
+      uppercase as a style.
+    </p>
+  </div>
+  <div class="grid min-w-0 gap-12">
+    {
+      typeFamilies.map((family) => (
+        <div class="grid min-w-0 gap-5">
+          <div data-readable class="max-w-2xl">
+            <HeadingLink
+              id={`typography-${slugify(family.name)}`}
+              as={h3}
+              label={family.name}
+              class="text-headline-sm scroll-mt-24"
+            />
+            <p class="text-body-md mt-2 text-on-surface-variant">{family.guidance}</p>
+          </div>
+          <div class="grid min-w-0 gap-4">
+            {typeSamples
+              .filter((sample) => family.includes.includes(sample.name))
+              .map((sample) => (
+                <article class="bg-surface-container p-5 md:p-6">
+                  <div class="grid gap-5">
+                    <p class={`${sample.className} text-balance`}>{sample.sample}</p>
+                    <div data-readable class="min-w-0">
+                      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <p class="text-title-sm">{sample.name}</p>
+                        <p class="text-label-md text-on-surface-variant">{sample.spec}</p>
+                      </div>
+                      <p class="text-body-sm mt-2 text-on-surface-variant">{sample.use}</p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <div class="mt-12">
+    <BrandGuidance>
+      <BrandGuidanceCard
+        variant="recommended"
+        title="Use the smallest role that fits"
+        text="Match the role to the job, and step down to the smallest size that still gives the content its proper rank."
+      />
+      <BrandGuidanceCard
+        variant="avoid"
+        title="Don't force uppercase labels"
+        text="Use weight, size, spacing, or color for hierarchy. Do not turn labels, buttons, or metadata into all-caps styling."
+      />
+    </BrandGuidance>
+  </div>
+</BrandSection>

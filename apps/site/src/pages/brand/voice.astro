@@ -1,0 +1,16 @@
+---
+import Voice from '../../components/brand/sections/Voice.astro';
+import BrandLayout from '../../layouts/BrandLayout.astro';
+import { brandPages, voiceGuidelines } from '../../lib/brand-guide';
+import { slugify } from '../../lib/slugify';
+
+const sections = voiceGuidelines.map((item) => ({
+  id: `voice-${slugify(item.title)}`,
+  label: item.title,
+}));
+const page = brandPages.find((guidePage) => guidePage.href === '/brand/voice/')!;
+---
+
+<BrandLayout page={page} sections={sections}>
+  <Voice headless />
+</BrandLayout>
