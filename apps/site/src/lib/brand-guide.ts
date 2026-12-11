@@ -155,7 +155,9 @@ export const brandSections = {
   },
   name: [
     { id: 'name-usage', label: 'Writing the name' },
-    { id: 'name-boilerplate', label: 'Boilerplate' },
+    { id: 'name-mission', label: 'Mission' },
+    { id: 'name-boilerplate', label: 'Descriptions' },
+    { id: 'name-facts', label: 'Key facts' },
   ],
   logos: [
     { id: 'logos-versions', label: 'Logo versions' },

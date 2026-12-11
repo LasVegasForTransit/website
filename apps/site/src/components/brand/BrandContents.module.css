@@ -144,3 +144,10 @@
     gap: 1rem;
   }
 }
+
+/* The sidebar runs beside both the title block and the page content. */
+@media (min-width: 1024px) {
+  .frame {
+    grid-row: span 2;
+  }
+}
