@@ -17,19 +17,29 @@ const initiativesById = new Map(initiatives.map((initiative) => [initiative.id, 
 
 const QUARTER_NAMES = ['January-March', 'April-June', 'July-September', 'October-December'];
 const QUARTER_DESCRIPTIONS = [
-  'Future work starts here, then moves when the right lead, partner, or public moment is ready.',
-  'Early groundwork: public education, meeting coverage, and the basic research habits a serious transit organization needs.',
-  'Summer and early fall are about finding people: students, neighbors, artists, and residents who can help make the work public.',
-  'Late 2026 is for projects that need more setup before they can ask the public to show up.',
+  'Projects we plan to start early in the year.',
+  'Projects we plan to start in spring.',
+  'Projects we plan to start in summer.',
+  'Projects we plan to start in the fall.',
 ];
 
 type TimelineGroup = {
-  quarter: string;
+  quarter?: string;
   title: string;
   description: string;
   projects: typeof sorted;
 };
 
+// A planned project whose start date has passed has no real date yet. Listing
+// it under an old quarter with a past "Target start" reads as a missed promise,
+// so those projects share one undated group that asks for a lead.
+const now = new Date();
+const unscheduled: TimelineGroup = {
+  title: 'Ready for a lead',
+  description:
+    'We want to build these next. Each one starts when someone steps up to lead it or a partner is ready to work on it with us.',
+  projects: [],
+};
 const timelineByKey = new Map<string, TimelineGroup>();
 
 for (const project of [...sorted].sort(
@@ -39,6 +49,10 @@ for (const project of [...sorted].sort(
     a.data.title.localeCompare(b.data.title),
 )) {
   const date = project.data.startDate;
+  if (date <= now) {
+    unscheduled.projects.push(project);
+    continue;
+  }
   const year = date.getUTCFullYear();
   const quarterIndex = Math.floor(date.getUTCMonth() / 3);
   const key = `${year}-${quarterIndex}`;
@@ -54,7 +68,11 @@ for (const project of [...sorted].sort(
   timelineByKey.get(key)?.projects.push(project);
 }
 
-const timelineGroups = [...timelineByKey.values()];
+unscheduled.projects.sort(byOrderThenTitle);
+const timelineGroups = [
+  ...(unscheduled.projects.length > 0 ? [unscheduled] : []),
+  ...timelineByKey.values(),
+];
 ---
 
 <BaseLayout
@@ -83,8 +101,8 @@ const timelineGroups = [...timelineByKey.values()];
           Valley needs to win better transit.
         </p>
         <p>
-          This roadmap shows the work we are preparing next and where new volunteers, partners, and
-          members of the public can step in.
+          These are the projects we want to build next. Each one needs a lead. If one of them is
+          yours, tell us.
         </p>
       </div>
     </div>
@@ -119,9 +137,11 @@ const timelineGroups = [...timelineByKey.values()];
                 >
                   <div class="min-w-0">
                     <h3 class="text-title-md">{project.data.title}</h3>
-                    <p class="mt-2 text-sm font-bold text-on-surface-variant group-hover:text-on-slab/75 group-focus-visible:text-on-slab/75">
-                      Target start: {MONTH_YEAR_FORMATTER.format(project.data.startDate)}
-                    </p>
+                    {project.data.startDate > now && (
+                      <p class="mt-2 text-sm font-bold text-on-surface-variant group-hover:text-on-slab/75 group-focus-visible:text-on-slab/75">
+                        Target start: {MONTH_YEAR_FORMATTER.format(project.data.startDate)}
+                      </p>
+                    )}
                     <p class="mt-2 text-body-md leading-relaxed text-on-surface-variant group-hover:text-on-slab/75 group-focus-visible:text-on-slab/75">
                       {project.data.tldr}
                     </p>
