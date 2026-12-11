@@ -4,10 +4,17 @@ import {
   pastWhereLabel,
   whereLabel,
   type EventFormat,
+  type EventLocation,
 } from './event-format';
 import type { LiveEventEntry } from './events-live';
-import { formatEventTimeLabel, relativeLabel, TIMEZONE, type RelativeLabel } from './event-time';
-import { selectListedEvents } from './event-window';
+import {
+  formatEventTimeLabel,
+  isHappeningNow,
+  relativeLabel,
+  TIMEZONE,
+  type RelativeLabel,
+} from './event-time';
+import { selectListedEvents, splitEvents } from './event-window';
 import { usableEventSummary } from './event-seo';
 import { paths } from './paths';
 import { site } from './site';
@@ -37,6 +44,12 @@ const cardDateFmt = new Intl.DateTimeFormat('en-US', {
 const pastDateFmt = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
+  year: 'numeric',
+  timeZone: TIMEZONE,
+});
+
+const monthFmt = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
   year: 'numeric',
   timeZone: TIMEZONE,
 });
@@ -134,6 +147,74 @@ function renderEventCard(entry: LiveEventEntry, featured: boolean, now: Date): s
   return `<a href="${escapeHtml(href)}" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd} class="lift group flex h-full flex-col border border-outline-variant/25 no-underline transition-colors ${classes.surface}"><span data-event-badge${!isUrgent ? ' hidden' : ''} class="self-start">${badgePill(relative)}</span>${fallbackHtml}<p class="${classes.time}"><time datetime="${escapeHtml(date.toISOString())}">${escapeHtml(cardDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="ml-2 font-normal ${classes.inline}">· <span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></p><h3 class="${classes.title}">${escapeHtml(title)}</h3><p class="${classes.summary}">${cardSummaryHtml(entry)}</p>${cardFooterHtml(entry, featured)}</a>`;
 }
 
+interface EventRowEntry {
+  slug: string;
+  data: {
+    title: string;
+    date: Date;
+    allDay?: boolean | undefined;
+    location?: EventLocation | undefined;
+  };
+}
+
+const rowDateFmt = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  timeZone: TIMEZONE,
+});
+
+// Past rows show the full date. Upcoming rows sit under a month heading, so
+// they show the weekday and time instead.
+function rowDateLabel(entry: EventRowEntry, past: boolean): string {
+  if (past) return pastDateFmt.format(entry.data.date);
+  return `${rowDateFmt.format(entry.data.date)} · ${formatEventTimeLabel(entry.data)}`;
+}
+
+function seeAllHtml(lead: string, href: string, label: string): string {
+  const leadHtml = lead ? `${escapeHtml(lead)} ` : '';
+  return `<p class="text-body-md text-on-surface-variant" data-events-more>${leadHtml}<a href="${escapeHtml(href)}" class="body-link font-bold">${escapeHtml(label)}</a></p>`;
+}
+
+function eventRowsHtml(entries: readonly EventRowEntry[], past: boolean): string {
+  return `<ul class="mt-8 border-y border-outline-variant/20">${entries
+    .map((entry) => {
+      const where = past ? pastWhereLabel(entry.data.location) : whereLabel(entry.data.location);
+      const columns = past
+        ? 'md:grid-cols-[9rem_minmax(0,1fr)_minmax(10rem,auto)]'
+        : 'md:grid-cols-[13rem_minmax(0,1fr)_minmax(10rem,auto)]';
+      return `<li><a href="${escapeHtml(paths.event(entry.slug))}" class="press group -mx-4 grid gap-2 border-b border-outline-variant/20 px-4 py-5 no-underline transition-colors last:border-b-0 hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface ${columns} md:items-baseline md:gap-6"><span class="text-body-sm text-on-surface-variant">${escapeHtml(rowDateLabel(entry, past))}</span><span class="text-title-md">${escapeHtml(entry.data.title)}</span><span class="text-body-sm text-on-surface-variant md:text-right">${escapeHtml(where)}</span></a></li>`;
+    })
+    .join('')}</ul>`;
+}
+
+/**
+ * The full list behind /events/upcoming/ and /events/past/, grouped by
+ * month so a year of recurring meetings stays scannable.
+ */
+export function renderEventsListBody(
+  entries: readonly EventRowEntry[],
+  kind: 'upcoming' | 'past',
+  now: Date = new Date(),
+): string {
+  const list = splitEvents(entries, now)[kind];
+  if (list.length === 0) {
+    const empty = kind === 'upcoming' ? 'Nothing is scheduled right now.' : 'No past events yet.';
+    return `<section class="max-w-2xl"><p class="text-body-lg leading-relaxed">${empty}</p>${seeAllHtml('', paths.events, 'Back to events')}</section>`;
+  }
+  const months = new Map<string, EventRowEntry[]>();
+  for (const entry of list) {
+    const month = monthFmt.format(entry.data.date);
+    months.set(month, [...(months.get(month) ?? []), entry]);
+  }
+  return [...months]
+    .map(
+      ([month, rows]) =>
+        `<section class="pb-10 md:pb-12"><h2 class="text-headline-md">${escapeHtml(month)}</h2>${eventRowsHtml(rows, kind === 'past')}</section>`,
+    )
+    .join('');
+}
+
 export function renderEventsIndexBody(
   entries: readonly LiveEventEntry[],
   now: Date = new Date(),
@@ -143,6 +224,7 @@ export function renderEventsIndexBody(
     moreUpcoming: otherUpcoming,
     hiddenUpcoming,
     past,
+    hiddenPast,
   } = selectListedEvents(entries, now);
 
   const cadencesHtml =
@@ -163,25 +245,33 @@ export function renderEventsIndexBody(
             : ''
         }${
           hiddenUpcoming > 0
-            ? `<p class="text-body-md text-on-surface-variant" data-events-more>More events are scheduled further out. <a href="${escapeHtml(site.calendar.url)}" rel="noopener" target="_blank" class="body-link">See the full calendar</a></p>`
+            ? seeAllHtml(
+                'More events are scheduled further out.',
+                paths.eventsUpcoming,
+                'See all upcoming events',
+              )
             : ''
         }</div>`;
 
   const pastHtml =
     past.length > 0
-      ? `<section class="pt-16 md:pt-20"><h2 class="text-headline-lg">Past events</h2><ul class="mt-8 border-y border-outline-variant/20">${past
-          .map(
-            (entry) =>
-              `<li><a href="${escapeHtml(paths.event(entry.slug))}" class="press group -mx-4 grid gap-2 border-b border-outline-variant/20 px-4 py-5 no-underline transition-colors last:border-b-0 hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface md:grid-cols-[9rem_minmax(0,1fr)_minmax(10rem,auto)] md:items-baseline md:gap-6"><span class="text-body-sm text-on-surface-variant">${escapeHtml(pastDateFmt.format(entry.data.date))}</span><span class="text-title-md">${escapeHtml(entry.data.title)}</span><span class="text-body-sm text-on-surface-variant md:text-right">${escapeHtml(pastWhereLabel(entry.data.location))}</span></a></li>`,
-          )
-          .join('')}</ul></section>`
+      ? `<section class="pt-16 md:pt-20"><h2 class="text-headline-lg">Past events</h2>${eventRowsHtml(past, true)}${
+          hiddenPast > 0
+            ? `<div class="mt-6">${seeAllHtml('', paths.eventsPast, 'See all past events')}</div>`
+            : ''
+        }</section>`
       : '';
 
   return `<section><div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:items-start"><div class="max-w-3xl"><h2 class="text-headline-lg">Upcoming events</h2><p class="mt-4 text-body-lg leading-relaxed text-on-surface-variant text-pretty">Show up to meet other riders, learn what decisions are moving, and help turn transit advocacy into public pressure.</p>${cadencesHtml}</div>${calendarCard}</div>${upcomingBody}</section>${pastHtml}`;
 }
 
+function shareButtonHtml(entry: LiveEventEntry, canonical: string): string {
+  const text = usableEventSummary(entry) ?? entry.data.title;
+  return `<button type="button" data-share-button data-share-url="${escapeHtml(canonical)}" data-share-title="${escapeHtml(entry.data.title)}" data-share-text="${escapeHtml(text)}" class="inline-flex items-center px-5 py-3 text-sm font-bold no-underline border-2 border-outline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface press"><span data-share-label>Share →</span></button>`;
+}
+
 function renderDetailActions(entry: LiveEventEntry, canonical: string): string {
-  const { location, admissionUrl, rsvpUrl, title, summary } = entry.data;
+  const { location, admissionUrl, rsvpUrl } = entry.data;
   const joinUrl =
     location?.format === 'virtual' || location?.format === 'hybrid' ? location.joinUrl : undefined;
   const admissionLabel = entry.data.admissionLabel ?? 'Admission';
@@ -200,10 +290,40 @@ function renderDetailActions(entry: LiveEventEntry, canonical: string): string {
       ? `<a href="${escapeHtml(rsvpUrl)}" data-print-url="${escapeHtml(rsvpUrl)}" class="${outlined}" rel="noopener">RSVP</a>`
       : '',
     `<a href="${escapeHtml(icsHref)}" data-print-url="${escapeHtml(icsHref)}" class="${outlined}">Add to calendar →</a>`,
-    `<button type="button" data-share-button data-share-url="${escapeHtml(canonical)}" data-share-title="${escapeHtml(title)}" data-share-text="${escapeHtml(summary)}" class="inline-flex items-center px-5 py-3 text-sm font-bold no-underline border-2 border-outline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface press"><span data-share-label>Share →</span></button>`,
+    shareButtonHtml(entry, canonical),
   ]
     .filter(Boolean)
     .join('');
+}
+
+function detailWhereHtml(location: EventLocation | undefined, hasPassed: boolean): string {
+  // "Location to be announced" means nothing once the event is over.
+  if (!location && hasPassed) return '';
+  return `<div><dt class="text-title-sm text-on-surface-variant">Where</dt><dd class="mt-1 text-base font-semibold">${escapeHtml(whereLabel(location))}</dd></div>`;
+}
+
+function detailActionRowHtml(
+  entry: LiveEventEntry,
+  canonical: string,
+  hasPassed: boolean,
+  hasComingUp: boolean,
+): string {
+  if (!hasPassed) {
+    return `<div class="mt-8 md:mt-10 flex flex-wrap items-center gap-3">${renderDetailActions(entry, canonical)}</div>`;
+  }
+  // A past event drops Join, RSVP and calendar links. The "Coming up" section
+  // below points to what's next, so the note links to events only without it.
+  const link = hasComingUp
+    ? ''
+    : ` <a href="${escapeHtml(paths.events)}" class="body-link">See upcoming events</a>`;
+  return `<p class="mt-8 md:mt-10 text-body-lg font-semibold" data-event-passed>This event has passed.${link}</p><div class="mt-4 flex flex-wrap items-center gap-3">${shareButtonHtml(entry, canonical)}</div>`;
+}
+
+function comingUpHtml(comingUp: readonly LiveEventEntry[], now: Date): string {
+  if (comingUp.length === 0) return '';
+  return `<section data-event-coming-up><hr class="rule-thick container-page" /><div class="container-page pt-10 pb-16 md:pt-12 md:pb-20"><div class="flex flex-wrap items-baseline justify-between gap-4"><h2 class="text-headline-md">Coming up</h2><a href="${escapeHtml(paths.events)}" class="body-link font-bold">See all events</a></div><div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">${comingUp
+    .map((other) => renderEventCard(other, false, now))
+    .join('')}</div></div></section>`;
 }
 
 export function renderEventDetail(
@@ -211,11 +331,13 @@ export function renderEventDetail(
   bodyHtml: string | null,
   canonical: string,
   now: Date = new Date(),
+  comingUp: readonly LiveEventEntry[] = [],
 ): string {
   const { title, date, endDate, location } = entry.data;
   const relative = relativeLabel(entry.data, now);
   const isUrgent = relative?.kind === 'live' || relative?.kind === 'today';
   const inlineRelative = relative && !isUrgent ? relative.text : null;
+  const hasPassed = date < now && !isHappeningNow(entry.data, now);
 
   const breadcrumbJson = JSON.stringify(
     breadcrumbSchema([
@@ -229,13 +351,13 @@ export function renderEventDetail(
   const dataFormat = location?.format ? ` data-format="${escapeHtml(location.format)}"` : '';
   const dataEnd = endDate ? ` data-end="${escapeHtml(endDate.toISOString())}"` : '';
 
-  const headerHtml = `<header class="container-page pt-6 pb-8 md:pt-14 md:pb-10" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd}>${breadcrumbsHtml}<p data-event-badge${!isUrgent ? ' hidden' : ''} class="mt-4 md:mt-5">${badgePill(relative)}</p><h1 class="text-headline-lg md:text-display-md ${isUrgent ? 'mt-3 md:mt-4' : 'mt-4 md:mt-5'}">${escapeHtml(title)}</h1>${detailLedeHtml(entry)}<dl class="mt-8 grid max-w-2xl grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 md:mt-10 md:gap-y-6"><div><dt class="text-title-sm text-on-surface-variant">When</dt><dd class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base font-semibold"><time datetime="${escapeHtml(date.toISOString())}" class="min-w-0">${escapeHtml(detailDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="inline-flex whitespace-nowrap font-normal text-on-surface-variant"><span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></dd></div><div><dt class="text-title-sm text-on-surface-variant">Where</dt><dd class="mt-1 text-base font-semibold">${escapeHtml(whereLabel(location))}</dd></div></dl><div class="mt-8 md:mt-10 flex flex-wrap items-center gap-3">${renderDetailActions(entry, canonical)}</div></header>`;
+  const headerHtml = `<header class="container-page pt-6 pb-8 md:pt-14 md:pb-10" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd}>${breadcrumbsHtml}<p data-event-badge${!isUrgent ? ' hidden' : ''} class="mt-4 md:mt-5">${badgePill(relative)}</p><h1 class="text-headline-lg md:text-display-md ${isUrgent ? 'mt-3 md:mt-4' : 'mt-4 md:mt-5'}">${escapeHtml(title)}</h1>${detailLedeHtml(entry)}<dl class="mt-8 grid max-w-2xl grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 md:mt-10 md:gap-y-6"><div><dt class="text-title-sm text-on-surface-variant">When</dt><dd class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base font-semibold"><time datetime="${escapeHtml(date.toISOString())}" class="min-w-0">${escapeHtml(detailDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="inline-flex whitespace-nowrap font-normal text-on-surface-variant"><span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></dd></div>${detailWhereHtml(location, hasPassed)}</dl>${detailActionRowHtml(entry, canonical, hasPassed, comingUp.length > 0)}</header>`;
 
   const detailBody = bodyHtml
     ? `<hr class="rule-thick container-page" /><div class="container-prose pt-8 pb-16 md:pt-10 md:pb-16 prose-doc">${bodyHtml}</div>`
     : '';
 
-  return `${headerHtml}${detailBody}`;
+  return `${headerHtml}${detailBody}${comingUpHtml(comingUp, now)}`;
 }
 
 export function renderEventRemoved(): string {

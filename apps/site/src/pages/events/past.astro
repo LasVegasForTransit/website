@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getCollection } from 'astro:content';
+import { renderEventsListBody } from '../../lib/events-render';
+import { paths } from '../../lib/paths';
+
+// In production the events function replaces this list with the live
+// calendar, the same way it fills /events/. The built list is the fallback.
+const events = await getCollection('events');
+const html = renderEventsListBody(
+  events.map((event) => ({ slug: event.id, data: event.data })),
+  'past',
+);
+---
+
+<BaseLayout
+  title="Past events"
+  description="Every past LVBT meeting, walk, teach-in, and organizing action in the Las Vegas Valley."
+>
+  <div class="container-page pt-6 md:pt-10">
+    <Breadcrumbs section={{ name: 'Events', href: paths.events }} current="Past events" />
+  </div>
+  <PageHero title="Past events" lede="Every event LVBT has held or joined, newest first." />
+  <div class="container-page py-12 md:py-16" data-slot="events-body" set:html={html} />
+</BaseLayout>

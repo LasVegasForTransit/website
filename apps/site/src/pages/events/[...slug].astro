@@ -17,6 +17,7 @@ import {
 } from '../../lib/event-time';
 import { eventMetaDescription, eventMetaTitle, usableEventSummary } from '../../lib/event-seo';
 import EventCard from '../../components/EventCard.astro';
+import { selectComingUp } from '../../lib/event-window';
 
 export async function getStaticPaths() {
   const [events, bodies] = await Promise.all([
@@ -88,10 +89,7 @@ const showWhere = location !== undefined || !hasPassed;
 
 // The next few events, so every event page, especially a past one, leads
 // somewhere.
-const comingUp = events
-  .filter((other) => other.id !== event.id && other.data.date >= now)
-  .sort((a, b) => a.data.date.getTime() - b.data.date.getTime())
-  .slice(0, 3);
+const comingUp = selectComingUp(events, (other) => other.id === event.id, now);
 ---
 
 <BaseLayout title={eventMetaTitle(event)} description={eventMetaDescription(event)}>
@@ -188,10 +186,17 @@ const comingUp = events
     {
       hasPassed && (
         <p class="mt-8 md:mt-10 text-body-lg font-semibold" data-event-passed>
-          This event has passed.{' '}
-          <a href={paths.events} class="body-link">
-            See upcoming events
-          </a>
+          This event has passed.
+          {/* The "Coming up" section below points to what's next, so the
+              note links to events only without it. */}
+          {comingUp.length === 0 && (
+            <>
+              {' '}
+              <a href={paths.events} class="body-link">
+                See upcoming events
+              </a>
+            </>
+          )}
         </p>
       )
     }

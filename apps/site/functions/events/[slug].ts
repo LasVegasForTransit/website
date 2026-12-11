@@ -6,8 +6,10 @@ import { resolveEventBySlug } from '../../src/lib/events-live';
 import {
   renderEventDetail,
   renderEventRemoved,
+  renderEventsListBody,
   renderEventsUnavailable,
 } from '../../src/lib/events-render';
+import { selectComingUp } from '../../src/lib/event-window';
 import { eventMetaDescription, eventMetaTitle } from '../../src/lib/event-seo';
 import { canonicalUrl } from '../../src/lib/paths';
 import { eventSchema } from '../../src/lib/structured-data';
@@ -133,6 +135,7 @@ async function handleEventPageRequest(
     return redirectResponse(`/events/${resolution.entry.slug}/`, cacheControl);
   }
 
+  const now = new Date();
   const canonical = canonicalUrl(`/events/${resolution.entry.slug}/`);
   const [shell, mdxBody] = await Promise.all([
     builtPage(env, request, '/events/shell/'),
@@ -148,10 +151,39 @@ async function handleEventPageRequest(
       resolution.entry,
       mdxBody ?? resolution.entry.data.body ?? null,
       canonical,
+      now,
+      selectComingUp(result.entries, (other) => other.slug === resolution.entry.slug, now),
     ),
   });
 
   return finishPage(rewritten, 200, {}, cacheControl);
+}
+
+// /events/upcoming/ and /events/past/ list every event. Their built pages
+// carry the static list, and the live calendar replaces it here, as on
+// /events/.
+async function handleListRequest(
+  env: EventsEnv,
+  request: Request,
+  kind: 'upcoming' | 'past',
+  cacheControl: string,
+): Promise<Response> {
+  if (!new URL(request.url).pathname.endsWith('/')) {
+    return redirectResponse(`/events/${kind}/`, cacheControl);
+  }
+  const [page, result] = await Promise.all([
+    builtPage(env, request, `/events/${kind}/`),
+    loadSiteEvents(env),
+  ]);
+  const html = result.ok ? renderEventsListBody(result.entries, kind) : renderEventsUnavailable();
+  const rewritten = new HTMLRewriter()
+    .on('[data-slot="events-body"]', {
+      element(element) {
+        element.setInnerContent(html, { html: true });
+      },
+    })
+    .transform(page);
+  return finishPage(rewritten, result.ok ? 200 : 503, {}, result.ok ? cacheControl : 'no-store');
 }
 
 export const onRequestGet: PagesFunction<EventsEnv> = async ({ env, request, params }) =>
@@ -163,6 +195,9 @@ export const onRequestGet: PagesFunction<EventsEnv> = async ({ env, request, par
     }
 
     const cacheControl = eventCacheControl(request);
+    if (segment === 'upcoming' || segment === 'past') {
+      return handleListRequest(env, request, segment, cacheControl);
+    }
     if (segment.endsWith('.ics')) {
       return handleIcsRequest(env, request, segment, cacheControl);
     }
