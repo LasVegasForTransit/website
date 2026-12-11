@@ -9,12 +9,9 @@ import Typography from '../../components/brand/sections/Typography.astro';
 import VisualStyle from '../../components/brand/sections/VisualStyle.astro';
 import Voice from '../../components/brand/sections/Voice.astro';
 import BrandLayout from '../../layouts/BrandLayout.astro';
-import {
-  brandPrintPage,
-  brandSections,
-  typeFamilies,
-  voiceGuidelines,
-} from '../../lib/brand-guide';
+import { brandPrintPage, brandSections } from '../../lib/brand-guide';
+import { typeFamilies } from '../../lib/brand-type';
+import { voiceGuidelines } from '../../lib/brand-voice';
 import { slugify } from '../../lib/slugify';
 
 // Every section of the guide on one page, in the topic pages' order, so the
