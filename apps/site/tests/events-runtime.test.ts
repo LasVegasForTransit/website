@@ -383,7 +383,7 @@ void test('event renderers escape untrusted text and support MDX override preced
     entry,
     '<p>MDX override content</p>',
     'https://lasvegasfortransit.org/events/test/',
-    new Date('2026-11-10T00:00:00Z'),
+    { now: new Date('2026-11-10T00:00:00Z') },
   );
   assert.match(detailHtml, /Bus &lt;script&gt;alert\(1\)&lt;\/script&gt; Forum/);
   assert.match(detailHtml, /<p>MDX override content<\/p>/);
@@ -427,7 +427,7 @@ END:VCALENDAR`;
     allDayEntry,
     null,
     'https://lasvegasfortransit.org/events/2026-10-07-clean-air-day/',
-    now,
+    { now },
   );
   assert.match(detailHtml, /All day/);
   assert.doesNotMatch(detailHtml, /12:00/);
@@ -446,16 +446,17 @@ void test('a past event page drops its actions and points to what is coming up',
   const past = entry('clean-air-day', '2026-10-07T07:00:00Z') as unknown as LiveEventEntry;
   const next = entry('member-meeting', '2026-12-14T02:00:00Z') as unknown as LiveEventEntry;
 
-  const detail = renderEventDetail(past, null, 'https://lasvegasfortransit.org/events/x/', now, [
-    next,
-  ]);
+  const detail = renderEventDetail(past, null, 'https://lasvegasfortransit.org/events/x/', {
+    now,
+    comingUp: [next],
+  });
   assert.match(detail, /This event has passed\.<\/p>/);
   assert.match(detail, /Coming up/);
   assert.match(detail, /\/events\/member-meeting\//);
   assert.doesNotMatch(detail, /Add to calendar/);
   assert.doesNotMatch(detail, /Location to be announced/);
 
-  const alone = renderEventDetail(past, null, 'https://lasvegasfortransit.org/events/x/', now);
+  const alone = renderEventDetail(past, null, 'https://lasvegasfortransit.org/events/x/', { now });
   assert.match(alone, /See upcoming events/);
 
   const upcoming = renderEventsListBody([past, next], 'upcoming', now);

@@ -151,8 +151,14 @@ async function handleEventPageRequest(
       resolution.entry,
       mdxBody ?? resolution.entry.data.body ?? null,
       canonical,
-      now,
-      selectComingUp(result.entries, (other) => other.slug === resolution.entry.slug, now),
+      {
+        now,
+        comingUp: selectComingUp(
+          result.entries,
+          (other) => other.slug === resolution.entry.slug,
+          now,
+        ),
+      },
     ),
   });
 
