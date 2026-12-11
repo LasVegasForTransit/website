@@ -355,7 +355,7 @@ test.describe('body content links', () => {
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('[data-brand-band]')).toHaveCount(0);
     await expect(page.locator('[data-brand-contents-frame]')).toBeAttached();
-    expect(await page.locator('nav[aria-label="Contents"] a').count()).toBeGreaterThan(12);
+    expect(await page.locator('[data-brand-contents] a[data-brand-contents-link]').count()).toBe(9);
     for (const id of [
       'quick-start',
       'foundations',
@@ -445,10 +445,13 @@ test.describe('body content links', () => {
       }
       await expect(rail.locator('a[aria-current="page"]')).toHaveAttribute('href', path);
       await expect(rail.locator('a[href="/brand/print/"]')).toHaveCount(1);
+      if (path !== '/brand/') {
+        await expect(page.locator('[data-brand-key-rules] li').first()).toBeVisible();
+      }
     }
 
     await page.goto('/brand/');
-    await expect(page.locator('[data-brand-guide-pages] a')).toHaveCount(pages.length);
+    await expect(page.locator('[data-brand-guide-pages] a')).toHaveCount(pages.length - 1);
     await page.goto('/brand/logos/');
     await expect(page.locator('[data-brand-logo-kit]')).toBeVisible();
     await expect(page.locator('main a[download^="lvbt-"]')).toHaveCount(16);
@@ -456,29 +459,27 @@ test.describe('body content links', () => {
     await expect(page.locator('[data-brand-boilerplate] dd')).toHaveCount(2);
   });
 
-  test('keeps brand intro lean and moves navigation out of the hero', async ({ page }) => {
+  test('puts brand page navigation in a left sidebar on wide screens', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/brand');
+    await page.goto('/brand/logos/');
     await page.waitForLoadState('networkidle');
 
-    await expect(page.locator('[data-brand-intro] nav[aria-label="Contents"]')).toHaveCount(0);
-    await expect(page.locator('[data-brand-contents-frame]')).toBeVisible();
+    const nav = page.locator('[data-brand-contents]');
+    await expect(nav).toBeVisible();
+    await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', '/brand/logos/');
+    await expect(nav.locator('a[href="#logos-partners"]')).toBeVisible();
+    await expect(page.locator('[data-brand-contents-frame]')).toHaveCSS('position', 'sticky');
 
     const layout = await page.evaluate(() => {
-      const intro = document.querySelector('[data-brand-intro]');
-      const contentsFrame = document.querySelector('[data-brand-contents-frame]');
-      if (!intro || !contentsFrame) throw new Error('Missing brand layout element');
-
-      const introBox = intro.getBoundingClientRect();
-
+      const frame = document.querySelector('[data-brand-contents-frame]');
+      const heading = document.querySelector('[data-brand-intro] h1');
+      if (!frame || !heading) throw new Error('Missing brand layout element');
       return {
-        introHeight: introBox.height,
-        contentsPosition: getComputedStyle(contentsFrame).position,
+        navRight: frame.getBoundingClientRect().right,
+        headingLeft: heading.getBoundingClientRect().left,
       };
     });
-
-    expect(layout.introHeight).toBeLessThan(330);
-    expect(layout.contentsPosition).toBe('absolute');
+    expect(layout.navRight).toBeLessThan(layout.headingLeft);
   });
 
   test('keeps brand layout readable at major responsive widths', async ({ page }) => {
@@ -565,9 +566,9 @@ test.describe('body content links', () => {
     });
 
     expect(audit.shellColumns).toBe(1);
-    expect(audit.contentsFramePosition).toBe('relative');
+    expect(audit.contentsFramePosition).toBe('sticky');
     expect(audit.hasColorPreview).toBe(false);
-    expect(audit.contentsWidth).toBeLessThan(220);
+    expect(audit.contentsWidth).toBeLessThanOrEqual(224);
     expect(audit.contentsFrameRight).toBeLessThanOrEqual(1180);
     expect(audit.principlesColumns).toBe(1);
     expect(audit.colorColumns).toBe(2);
@@ -637,49 +638,29 @@ test.describe('body content links', () => {
     expect(audit.sectionTopBorders.every((width) => width === '0px')).toBe(true);
   });
 
-  test('renders contents as a compact table of contents, not a tab bar', async ({ page }) => {
-    // iPad Mini portrait and tablet portrait: contents must hug its content,
-    // stay collapsed, and never fill the content width like a tab strip.
-    for (const width of [744, 768]) {
+  test('shows every brand page as a visible link on narrow screens', async ({ page }) => {
+    for (const width of [390, 768]) {
       await page.setViewportSize({ width, height: 1024 });
-      await page.goto('/brand');
+      await page.goto('/brand/color/');
       await page.waitForLoadState('networkidle');
 
-      const contents = page.locator('[data-brand-contents]');
-      await expect(contents).toHaveJSProperty('tagName', 'DETAILS');
-      await expect(contents).not.toHaveAttribute('open', '');
-
-      const summary = contents.locator('> summary');
-      await expect(summary).toBeVisible();
-      await expect(summary).toContainText('Contents');
+      const nav = page.locator('[data-brand-contents]');
+      const pageLinks = nav.locator('[data-brand-contents-list] > li > a');
+      await expect(pageLinks).toHaveCount(8);
+      for (const link of await pageLinks.all()) {
+        await expect(link).toBeVisible();
+      }
+      await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', '/brand/color/');
+      await expect(nav.locator('a[data-brand-contents-link]').first()).toBeHidden();
 
       const geometry = await page.evaluate(() => {
-        const el = document.querySelector('[data-brand-contents]');
-        const shell = document.querySelector('[data-brand-shell]');
-        if (!el || !shell) throw new Error('Missing brand layout element');
-        return {
-          contentsWidth: el.getBoundingClientRect().width,
-          shellWidth: shell.getBoundingClientRect().width,
-        };
+        const navBox = document.querySelector('[data-brand-contents]')?.getBoundingClientRect();
+        const heading = document.querySelector('[data-brand-intro] h1')?.getBoundingClientRect();
+        if (!navBox || !heading) throw new Error('Missing brand layout element');
+        return { navBottom: navBox.bottom, headingTop: heading.top };
       });
-      expect(geometry.contentsWidth).toBeLessThan(geometry.shellWidth * 0.5);
+      expect(geometry.navBottom).toBeLessThanOrEqual(geometry.headingTop);
     }
-
-    // Wide desktop: contents becomes an outside right rail with every link shown.
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/brand/print/');
-    await page.waitForLoadState('networkidle');
-
-    const nav = page.locator('nav[aria-label="Contents"]');
-    await expect(nav).toBeVisible();
-    expect(await nav.locator('a[href^="#"]').count()).toBeGreaterThan(12);
-    await expect(nav.locator('a[href="#foundations"]')).toBeVisible();
-    await expect(nav.locator('a[href="#color-in-practice"]')).toBeVisible();
-    await expect(nav.locator('a[href="#voice"]')).toBeVisible();
-    await expect(nav.locator('a[href="#typography-display-large"]')).toHaveCount(0);
-    await expect(nav.locator('a[href="#logos-lvbt-mark"]')).toHaveCount(0);
-    await expect(page.locator('[data-brand-contents-frame]')).toHaveCSS('position', 'absolute');
-    await expect(page.locator('[data-brand-contents]')).toHaveCSS('position', 'sticky');
   });
 
   test('keeps brand logo specimens responsive on mobile', async ({ page }) => {

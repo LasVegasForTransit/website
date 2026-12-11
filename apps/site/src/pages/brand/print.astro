@@ -9,13 +9,15 @@ import Typography from '../../components/brand/sections/Typography.astro';
 import VisualStyle from '../../components/brand/sections/VisualStyle.astro';
 import Voice from '../../components/brand/sections/Voice.astro';
 import BrandLayout from '../../layouts/BrandLayout.astro';
-import { brandPrintPage, brandSections } from '../../lib/brand-guide';
+import { brandSections } from '../../lib/brand-guide';
+import { brandPrintPage } from '../../lib/brand-pages';
 import { typeFamilies } from '../../lib/brand-type';
 import { voiceGuidelines } from '../../lib/brand-voice';
 import { slugify } from '../../lib/slugify';
 
 // Every section of the guide on one page, in the topic pages' order, so the
 // whole guide prints or saves as one PDF.
+// Only the top-level sections go in the navigation; the full list would bury the page links.
 const items = [
   brandSections.quickStart,
   brandSections.about,
@@ -43,7 +45,7 @@ const items = [
 ];
 ---
 
-<BrandLayout page={brandPrintPage} items={items}>
+<BrandLayout page={brandPrintPage} sections={items.map(({ id, label }) => ({ id, label }))}>
   <QuickStart />
   <Overview />
   <NameUsage />

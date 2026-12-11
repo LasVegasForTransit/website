@@ -4,8 +4,11 @@ import HeadingLink from '../HeadingLink.astro';
 interface Props {
   id: string;
   title: string;
-  lede: string;
-  /** Skip the sticky section heading when the page's h1 already names this section. */
+  lede?: string;
+  /**
+   * Skip the section heading and lede when the section is the whole page: the page's h1 and
+   * introduction already cover them.
+   */
   headless?: boolean;
 }
 
@@ -31,10 +34,16 @@ const { id, title, lede, headless = false } = Astro.props;
       )
     }
 
-    <div data-brand-section-intro>
-      <p data-readable class="text-body-lg max-w-xl text-pretty">{lede}</p>
-      <slot name="intro-extra" />
-    </div>
+    {
+      !headless && lede && (
+        <div data-brand-section-intro>
+          <p data-readable class="text-body-lg max-w-xl text-pretty">
+            {lede}
+          </p>
+          <slot name="intro-extra" />
+        </div>
+      )
+    }
 
     <div data-brand-section-content class="min-w-0">
       <slot />

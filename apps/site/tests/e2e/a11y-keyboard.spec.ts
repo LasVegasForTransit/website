@@ -36,25 +36,16 @@ test.describe('keyboard accessibility', () => {
     await expect(toggle).toBeFocused();
   });
 
-  test('brand contents summary is keyboard operable below the rail breakpoint', async ({
-    page,
-  }) => {
+  test('brand page links are reachable by keyboard on narrow screens', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto('/brand');
+    await page.goto('/brand/');
     await preparePageForA11y(page);
 
-    const contents = page.locator('[data-brand-contents]');
-    const summary = contents.locator('> summary');
-
-    await expect(contents).not.toHaveAttribute('open', '');
-    await summary.focus();
-    await expect(summary).toBeFocused();
-
+    const logos = page.locator('[data-brand-contents] a[href="/brand/logos/"]');
+    await logos.focus();
+    await expect(logos).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(contents).toHaveAttribute('open', '');
-
-    await page.keyboard.press('Space');
-    await expect(contents).not.toHaveAttribute('open', '');
+    await expect(page).toHaveURL(/\/brand\/logos\/$/);
   });
 
   test('brand logo tabs expose selected tabs and controlled panels', async ({ page }) => {

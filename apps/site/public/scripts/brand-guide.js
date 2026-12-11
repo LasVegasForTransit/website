@@ -147,18 +147,6 @@
 
   syncLogoPanels();
 
-  // Table of contents: keep the sidebar open only once there is room for the
-  // outside rail, and let it collapse below that point.
-  const contents = document.querySelector('[data-brand-contents]');
-  if (contents) {
-    const wide = window.matchMedia('(min-width: 1400px)');
-    const syncContents = () => {
-      contents.open = wide.matches;
-    };
-    syncContents();
-    wide.addEventListener('change', syncContents);
-  }
-
   // Scroll-spy: highlight the contents link for the section nearest the top.
   const contentsLinks = [...document.querySelectorAll('[data-brand-contents-link]')];
   if (contentsLinks.length && 'IntersectionObserver' in window) {
