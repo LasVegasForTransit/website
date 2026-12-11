@@ -22,6 +22,6 @@ const html = renderEventsListBody(
   <div class="container-page pt-6 md:pt-10">
     <Breadcrumbs section={{ name: 'Events', href: paths.events }} current="Upcoming events" />
   </div>
-  <PageHero title="Upcoming events" lede="Every event on LVBT's calendar, soonest first." />
+  <PageHero title="Upcoming events" lede="These are all of our scheduled events, starting with the next one." />
   <div class="container-page py-12 md:py-16" data-slot="events-body" set:html={html} />
 </BaseLayout>
