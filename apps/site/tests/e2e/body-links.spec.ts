@@ -439,7 +439,7 @@ test.describe('body content links', () => {
       await expect(
         page.getByRole('heading', { level: 1, name: heading, exact: true }),
       ).toBeVisible();
-      const rail = page.locator('[data-brand-contents-frame]');
+      const rail = page.locator('[data-brand-contents-list]');
       for (const { path: target } of pages) {
         await expect(rail.locator(`a[href="${target}"]`)).toHaveCount(1);
       }
