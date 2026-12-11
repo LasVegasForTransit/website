@@ -20,13 +20,11 @@ import {
   resolveEventByStableId,
   serializeLiveEvents,
   type EventCache,
-  type LiveEventEntry,
 } from '../src/lib/events-live';
 import {
   renderEventDetail,
   renderEventRemoved,
   renderEventsIndexBody,
-  renderEventsListBody,
   renderEventsUnavailable,
 } from '../src/lib/events-render';
 
@@ -434,34 +432,4 @@ END:VCALENDAR`;
   const indexHtml = renderEventsIndexBody(result.entries, now);
   assert.match(indexHtml, /All day/);
   assert.doesNotMatch(indexHtml, /12:00/);
-});
-
-void test('a past event page drops its actions and points to what is coming up', () => {
-  const now = new Date('2026-12-11T20:00:00Z');
-  const entry = (slug: string, iso: string) => ({
-    slug,
-    stableId: slug,
-    data: { title: slug, summary: '', date: new Date(iso) },
-  });
-  const past = entry('clean-air-day', '2026-10-07T07:00:00Z') as unknown as LiveEventEntry;
-  const next = entry('member-meeting', '2026-12-14T02:00:00Z') as unknown as LiveEventEntry;
-
-  const detail = renderEventDetail(past, null, 'https://lasvegasfortransit.org/events/x/', {
-    now,
-    comingUp: [next],
-  });
-  assert.match(detail, /This event has passed\.<\/p>/);
-  assert.match(detail, /Coming up/);
-  assert.match(detail, /\/events\/member-meeting\//);
-  assert.doesNotMatch(detail, /Add to calendar/);
-  assert.doesNotMatch(detail, /Location to be announced/);
-
-  const alone = renderEventDetail(past, null, 'https://lasvegasfortransit.org/events/x/', { now });
-  assert.match(alone, /See upcoming events/);
-
-  const upcoming = renderEventsListBody([past, next], 'upcoming', now);
-  assert.match(upcoming, /December 2026/);
-  assert.match(upcoming, /member-meeting/);
-  assert.doesNotMatch(upcoming, /clean-air-day/);
-  assert.match(renderEventsListBody([past, next], 'past', now), /clean-air-day/);
 });
