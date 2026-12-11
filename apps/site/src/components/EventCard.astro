@@ -5,6 +5,7 @@ import EventFormatPill from './EventFormatPill.astro';
 import EventBadgePill from './EventBadgePill.astro';
 import { whereLabel } from '../lib/event-format';
 import { relativeLabel, formatEventTimeLabel, TIMEZONE } from '../lib/event-time';
+import { usableEventSummary } from '../lib/event-seo';
 
 interface Props {
   event: CollectionEntry<'events'>;
@@ -12,7 +13,9 @@ interface Props {
 }
 
 const { event, featured = false } = Astro.props;
-const { title, date, endDate, summary, location } = event.data;
+const { title, date, endDate, location } = event.data;
+// A summary that only repeats the title or is a note stays off the card.
+const summary = usableEventSummary(event) ?? '';
 const format = location?.format;
 const href = paths.event(event.id);
 

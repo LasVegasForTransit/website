@@ -49,20 +49,29 @@ export function eventMetaTitle(event: EventSeoInput): string {
 }
 
 // Calendar summaries are written for the event page, not for search. Some are
-// notes ("Note: ending time varies...") or lead-ins that end in a colon before
-// a list. The description always opens with what, when and who, then adds the
-// summary when it says something on its own.
-export function eventMetaDescription(event: EventSeoInput): string {
-  const when = event.data.allDay
-    ? eventDateLabel(event)
-    : `${eventDateLabel(event)} at ${formatEventTime(event.data.date)}`;
-  const context = `Join ${site.shortName} on ${when} for ${event.data.title}.`;
+// notes ("Note: ending time varies..."), lead-ins that end in a colon before a
+// list, or just the title again. Those don't stand on their own, so the event
+// page hides them and the description leaves them out.
+export function usableEventSummary(event: {
+  data: { title: string; summary: string };
+}): string | null {
   const summary = event.data.summary.trim().replace(/\s+/g, ' ');
   const usable =
     summary &&
     !summary.endsWith(':') &&
     !/^note:/i.test(summary) &&
     summary.toLowerCase() !== event.data.title.trim().toLowerCase();
-  if (!usable) return context;
+  return usable ? summary : null;
+}
+
+// The description always opens with what, when and who, then adds the summary
+// when it says something on its own.
+export function eventMetaDescription(event: EventSeoInput): string {
+  const when = event.data.allDay
+    ? eventDateLabel(event)
+    : `${eventDateLabel(event)} at ${formatEventTime(event.data.date)}`;
+  const context = `Join ${site.shortName} on ${when} for ${event.data.title}.`;
+  const summary = usableEventSummary(event);
+  if (!summary) return context;
   return truncate(`${context} ${summary}`, 160, { normalizeWhitespace: true });
 }
