@@ -523,7 +523,7 @@ test.describe('body content links', () => {
 
   test('keeps brand layout standardized at tablet landscape widths', async ({ page }) => {
     await page.setViewportSize({ width: 1180, height: 820 });
-    await page.goto('/brand');
+    await page.goto('/brand/print/');
     await page.waitForLoadState('networkidle');
 
     const audit = await page.evaluate(() => {
@@ -578,7 +578,7 @@ test.describe('body content links', () => {
 
   test('keeps brand guide rhythm closer to a reference manual', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/brand');
+    await page.goto('/brand/print/');
     await page.waitForLoadState('networkidle');
 
     const audit = await page.evaluate(() => {
@@ -684,7 +684,7 @@ test.describe('body content links', () => {
 
   test('keeps brand logo specimens responsive on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/brand');
+    await page.goto('/brand/print/');
     await page.waitForLoadState('networkidle');
 
     for (const family of ['mark', 'wordmark']) {
