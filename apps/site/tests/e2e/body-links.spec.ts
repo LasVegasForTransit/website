@@ -667,14 +667,14 @@ test.describe('body content links', () => {
 
     // Wide desktop: contents becomes an outside right rail with every link shown.
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/brand');
+    await page.goto('/brand/print/');
     await page.waitForLoadState('networkidle');
 
     const nav = page.locator('nav[aria-label="Contents"]');
     await expect(nav).toBeVisible();
     expect(await nav.locator('a[href^="#"]').count()).toBeGreaterThan(12);
     await expect(nav.locator('a[href="#foundations"]')).toBeVisible();
-    await expect(nav.locator('a[href="#color-semantic-reference"]')).toBeVisible();
+    await expect(nav.locator('a[href="#color-in-practice"]')).toBeVisible();
     await expect(nav.locator('a[href="#voice"]')).toBeVisible();
     await expect(nav.locator('a[href="#typography-display-large"]')).toHaveCount(0);
     await expect(nav.locator('a[href="#logos-lvbt-mark"]')).toHaveCount(0);
