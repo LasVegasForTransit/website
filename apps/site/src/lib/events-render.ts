@@ -99,6 +99,17 @@ function cardClasses(featured: boolean) {
       };
 }
 
+// A summary that only repeats the title, or is a note, stays off cards and
+// event pages. See usableEventSummary.
+function cardSummaryHtml(entry: LiveEventEntry): string {
+  return escapeHtml(usableEventSummary(entry) ?? '');
+}
+
+function detailLedeHtml(entry: LiveEventEntry): string {
+  const summary = usableEventSummary(entry);
+  return summary ? `<p class="lede mt-4 md:mt-6 max-w-2xl">${escapeHtml(summary)}</p>` : '';
+}
+
 function renderEventCard(entry: LiveEventEntry, featured: boolean, now: Date): string {
   const { title, date, endDate, location } = entry.data;
   const format = location?.format;
@@ -114,7 +125,7 @@ function renderEventCard(entry: LiveEventEntry, featured: boolean, now: Date): s
     ? `<p data-event-fallback${isUrgent ? ' hidden' : ''} class="text-title-sm text-primary-soft">Next event</p>`
     : `<span data-event-fallback${isUrgent ? ' hidden' : ''}>${formatPill(format)}</span>`;
 
-  return `<a href="${escapeHtml(href)}" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd} class="lift group flex h-full flex-col border border-outline-variant/25 no-underline transition-colors ${classes.surface}"><span data-event-badge${!isUrgent ? ' hidden' : ''} class="self-start">${badgePill(relative)}</span>${fallbackHtml}<p class="${classes.time}"><time datetime="${escapeHtml(date.toISOString())}">${escapeHtml(cardDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="ml-2 font-normal ${classes.inline}">· <span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></p><h3 class="${classes.title}">${escapeHtml(title)}</h3><p class="${classes.summary}">${escapeHtml(usableEventSummary(entry) ?? '')}</p>${cardFooterHtml(entry, featured)}</a>`;
+  return `<a href="${escapeHtml(href)}" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd} class="lift group flex h-full flex-col border border-outline-variant/25 no-underline transition-colors ${classes.surface}"><span data-event-badge${!isUrgent ? ' hidden' : ''} class="self-start">${badgePill(relative)}</span>${fallbackHtml}<p class="${classes.time}"><time datetime="${escapeHtml(date.toISOString())}">${escapeHtml(cardDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="ml-2 font-normal ${classes.inline}">· <span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></p><h3 class="${classes.title}">${escapeHtml(title)}</h3><p class="${classes.summary}">${cardSummaryHtml(entry)}</p>${cardFooterHtml(entry, featured)}</a>`;
 }
 
 export function renderEventsIndexBody(
@@ -138,7 +149,7 @@ export function renderEventsIndexBody(
   const upcomingBody =
     featured === null
       ? '<div class="mt-10 max-w-2xl"><p class="text-body-lg leading-relaxed text-pretty">We\'re scheduling our first public events. Coalition meetings, neighborhood walks, organizing teach-ins, and Carson&nbsp;City delegations will all land here.</p><p class="mt-5 text-body-md leading-relaxed text-on-surface-variant">Subscribe and we\'ll send the first one to your inbox before it goes anywhere else. If you\'d like to host a meeting for your community — a faith group, labor local, school, neighborhood — email <a href="mailto:hello@lasvegasfortransit.org">hello@lasvegasfortransit.org</a>.</p><a href="/go/#newsletter" class="press mt-6 inline-flex items-center bg-on-surface px-6 py-3 text-title-sm text-surface no-underline hover:bg-primary hover:text-on-primary focus-visible:bg-primary focus-visible:text-on-primary">Subscribe →</a></div>'
-      : `<div class="mt-10 space-y-8 md:mt-12 md:space-y-10">${featured ? renderEventCard(featured, true, now) : ''}${
+      : `<div class="mt-10 space-y-8 md:mt-12 md:space-y-10">${renderEventCard(featured, true, now)}${
           otherUpcoming.length > 0
             ? `<div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">${otherUpcoming
                 .map((entry) => renderEventCard(entry, false, now))
@@ -196,7 +207,6 @@ export function renderEventDetail(
   now: Date = new Date(),
 ): string {
   const { title, date, endDate, location } = entry.data;
-  const summary = usableEventSummary(entry);
   const relative = relativeLabel(entry.data, now);
   const isUrgent = relative?.kind === 'live' || relative?.kind === 'today';
   const inlineRelative = relative && !isUrgent ? relative.text : null;
@@ -213,7 +223,7 @@ export function renderEventDetail(
   const dataFormat = location?.format ? ` data-format="${escapeHtml(location.format)}"` : '';
   const dataEnd = endDate ? ` data-end="${escapeHtml(endDate.toISOString())}"` : '';
 
-  const headerHtml = `<header class="container-page pt-6 pb-8 md:pt-14 md:pb-10" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd}>${breadcrumbsHtml}<p data-event-badge${!isUrgent ? ' hidden' : ''} class="mt-4 md:mt-5">${badgePill(relative)}</p><h1 class="text-headline-lg md:text-display-md ${isUrgent ? 'mt-3 md:mt-4' : 'mt-4 md:mt-5'}">${escapeHtml(title)}</h1>${summary ? `<p class="lede mt-4 md:mt-6 max-w-2xl">${escapeHtml(summary)}</p>` : ''}<dl class="mt-8 grid max-w-2xl grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 md:mt-10 md:gap-y-6"><div><dt class="text-title-sm text-on-surface-variant">When</dt><dd class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base font-semibold"><time datetime="${escapeHtml(date.toISOString())}" class="min-w-0">${escapeHtml(detailDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="inline-flex whitespace-nowrap font-normal text-on-surface-variant"><span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></dd></div><div><dt class="text-title-sm text-on-surface-variant">Where</dt><dd class="mt-1 text-base font-semibold">${escapeHtml(whereLabel(location))}</dd></div></dl><div class="mt-8 md:mt-10 flex flex-wrap items-center gap-3">${renderDetailActions(entry, canonical)}</div></header>`;
+  const headerHtml = `<header class="container-page pt-6 pb-8 md:pt-14 md:pb-10" data-event-when${dataFormat} data-start="${escapeHtml(date.toISOString())}"${dataEnd}>${breadcrumbsHtml}<p data-event-badge${!isUrgent ? ' hidden' : ''} class="mt-4 md:mt-5">${badgePill(relative)}</p><h1 class="text-headline-lg md:text-display-md ${isUrgent ? 'mt-3 md:mt-4' : 'mt-4 md:mt-5'}">${escapeHtml(title)}</h1>${detailLedeHtml(entry)}<dl class="mt-8 grid max-w-2xl grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 md:mt-10 md:gap-y-6"><div><dt class="text-title-sm text-on-surface-variant">When</dt><dd class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base font-semibold"><time datetime="${escapeHtml(date.toISOString())}" class="min-w-0">${escapeHtml(detailDateFmt.format(date))} · ${escapeHtml(formatEventTimeLabel(entry.data))}</time><span data-event-inline${!inlineRelative ? ' hidden' : ''} class="inline-flex whitespace-nowrap font-normal text-on-surface-variant"><span data-event-inline-text>${escapeHtml(inlineRelative ?? '')}</span></span></dd></div><div><dt class="text-title-sm text-on-surface-variant">Where</dt><dd class="mt-1 text-base font-semibold">${escapeHtml(whereLabel(location))}</dd></div></dl><div class="mt-8 md:mt-10 flex flex-wrap items-center gap-3">${renderDetailActions(entry, canonical)}</div></header>`;
 
   const detailBody = bodyHtml
     ? `<hr class="rule-thick container-page" /><div class="container-prose pt-8 pb-16 md:pt-10 md:pb-16 prose-doc">${bodyHtml}</div>`
