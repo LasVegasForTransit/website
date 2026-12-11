@@ -36,12 +36,15 @@ test.describe('keyboard accessibility', () => {
     await expect(toggle).toBeFocused();
   });
 
-  test('brand page links are reachable by keyboard on narrow screens', async ({ page }) => {
+  test('brand page menu opens and navigates by keyboard on narrow screens', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('/brand/');
     await preparePageForA11y(page);
 
-    const logos = page.locator('[data-brand-contents] a[href="/brand/logos/"]');
+    const button = page.locator('[data-brand-page-menu] > summary');
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const logos = page.locator('[data-brand-page-menu] a[href="/brand/logos/"]');
     await logos.focus();
     await expect(logos).toBeFocused();
     await page.keyboard.press('Enter');

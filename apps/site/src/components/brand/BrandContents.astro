@@ -1,4 +1,5 @@
 ---
+import { Icon } from 'astro-icon/components';
 import type { BrandContentsItem } from '../../lib/brand-guide';
 import styles from './BrandContents.module.css';
 
@@ -7,17 +8,48 @@ interface Props {
 }
 
 const { items } = Astro.props;
+const current = items.find((item) => item.current);
 ---
 
 {
   /*
   Brand guide navigation. On wide screens it is a sticky left sidebar: every
   guide page, with the current page's sections under it (brand-guide.js marks
-  the section in view). On narrow screens it is a row of page buttons above
-  the page title, so every page is one tap away without opening a menu.
+  the section in view). On narrow screens it is one menu button that names the
+  current page and opens the page list.
 */
 }
 <aside data-brand-contents-frame class={styles.frame}>
+  <details data-brand-page-menu class={styles.menu}>
+    <summary class={styles.menuButton}>
+      <span class={styles.menuLabel}>
+        <span class={styles.menuKicker}>Brand guidelines</span>
+        <span class={styles.menuCurrent}>{current?.label ?? 'Pages'}</span>
+      </span>
+      <Icon
+        name="mdi:chevron-down"
+        class:list={['size-5', styles.menuChevron]}
+        aria-hidden="true"
+      />
+    </summary>
+    <nav aria-label="Brand guidelines">
+      <ul class={styles.menuList}>
+        {
+          items.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={item.current ? 'page' : undefined}
+                class={styles.menuLink}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </details>
   <nav data-brand-contents aria-label="Brand guidelines" class={styles.nav}>
     <a href="/brand/" class={styles.title}>Brand guidelines</a>
     <ul data-brand-contents-list class={styles.list}>
