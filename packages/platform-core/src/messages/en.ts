@@ -62,7 +62,7 @@ export const en = {
     intro:
       "Members get LVBT's updates, invitations to events and a say in what we work on. It's free.",
     emailLabel: 'Email address',
-    emailHint: 'Updates and invitations, about 1–2 times a week.',
+    emailHint: 'Occasional updates and event invitations.',
     givenNameLabel: 'First name',
     givenNameError: 'Enter your first name',
     familyNameLabel: 'Last name (optional)',

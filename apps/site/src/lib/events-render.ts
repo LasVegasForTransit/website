@@ -132,7 +132,7 @@ export function renderEventsIndexBody(
 
   const cadencesHtml =
     upcoming.length > 0
-      ? '<p class="mt-4 text-body-md leading-relaxed text-on-surface-variant">Member meetings are usually the second Thursday of the month at 6:00 PM PT.</p>'
+      ? '<p class="mt-4 text-body-md leading-relaxed text-on-surface-variant">General member meetings are on the second Sunday of the month at 6:00 PM PT, online.</p>'
       : '';
 
   const calendarCard = `<div><a href="${escapeHtml(site.calendar.url)}" rel="noopener" target="_blank" class="group flex min-w-0 max-w-sm items-start gap-3 bg-primary-container p-5 text-on-primary-container no-underline transition-colors hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface"><svg viewBox="0 0 24 24" class="mt-1 size-5 shrink-0" aria-hidden="true" focusable="false">${ICON_BODY.calendar}</svg><span><span class="block text-title-md">Subscribe in Google Calendar</span><span class="mt-2 block text-body-sm leading-relaxed text-on-primary-container/80 group-hover:text-surface/75 group-focus-visible:text-surface/75">Event details are kept there first when plans change.</span></span></a></div>`;

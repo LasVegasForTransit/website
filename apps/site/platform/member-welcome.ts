@@ -115,7 +115,7 @@ export function memberWelcomeEmail({ givenName, action, unsubscribeUrl }: Welcom
   const heading = name ? `Welcome to LVBT, ${name}!` : 'Welcome to LVBT!';
   const intro = 'Thanks for joining Las Vegans for Better Transit.';
   const frequency =
-    'We’ll send updates and invitations about 1–2 times a week. You can leave LVBT at any time.';
+    'We’ll send occasional updates and event invitations. You can leave LVBT at any time.';
   const text = [
     heading,
     '',
