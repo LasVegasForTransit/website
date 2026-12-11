@@ -355,9 +355,7 @@ test.describe('body content links', () => {
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('[data-brand-band]')).toHaveCount(0);
     await expect(page.locator('[data-brand-contents-frame]')).toBeAttached();
-    expect(await page.locator('[data-brand-contents] a[data-brand-contents-link]').count()).toBe(
-      10,
-    );
+    expect(await page.locator('[data-brand-toc] a[data-brand-contents-link]').count()).toBe(10);
     for (const id of [
       'quick-start',
       'foundations',
