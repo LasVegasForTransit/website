@@ -74,7 +74,7 @@ export const strategicPriorities: StrategyPriority[] = [
       'Help people connect better transit to the places and daily routines they already care about.',
     body: 'Most people may not define urbanism, but they know what a good place feels like. LVBT has to help residents reimagine the relationship they have with the city and the way they get around it.',
     links: [
-      { href: '/brand/', label: 'Brand guide' },
+      { href: '/programs/vegas-urbanists/', label: 'Vegas Urbanist Social Club' },
       { href: '/contact/', label: 'Contact' },
     ],
   },
