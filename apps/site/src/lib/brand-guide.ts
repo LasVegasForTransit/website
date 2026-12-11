@@ -137,72 +137,6 @@ export interface BrandContentsItem {
   children?: BrandContentsItem[] | undefined;
 }
 
-export interface BrandPage {
-  href: string;
-  /** Short name for the guide navigation. */
-  label: string;
-  /** The page's h1. */
-  title: string;
-  /** One line for the overview's page directory and the meta description. */
-  summary: string;
-}
-
-/** The guide's pages, in reading order. The overview comes first. */
-export const brandPages: BrandPage[] = [
-  {
-    href: '/brand/',
-    label: 'Overview',
-    title: 'Brand Guidelines',
-    summary:
-      'How to use the Las Vegans for Better Transit name, logo, colors, type, and voice. Written for volunteers, partners, and press.',
-  },
-  {
-    href: '/brand/logos/',
-    label: 'Logos',
-    title: 'Logos',
-    summary: 'Logo versions, clear space, minimum sizes, co-branding, and downloads.',
-  },
-  {
-    href: '/brand/name/',
-    label: 'Name and boilerplate',
-    title: 'Name and boilerplate',
-    summary: 'How to write the name, and descriptions to paste into press releases and bios.',
-  },
-  {
-    href: '/brand/voice/',
-    label: 'Voice',
-    title: 'Voice',
-    summary: 'How LVBT sounds in writing, with examples for each audience.',
-  },
-  {
-    href: '/brand/color/',
-    label: 'Color',
-    title: 'Color',
-    summary: 'The palette, what each color is for, and its hex value.',
-  },
-  {
-    href: '/brand/typography/',
-    label: 'Typography',
-    title: 'Typography',
-    summary: 'Public Sans and the type sizes for headings and body text.',
-  },
-  {
-    href: '/brand/layout/',
-    label: 'Layout',
-    title: 'Layout and visual style',
-    summary: 'Alignment, spacing, buttons, and the overall look of LVBT materials.',
-  },
-];
-
-/** The combined guide: every section on one page, for printing. */
-export const brandPrintPage: BrandPage = {
-  href: '/brand/print/',
-  label: 'Full guide for printing',
-  title: 'Brand Guidelines',
-  summary:
-    'Every section of the LVBT brand guidelines on one page, for printing or saving as a PDF.',
-};
-
 /** In-page sections of each guide page, for the navigation rail. */
 export const brandSections = {
   quickStart: {
@@ -216,7 +150,7 @@ export const brandSections = {
   },
   about: {
     id: 'foundations',
-    label: 'About this guide',
+    label: 'Audiences and personality',
     children: [{ id: 'principles', label: 'Personality' }],
   },
   name: [

@@ -1,167 +1,144 @@
+/* Narrow screens: a wrapping row of page buttons. Every page stays visible, so
+   nobody has to find a menu to move between topics. */
 .frame {
-  position: relative;
-  z-index: 10;
-}
-
-.contents {
-  width: max-content;
-  max-width: 100%;
-  border: 1px solid color-mix(in srgb, var(--color-outline-variant) 20%, transparent);
-  background: var(--color-surface-container);
-}
-
-.summary {
-  display: flex;
-  cursor: pointer;
-  list-style: none;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  user-select: none;
-  font-size: var(--text-title-sm);
-  line-height: var(--text-title-sm--line-height);
-  font-weight: var(--text-title-sm--font-weight);
-}
-
-.summary::-webkit-details-marker {
-  display: none;
+  min-width: 0;
 }
 
 .nav {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: min(20rem, calc(100vw - 3rem));
-  max-height: min(32rem, calc(100dvh - var(--lvbt-header-h) - 3rem));
-  margin-top: 0.5rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid color-mix(in srgb, var(--color-outline-variant) 20%, transparent);
-  background: var(--color-surface-container);
-  padding: 1rem;
-  box-shadow: 0 12px 24px color-mix(in srgb, var(--ink) 12%, transparent);
+  display: grid;
+  gap: 0.75rem;
 }
 
-.contents:not([open]) .nav {
-  display: none;
-}
-
-.kicker {
-  display: none;
+.title {
+  justify-self: start;
   color: var(--color-on-surface-variant);
   font-size: var(--text-label-lg);
   line-height: var(--text-label-lg--line-height);
   letter-spacing: var(--text-label-lg--letter-spacing);
   font-weight: var(--text-label-lg--font-weight);
+  text-decoration: none;
+}
+
+.title:hover {
+  color: var(--color-on-surface);
+  text-decoration: underline;
 }
 
 .list {
-  display: grid;
-  gap: 1px;
-  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.topLink,
+.pageLink {
+  display: block;
+  border: 1px solid color-mix(in srgb, var(--color-outline-variant) 35%, transparent);
+  padding: 0.375rem 0.75rem;
+  color: var(--color-on-surface);
+  font-size: var(--text-body-sm);
+  line-height: var(--text-body-sm--line-height);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.pageLink:hover {
+  border-color: var(--color-on-surface);
+}
+
+.pageLink[aria-current='page'] {
+  border-color: var(--color-on-surface);
+  background: var(--color-on-surface);
+  color: var(--color-surface);
+}
+
+/* Section links only fit the sidebar. */
+.childList {
+  display: none;
+}
+
 .childLink {
   display: block;
-  border-left: 3px solid transparent;
+  border-left: 2px solid transparent;
+  padding: 0.25rem 0 0.25rem 0.875rem;
   color: var(--color-on-surface-variant);
+  font-size: var(--text-body-sm);
+  line-height: var(--text-body-sm--line-height);
   text-decoration: none;
   transition:
     border-color 150ms ease,
     color 150ms ease;
 }
 
-.topLink {
-  padding: 0.375rem 0 0.375rem 0.75rem;
-  font-size: var(--text-body-md);
-  line-height: var(--text-body-md--line-height);
-  font-weight: var(--text-body-md--font-weight);
-}
-
-.childList {
-  display: grid;
-  gap: 1px;
-  padding-bottom: 0.5rem;
-}
-
-.childLink {
-  padding: 0.25rem 0 0.25rem 1.5rem;
-  font-size: var(--text-body-sm);
-  line-height: var(--text-body-sm--line-height);
-  font-weight: var(--text-body-sm--font-weight);
-}
-
-.topLink:hover,
 .childLink:hover {
   border-left-color: var(--color-outline);
   color: var(--color-on-surface);
 }
 
-.topLink[aria-current='location'],
 .childLink[aria-current='location'] {
   border-left-color: var(--color-primary);
   color: var(--color-primary-ink);
 }
 
-/* The guide page being viewed: bold, so it reads as "you are here" while its
-   own sections below it carry the scroll-spy highlight. */
-.topLink[aria-current='page'] {
-  color: var(--color-on-surface);
-  font-weight: 700;
-}
-
-@media (min-width: 1400px) {
+/* Wide screens: a sticky left sidebar beside the page. */
+@media (min-width: 1024px) {
   .frame {
-    position: absolute;
-    top: 2.5rem;
-    bottom: 2.5rem;
-    left: calc(var(--page-pad) + 68rem + 2.5rem);
-    width: 11rem;
-  }
-
-  .contents {
     position: sticky;
     top: calc(var(--lvbt-header-h) + 1.5rem);
-    width: auto;
-    max-width: none;
-    border: 0;
-    background: transparent;
-  }
-
-  .summary {
-    display: none;
+    max-height: calc(100dvh - var(--lvbt-header-h) - 3rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-self: start;
   }
 
   .nav {
-    position: static;
-    width: auto;
-    max-height: calc(100dvh - var(--lvbt-header-h) - 3rem);
-    margin-top: 0;
-    border: 0;
-    background: transparent;
-    padding: 0 0.5rem 0 0;
-    box-shadow: none;
+    gap: 1rem;
   }
 
-  .kicker {
-    display: block;
+  .title {
+    color: var(--color-on-surface);
+    font-size: var(--text-title-md);
+    line-height: var(--text-title-md--line-height);
+    letter-spacing: normal;
+    font-weight: 700;
   }
 
   .list {
-    margin-top: 1rem;
-    border-left: 1px solid color-mix(in srgb, var(--color-outline-variant) 15%, transparent);
+    display: grid;
+    gap: 0.125rem;
+    border-left: 1px solid color-mix(in srgb, var(--color-outline-variant) 20%, transparent);
   }
 
-  .topLink {
+  .pageLink {
     margin-left: -1px;
-    border-left-width: 1px;
-    padding: 0.25rem 0 0.25rem 1rem;
+    border: 0;
+    border-left: 3px solid transparent;
+    padding: 0.375rem 0 0.375rem 0.875rem;
+    color: var(--color-on-surface-variant);
+    font-size: var(--text-body-md);
+    line-height: var(--text-body-md--line-height);
+    font-weight: 500;
   }
 
-  .childLink {
-    margin-left: -1px;
-    border-left-width: 1px;
-    padding: 0.125rem 0 0.125rem 1.5rem;
+  .pageLink:hover {
+    border-left-color: var(--color-outline);
+    color: var(--color-on-surface);
+    text-decoration: underline;
+  }
+
+  .pageLink[aria-current='page'] {
+    border-left-color: var(--color-primary);
+    background: transparent;
+    color: var(--color-on-surface);
+    font-weight: 700;
+  }
+
+  .childList {
+    display: grid;
+    gap: 1px;
+    margin: 0.125rem 0 0.5rem 0.875rem;
   }
 }

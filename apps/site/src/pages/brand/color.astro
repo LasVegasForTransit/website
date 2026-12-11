@@ -1,7 +1,8 @@
 ---
 import Color from '../../components/brand/sections/Color.astro';
 import BrandLayout from '../../layouts/BrandLayout.astro';
-import { brandPages, brandSections } from '../../lib/brand-guide';
+import { brandSections } from '../../lib/brand-guide';
+import { brandPages } from '../../lib/brand-pages';
 
 const page = brandPages.find((guidePage) => guidePage.href === '/brand/color/')!;
 ---
