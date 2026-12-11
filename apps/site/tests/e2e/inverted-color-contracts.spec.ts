@@ -27,7 +27,9 @@ async function plainSurfaceVariantDescendantPairs(surface: Locator) {
 
 // Event history grows with the calendar. Keep each interaction test bounded
 // while assigning every built event to exactly one group.
-const eventPaths = [...new Set(paths.filter((path) => /^\/events\/[^/]+\/$/.test(path)))];
+const eventPaths = [
+  ...new Set(paths.filter((path) => /^\/events\/\d{4}-\d{2}-\d{2}-[^/]+\/$/.test(path))),
+];
 const eventsPerGroup = 6;
 const eventGroups = Array.from(
   { length: Math.ceil(eventPaths.length / eventsPerGroup) },
