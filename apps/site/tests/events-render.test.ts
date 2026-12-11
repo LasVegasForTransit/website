@@ -59,3 +59,32 @@ void test('all-day events show the day with no time', () => {
   assert.match(indexHtml, /All day/);
   assert.doesNotMatch(indexHtml, /12:00/);
 });
+
+void test('the full event lists offer one filter per recurring series', () => {
+  const now = new Date('2026-12-11T20:00:00Z');
+  const entry = (slug: string, title: string, iso: string) =>
+    ({
+      slug,
+      stableId: slug,
+      data: { title, summary: '', date: new Date(iso) },
+    }) as unknown as LiveEventEntry;
+  const html = renderEventsListBody(
+    [
+      entry('a', 'Member Meeting', '2026-12-14T02:00:00Z'),
+      entry('b', 'Member Meeting', '2027-01-11T02:00:00Z'),
+      entry('c', 'Social Club', '2026-12-18T02:30:00Z'),
+    ],
+    'upcoming',
+    now,
+  );
+  assert.match(html, /data-event-filter="" aria-pressed="true">All events/);
+  assert.match(html, /data-event-filter="member-meeting"/);
+  assert.match(html, /data-event-filter="social-club"/);
+  assert.match(html, /data-event-series="member-meeting"/);
+  const single = renderEventsListBody(
+    [entry('a', 'Member Meeting', '2026-12-14T02:00:00Z')],
+    'upcoming',
+    now,
+  );
+  assert.doesNotMatch(single, /data-event-filters/);
+});

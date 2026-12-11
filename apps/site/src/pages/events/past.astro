@@ -22,6 +22,12 @@ const html = renderEventsListBody(
   <div class="container-page pt-6 md:pt-10">
     <Breadcrumbs section={{ name: 'Events', href: paths.events }} current="Past events" />
   </div>
-  <PageHero title="Past events" lede="These are the events we've held or joined, starting with the most recent." />
+  <PageHero
+    title="Past events"
+    lede="These are the events we've held or joined, starting with the most recent."
+  />
   <div class="container-page py-12 md:py-16" data-slot="events-body" set:html={html} />
+  <script>
+    import '../../scripts/event-filters';
+  </script>
 </BaseLayout>
