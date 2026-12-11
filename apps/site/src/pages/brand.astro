@@ -28,12 +28,6 @@ const quickColors = [
   },
 ];
 
-const brandContacts = [
-  { email: site.email.press, use: 'Media questions and interview requests.' },
-  { email: site.email.partners, use: 'Co-branding, coalition work, and logo questions.' },
-  { email: site.email.general, use: 'Everything else.' },
-];
-
 const boilerplate = [
   {
     label: 'Short',
@@ -807,7 +801,6 @@ const brandContents = [
       { id: 'quick-start-logo', label: 'Logo' },
       { id: 'quick-start-color', label: 'Colors' },
       { id: 'quick-start-font', label: 'Font' },
-      { id: 'quick-start-contact', label: 'Contact' },
     ],
   },
   {
@@ -904,7 +897,7 @@ const brandContents = [
       <BrandSection
         id="quick-start"
         title="Quick start"
-        lede="The logo files, colors, font, and contacts most people need. Details for each follow below."
+        lede="The logo files, colors, and font most people need. Details for each follow below."
       >
         <div data-brand-quick-start class="grid min-w-0 gap-4 md:grid-cols-2">
           <article class="grid content-start gap-3 bg-surface-container p-5 md:p-6">
@@ -977,32 +970,11 @@ const brandContents = [
               <a class="body-link" href="#typography">Type sizes and weights</a>
             </p>
           </article>
-
-          <article class="grid content-start gap-3 bg-surface-container p-5 md:p-6">
-            <HeadingLink
-              id="quick-start-contact"
-              as="h3"
-              label="Contact"
-              class="text-headline-sm scroll-mt-24"
-            />
-            <dl class="grid gap-3">
-              {
-                brandContacts.map((contact) => (
-                  <div>
-                    <dt class="text-title-sm">
-                      <a class="body-link" href={`mailto:${contact.email}`}>
-                        {contact.email}
-                      </a>
-                    </dt>
-                    <dd data-readable class="text-body-sm text-on-surface-variant">
-                      {contact.use}
-                    </dd>
-                  </div>
-                ))
-              }
-            </dl>
-          </article>
         </div>
+        <p data-readable class="mt-6 text-body-md text-on-surface-variant">
+          Questions about using the brand? Email{' '}
+          <a class="body-link" href={`mailto:${site.email.partners}`}>{site.email.partners}</a>.
+        </p>
       </BrandSection>
 
       <BrandSection

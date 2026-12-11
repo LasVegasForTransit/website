@@ -356,7 +356,9 @@ test.describe('body content links', () => {
     await expect(page.locator('[data-brand-contents-frame]')).toBeAttached();
     expect(await page.locator('nav[aria-label="Contents"] a').count()).toBeGreaterThan(12);
     for (const id of [
+      'quick-start',
       'foundations',
+      'name',
       'visual-style',
       'color',
       'typography',
@@ -378,6 +380,7 @@ test.describe('body content links', () => {
     const downloads = page.locator('main a[download^="lvbt-"]');
     await expect(downloads).toHaveCount(16);
     await expect(page.locator('[data-brand-logo-kit]')).toBeVisible();
+    await expect(page.locator('[data-brand-boilerplate] dd')).toHaveCount(2);
     await expect(page.locator('[data-brand-logo-tabs] [role="tab"]')).toHaveCount(2);
     await expect(page.locator('[data-brand-logo-theme-tabs] [role="tab"]')).toHaveCount(2);
     await expect(page.locator('[data-brand-logo-panel]')).toHaveCount(4);
