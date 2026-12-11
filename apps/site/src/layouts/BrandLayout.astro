@@ -1,6 +1,7 @@
 ---
 import HeadingLink from '../components/HeadingLink.astro';
 import BrandContents from '../components/brand/BrandContents.astro';
+import BrandOnThisPage from '../components/brand/BrandOnThisPage.astro';
 import BrandSection from '../components/brand/BrandSection.astro';
 import type { BrandContentsItem } from '../lib/brand-guide';
 import { brandPages, brandPrintPage, type BrandPage } from '../lib/brand-pages';
@@ -25,11 +26,11 @@ const navItems: BrandContentsItem[] = [...brandPages, brandPrintPage].map((guide
   label: guidePage.label,
   href: guidePage.href,
   current: guidePage.href === page.href,
-  children:
-    guidePage.href === page.href
-      ? [{ id: 'introduction', label: 'Introduction' }, ...sections]
-      : undefined,
 }));
+const pageSections: BrandContentsItem[] = [
+  { id: 'introduction', label: 'Introduction' },
+  ...sections,
+];
 
 const index = brandPages.findIndex((guidePage) => guidePage.href === page.href);
 const previous = index > 0 ? brandPages[index - 1] : undefined;
@@ -41,7 +42,7 @@ const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Bra
 <BaseLayout title={title} description={page.summary} searchIndex={!isPrint}>
   <div
     data-brand-body
-    class="container-page grid items-start gap-y-8 pt-8 pb-10 md:pt-12 lg:grid-cols-[14rem_minmax(0,68rem)] lg:gap-x-14 lg:pt-14"
+    class="container-page grid items-start gap-y-8 pt-8 pb-10 md:pt-12 lg:grid-cols-[14rem_minmax(0,68rem)] lg:gap-x-14 lg:pt-14 xl:grid-cols-[13rem_minmax(0,1fr)_12rem] xl:gap-x-12"
   >
     <BrandContents items={navItems} />
 
@@ -122,6 +123,8 @@ const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Bra
         }
       </div>
     </div>
+
+    <BrandOnThisPage sections={pageSections} />
   </div>
 
   <script is:inline src="/scripts/brand-guide.js" defer></script>
@@ -133,6 +136,10 @@ const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Bra
      elements render inside brand/* components, which a scoped block here
      could not reach. Only the brand pages ship it. */
   @media print {
+    [data-brand-toc] {
+      display: none !important;
+    }
+
     [data-brand-body] {
       --brand-print-rule: color-mix(in srgb, var(--ink) 38%, var(--paper));
       display: block !important;
