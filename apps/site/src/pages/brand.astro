@@ -932,27 +932,27 @@ const brandContents = [
               label="Colors"
               class="text-headline-sm scroll-mt-24"
             />
-            <dl class="grid gap-3">
+            <ul class="grid gap-3">
               {
                 quickColors.map((color) => (
-                  <div class="flex items-start gap-3">
+                  <li class="flex items-start gap-3">
                     <span
                       class="mt-0.5 size-7 shrink-0 border border-outline-variant/25"
                       style={`background: ${color.hex}`}
                       aria-hidden="true"
                     />
                     <div>
-                      <dt class="text-title-sm">
+                      <p class="text-title-sm">
                         {color.name} <span class="font-normal">{color.hex}</span>
-                      </dt>
-                      <dd data-readable class="text-body-sm text-on-surface-variant">
+                      </p>
+                      <p data-readable class="text-body-sm text-on-surface-variant">
                         {color.use}
-                      </dd>
+                      </p>
                     </div>
-                  </div>
+                  </li>
                 ))
               }
-            </dl>
+            </ul>
             <p class="text-body-md"><a href="#color">Full color reference</a></p>
           </article>
 
