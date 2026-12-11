@@ -1,0 +1,11 @@
+---
+import Logos from '../../components/brand/sections/Logos.astro';
+import BrandLayout from '../../layouts/BrandLayout.astro';
+import { brandPages, brandSections } from '../../lib/brand-guide';
+
+const page = brandPages.find((guidePage) => guidePage.href === '/brand/logos/')!;
+---
+
+<BrandLayout page={page} sections={brandSections.logos}>
+  <Logos headless />
+</BrandLayout>

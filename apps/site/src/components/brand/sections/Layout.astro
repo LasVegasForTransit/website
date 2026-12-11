@@ -1,0 +1,216 @@
+---
+import HeadingLink from '../../HeadingLink.astro';
+import BrandExample from '../BrandExample.astro';
+import BrandExampleRow from '../BrandExampleRow.astro';
+import BrandGuidance from '../BrandGuidance.astro';
+import BrandGuidanceCard from '../BrandGuidanceCard.astro';
+import BrandSection from '../BrandSection.astro';
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  /** Render without the section heading, for a page whose h1 already names it. */
+  headless?: boolean;
+}
+
+const { headless = false } = Astro.props;
+const h3 = headless ? 'h2' : 'h3';
+---
+
+<BrandSection
+  headless={headless}
+  id="layout"
+  title="Layout and spacing"
+  lede="Arrange each piece so readers see the main point first, then the details, then the action. This applies to pages, flyers, slides, and social graphics."
+>
+  <div class="grid min-w-0 gap-14">
+    {/* Alignment */}
+    <BrandExampleRow>
+      <div slot="copy">
+        <HeadingLink
+          id="layout-alignment"
+          as={h3}
+          label="Alignment"
+          class="text-headline-sm scroll-mt-24"
+          includeInContents
+        />
+        <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
+          <p>
+            Default to left-aligning copy, headings, buttons, captions, and stacked elements. A
+            strong left edge makes flyers, carousels, one-page briefs, and meeting slides faster to
+            scan.
+          </p>
+          <p>
+            Center only for a short, intentional moment: a poster-like campaign line, a single stat,
+            a lone call to action. Never center long paragraphs or mix alignments in one small
+            block.
+          </p>
+        </div>
+      </div>
+      <BrandExample
+        slot="example"
+        caption="Left edge by default. Center only a short, intentional line, never long copy."
+      >
+        <div class="grid gap-5">
+          <div class="border-l-[6px] border-primary pl-4">
+            <p class="text-title-sm">Left by default</p>
+            <p class="text-body-sm mt-1 text-on-surface-variant">
+              Left edge for reading, comparison, and action.
+            </p>
+          </div>
+          <div class="border-t border-outline-variant/40 pt-5 text-center">
+            <p class="text-title-sm">Center for emphasis</p>
+            <p class="text-body-sm mt-1 text-on-surface-variant">
+              Center one short idea when it should feel like a moment.
+            </p>
+          </div>
+        </div>
+      </BrandExample>
+    </BrandExampleRow>
+
+    {/* Communication layouts */}
+    <BrandExampleRow>
+      <div slot="copy">
+        <HeadingLink
+          id="layout-communications"
+          as={h3}
+          label="Communication layouts"
+          class="text-headline-sm scroll-mt-24"
+          includeInContents
+        />
+        <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
+          <p>
+            <span class="font-semibold text-on-surface">Start with the message.</span> Put the headline,
+            fact, date, or ask at the top left, where readers look first. Decoration should never be larger
+            or louder than the message.
+          </p>
+          <p>
+            <span class="font-semibold text-on-surface">Build one clear path.</span> Most pieces read
+            top-left to bottom-right. Use columns only for comparison, lists, or paired choices.
+          </p>
+          <p>
+            <span class="font-semibold text-on-surface">Keep groups obvious.</span> Related items sit
+            close together; separate sections with space first, then a rule if the break needs to stay
+            visible.
+          </p>
+        </div>
+      </div>
+      <BrandExample
+        slot="example"
+        caption="One reading path: message, then context, then proof, then the action."
+      >
+        <ol class="grid gap-4">
+          <li class="flex items-baseline gap-4">
+            <span class="text-label-md text-on-surface-variant">01</span>
+            <span class="text-title-md">Message</span>
+          </li>
+          <li class="flex items-baseline gap-4">
+            <span class="text-label-md text-on-surface-variant">02</span>
+            <span class="text-body-md text-on-surface-variant">Context</span>
+          </li>
+          <li class="flex items-baseline gap-4">
+            <span class="text-label-md text-on-surface-variant">03</span>
+            <span class="text-body-md text-on-surface-variant">Proof</span>
+          </li>
+          <li class="flex items-center gap-4">
+            <span class="text-label-md text-on-surface-variant">04</span>
+            <span
+              class="text-title-sm inline-flex items-center gap-2 bg-on-surface px-3 py-2 text-surface"
+            >
+              Action
+            </span>
+          </li>
+        </ol>
+      </BrandExample>
+    </BrandExampleRow>
+
+    {/* Spacing and rhythm */}
+    <BrandExampleRow>
+      <div slot="copy">
+        <HeadingLink
+          id="layout-spacing"
+          as={h3}
+          label="Spacing and rhythm"
+          class="text-headline-sm scroll-mt-24"
+          includeInContents
+        />
+        <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
+          <p>
+            Use larger gaps between major ideas and tighter gaps inside a related group. The page
+            should feel organized before it feels decorated.
+          </p>
+          <p>
+            Avoid stacking redundant separators. If a sticky header already has a rule, the first
+            block below it usually does not need another.
+          </p>
+        </div>
+      </div>
+      <BrandExample
+        slot="example"
+        caption="Big gaps between ideas, tight gaps within a group. Add a rule only when space isn't enough."
+      >
+        <div class="grid gap-8">
+          <div class="grid gap-1.5">
+            <p class="text-title-sm">Major section</p>
+            <p class="text-body-sm text-on-surface-variant">
+              Strong break, clear title, then content.
+            </p>
+          </div>
+          <div class="grid gap-1.5">
+            <p class="text-title-sm">Supporting block</p>
+            <p class="text-body-sm text-on-surface-variant">
+              Thin rules divide related tools or repeated rows.
+            </p>
+          </div>
+        </div>
+      </BrandExample>
+    </BrandExampleRow>
+
+    {/* Actions */}
+    <BrandExampleRow>
+      <div slot="copy">
+        <HeadingLink
+          id="layout-actions"
+          as={h3}
+          label="Actions"
+          class="text-headline-sm scroll-mt-24"
+          includeInContents
+        />
+        <p data-readable class="mt-4 text-body-md text-on-surface-variant">
+          Actions sit with the content they complete. Align buttons to the same left edge as the
+          surrounding copy in forms, briefs, emails, and guide pages. Center a button only when it
+          follows a centered, one-message moment.
+        </p>
+      </div>
+      <BrandExample slot="example" caption="Buttons share the left edge of the copy they complete.">
+        <div class="grid justify-items-start gap-3" aria-hidden="true">
+          <span
+            class="text-title-sm inline-flex items-center justify-center gap-2 bg-on-surface px-4 py-3 text-surface"
+          >
+            Download assets
+            <Icon name="mdi:arrow-right" class="size-4" aria-hidden="true" />
+          </span>
+          <span
+            class="text-title-sm inline-flex items-center justify-center gap-2 border border-outline px-4 py-3"
+          >
+            Review voice
+            <Icon name="mdi:arrow-right" class="size-4" aria-hidden="true" />
+          </span>
+        </div>
+      </BrandExample>
+    </BrandExampleRow>
+  </div>
+  <div class="mt-14">
+    <BrandGuidance>
+      <BrandGuidanceCard
+        variant="recommended"
+        title="Lead with a left-aligned path"
+        text="Left-align copy and buttons, group related items with space, and make the main point the first thing people see."
+      />
+      <BrandGuidanceCard
+        variant="avoid"
+        title="Don't center long copy or over-divide"
+        text="Reserve centering for one short moment, and don't stack redundant rules where space already marks the break."
+      />
+    </BrandGuidance>
+  </div>
+</BrandSection>

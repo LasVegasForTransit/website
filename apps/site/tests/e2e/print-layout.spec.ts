@@ -515,7 +515,7 @@ test.describe('print layout', () => {
   test('prints brand guidelines as a paper guide instead of captured web controls', async ({
     page,
   }) => {
-    await openForPrint(page, '/brand');
+    await openForPrint(page, '/brand/print/');
 
     const brand = await page.evaluate(() => {
       const contents = document.querySelector('[data-brand-contents-frame]');
@@ -556,7 +556,7 @@ test.describe('print layout', () => {
   test('lets long brand print sections fragment instead of pushing whole sections', async ({
     page,
   }) => {
-    await openForPrint(page, '/brand');
+    await openForPrint(page, '/brand/print/');
 
     const fragmentation = await page.evaluate(() => {
       const sectionGrid = document.querySelector('[data-brand-section-flow]');

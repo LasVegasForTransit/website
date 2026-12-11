@@ -1,0 +1,125 @@
+---
+import { inspirations } from '../../../lib/brand-guide';
+import { slugify } from '../../../lib/slugify';
+import HeadingLink from '../../HeadingLink.astro';
+import BrandGuidance from '../BrandGuidance.astro';
+import BrandGuidanceCard from '../BrandGuidanceCard.astro';
+import BrandSection from '../BrandSection.astro';
+
+interface Props {
+  /** Render without the section heading, for a page whose h1 already names it. */
+  headless?: boolean;
+}
+
+const { headless = false } = Astro.props;
+const h3 = headless ? 'h2' : 'h3';
+const h4 = headless ? 'h3' : 'h4';
+const H4 = h4;
+---
+
+<BrandSection
+  headless={headless}
+  id="visual-style"
+  title="Visual style"
+  lede="Keep most of a layout calm and readable, then use one strong element to draw attention."
+>
+  <div class="grid min-w-0 gap-8">
+    <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
+      The style combines two references: the clear structure of a news explainer and the bold color
+      of a labor campaign. The strong element can be a large headline, a block of Ember, or one
+      photo. Use one per piece.
+    </p>
+    <div>
+      <HeadingLink
+        id="visual-style-inspiration"
+        as={h3}
+        label="Inspiration"
+        class="text-headline-sm scroll-mt-24"
+      />
+      <p data-readable class="text-body-md mt-2 max-w-2xl text-on-surface-variant">
+        Two accounts that show the range LVBT works in.
+      </p>
+      <div class="mt-5 grid gap-6 md:grid-cols-2">
+        {
+          inspirations.map((ref, index) => (
+            <article data-brand-inspiration-card class="grid gap-4">
+              <div
+                data-brand-inspiration-specimen
+                class:list={[
+                  'grid aspect-[4/3] overflow-hidden border border-outline bg-surface-container',
+                  index === 0 ? 'p-5' : 'bg-slab p-4 text-on-slab',
+                ]}
+                aria-hidden="true"
+              >
+                {index === 0 ? (
+                  <div class="grid content-between gap-5">
+                    <div class="flex items-start justify-between gap-4">
+                      <div class="grid gap-2">
+                        <span class="h-2 w-24 bg-on-surface" />
+                        <span class="h-2 w-16 bg-on-surface/45" />
+                      </div>
+                      <span class="text-label-md border border-outline px-2 py-1 text-on-surface-variant">
+                        Brief
+                      </span>
+                    </div>
+                    <div class="grid gap-2">
+                      <span class="h-5 w-11/12 bg-on-surface" />
+                      <span class="h-5 w-4/5 bg-on-surface" />
+                      <span class="h-2 w-full bg-on-surface/25" />
+                      <span class="h-2 w-5/6 bg-on-surface/25" />
+                      <span class="h-2 w-3/5 bg-on-surface/25" />
+                    </div>
+                    <div class="border-t border-outline pt-3">
+                      <span class="block h-2 w-28 bg-primary" />
+                    </div>
+                  </div>
+                ) : (
+                  <div class="grid content-between gap-4">
+                    <div class="grid grid-cols-[1fr_3rem] gap-3">
+                      <span class="h-20 bg-primary" />
+                      <span class="bg-surface" />
+                    </div>
+                    <div class="grid gap-2">
+                      <span class="h-8 w-full bg-surface" />
+                      <span class="h-8 w-2/3 bg-primary" />
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <span class="h-9 bg-primary" />
+                      <span class="h-9 border border-surface/60" />
+                      <span class="h-9 bg-surface/20" />
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <H4 id={`visual-style-${slugify(ref.handle)}`} class="text-title-md scroll-mt-24">
+                    {ref.handle}
+                  </H4>
+                  <p class="text-label-md text-on-surface-variant">{ref.role}</p>
+                </div>
+                <p data-readable class="text-body-md mt-2 text-on-surface-variant">
+                  {ref.body}
+                </p>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+  <div class="mt-10">
+    <BrandGuidance>
+      <BrandGuidanceCard
+        variant="recommended"
+        title="Let one loud moment lead"
+        text="Keep most of a layout calm so one large headline, block of Ember, or photo stands out."
+      />
+      <BrandGuidanceCard
+        variant="avoid"
+        title="Don't make everything shout"
+        text="When several elements compete for attention, readers cannot tell which one matters."
+      />
+    </BrandGuidance>
+  </div>
+</BrandSection>

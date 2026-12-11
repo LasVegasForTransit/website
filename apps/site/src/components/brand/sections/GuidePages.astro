@@ -1,0 +1,31 @@
+---
+import { brandPages, brandPrintPage } from '../../../lib/brand-guide';
+import BrandSection from '../BrandSection.astro';
+
+// The overview's directory of the other guide pages.
+const pages = brandPages.filter((page) => page.href !== '/brand/');
+---
+
+<BrandSection
+  id="guide-pages"
+  title="Guide pages"
+  lede="Each part of the guide has its own page. To print everything at once, use the full guide."
+>
+  <ul data-brand-guide-pages class="grid min-w-0 gap-4 md:grid-cols-2">
+    {
+      [...pages, brandPrintPage].map((page) => (
+        <li>
+          <a
+            href={page.href}
+            class="group grid h-full content-start gap-2 bg-surface-container p-5 no-underline md:p-6"
+          >
+            <span class="text-title-lg text-on-surface group-hover:underline">{page.label}</span>
+            <span data-readable class="text-body-md text-on-surface-variant">
+              {page.summary}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</BrandSection>

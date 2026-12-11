@@ -1,0 +1,59 @@
+---
+import Color from '../../components/brand/sections/Color.astro';
+import Layout from '../../components/brand/sections/Layout.astro';
+import Logos from '../../components/brand/sections/Logos.astro';
+import NameUsage from '../../components/brand/sections/NameUsage.astro';
+import Overview from '../../components/brand/sections/Overview.astro';
+import QuickStart from '../../components/brand/sections/QuickStart.astro';
+import Typography from '../../components/brand/sections/Typography.astro';
+import VisualStyle from '../../components/brand/sections/VisualStyle.astro';
+import Voice from '../../components/brand/sections/Voice.astro';
+import BrandLayout from '../../layouts/BrandLayout.astro';
+import {
+  brandPrintPage,
+  brandSections,
+  typeFamilies,
+  voiceGuidelines,
+} from '../../lib/brand-guide';
+import { slugify } from '../../lib/slugify';
+
+// Every section of the guide on one page, in the topic pages' order, so the
+// whole guide prints or saves as one PDF.
+const items = [
+  brandSections.quickStart,
+  brandSections.about,
+  { id: 'name', label: 'Name and boilerplate', children: brandSections.name },
+  { id: 'logos', label: 'Logos', children: brandSections.logos },
+  { id: 'color', label: 'Color', children: brandSections.color },
+  {
+    id: 'typography',
+    label: 'Typography',
+    children: typeFamilies.map((family) => ({
+      id: `typography-${slugify(family.name)}`,
+      label: family.name,
+    })),
+  },
+  {
+    id: 'voice',
+    label: 'Voice',
+    children: voiceGuidelines.map((item) => ({
+      id: `voice-${slugify(item.title)}`,
+      label: item.title,
+    })),
+  },
+  { id: 'layout', label: 'Layout and spacing', children: brandSections.layout },
+  { id: 'visual-style', label: 'Visual style', children: brandSections.visualStyle },
+];
+---
+
+<BrandLayout page={brandPrintPage} items={items}>
+  <QuickStart />
+  <Overview />
+  <NameUsage />
+  <Logos />
+  <Color />
+  <Typography />
+  <Voice />
+  <Layout />
+  <VisualStyle />
+</BrandLayout>

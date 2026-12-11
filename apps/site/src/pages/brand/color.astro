@@ -1,0 +1,11 @@
+---
+import Color from '../../components/brand/sections/Color.astro';
+import BrandLayout from '../../layouts/BrandLayout.astro';
+import { brandPages, brandSections } from '../../lib/brand-guide';
+
+const page = brandPages.find((guidePage) => guidePage.href === '/brand/color/')!;
+---
+
+<BrandLayout page={page} sections={brandSections.color}>
+  <Color headless />
+</BrandLayout>

@@ -116,7 +116,7 @@ test.describe('body content links', () => {
     page,
     accessRequest,
   }) => {
-    for (const path of ['/brand', '/colophon']) {
+    for (const path of ['/brand', '/brand/logos/', '/colophon']) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
@@ -133,6 +133,7 @@ test.describe('body content links', () => {
     expect(sitemap.ok()).toBe(true);
     const body = await sitemap.text();
     expect(body).toContain('<loc>https://lasvegasfortransit.org/brand/</loc>');
+    expect(body).toContain('<loc>https://lasvegasfortransit.org/brand/logos/</loc>');
     expect(body).toContain('<loc>https://lasvegasfortransit.org/colophon/</loc>');
     expect(body).not.toContain('<loc>https://lasvegasfortransit.org/qr/</loc>');
     expect(body).not.toContain('<loc>https://lasvegasfortransit.org/vision/</loc>');
@@ -164,7 +165,7 @@ test.describe('body content links', () => {
       };
     });
 
-    expect(results.brand).toContain('/brand/');
+    expect(results.brand.some((url) => url.startsWith('/brand/'))).toBe(true);
     expect(results.colophon).toContain('/colophon/');
     expect(results.qr).not.toContain('/qr/');
   });
@@ -348,7 +349,7 @@ test.describe('body content links', () => {
   });
 
   test('renders full brand guidelines with practical logo assets', async ({ page }) => {
-    await page.goto('/brand');
+    await page.goto('/brand/print/');
     await page.waitForLoadState('networkidle');
 
     await expect(page.locator('h1')).toBeVisible();
@@ -420,6 +421,39 @@ test.describe('body content links', () => {
     await expect(page.locator('button[data-copy-logo]')).toHaveCount(16);
     await expect(page.locator('button[data-copy-logo]').first()).toHaveCSS('cursor', 'pointer');
     await expect(page.locator('button[data-copy-color]').first()).toHaveCSS('cursor', 'pointer');
+  });
+
+  test('splits the brand guidelines into linked topic pages', async ({ page }) => {
+    const pages = [
+      { path: '/brand/', heading: 'Brand Guidelines' },
+      { path: '/brand/logos/', heading: 'Logos' },
+      { path: '/brand/name/', heading: 'Name and boilerplate' },
+      { path: '/brand/voice/', heading: 'Voice' },
+      { path: '/brand/color/', heading: 'Color' },
+      { path: '/brand/typography/', heading: 'Typography' },
+      { path: '/brand/layout/', heading: 'Layout and visual style' },
+    ];
+
+    for (const { path, heading } of pages) {
+      await page.goto(path);
+      await expect(
+        page.getByRole('heading', { level: 1, name: heading, exact: true }),
+      ).toBeVisible();
+      const rail = page.locator('[data-brand-contents-frame]');
+      for (const { path: target } of pages) {
+        await expect(rail.locator(`a[href="${target}"]`)).toHaveCount(1);
+      }
+      await expect(rail.locator('a[aria-current="page"]')).toHaveAttribute('href', path);
+      await expect(rail.locator('a[href="/brand/print/"]')).toHaveCount(1);
+    }
+
+    await page.goto('/brand/');
+    await expect(page.locator('[data-brand-guide-pages] a')).toHaveCount(pages.length);
+    await page.goto('/brand/logos/');
+    await expect(page.locator('[data-brand-logo-kit]')).toBeVisible();
+    await expect(page.locator('main a[download^="lvbt-"]')).toHaveCount(16);
+    await page.goto('/brand/name/');
+    await expect(page.locator('[data-brand-boilerplate] dd')).toHaveCount(2);
   });
 
   test('keeps brand intro lean and moves navigation out of the hero', async ({ page }) => {

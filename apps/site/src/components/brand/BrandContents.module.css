@@ -104,6 +104,13 @@
   color: var(--color-primary-ink);
 }
 
+/* The guide page being viewed: bold, so it reads as "you are here" while its
+   own sections below it carry the scroll-spy highlight. */
+.topLink[aria-current='page'] {
+  color: var(--color-on-surface);
+  font-weight: 700;
+}
+
 @media (min-width: 1400px) {
   .frame {
     position: absolute;
