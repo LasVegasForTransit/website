@@ -10,24 +10,57 @@ import BrandLogoKit from '../components/brand/BrandLogoKit.astro';
 import BrandSection from '../components/brand/BrandSection.astro';
 import HeadingLink from '../components/HeadingLink.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../lib/site';
 import { slugify } from '../lib/slugify';
+
+const quickColors = [
+  {
+    name: 'Ember',
+    hex: '#E5471A',
+    use: 'Brand orange for buttons and highlights. Put Ink text on it.',
+  },
+  { name: 'Ink', hex: '#0F1115', use: 'Text, and backgrounds for dark sections.' },
+  { name: 'Paper', hex: '#F7F4EC', use: 'Default background.' },
+  {
+    name: 'Ember text',
+    hex: '#BF3A10',
+    use: 'Orange text and links on Paper or white (the Primary ink token).',
+  },
+];
+
+const brandContacts = [
+  { email: site.email.press, use: 'Media questions and interview requests.' },
+  { email: site.email.partners, use: 'Co-branding, coalition work, and logo questions.' },
+  { email: site.email.general, use: 'Everything else.' },
+];
+
+const boilerplate = [
+  {
+    label: 'Short',
+    text: 'Las Vegans for Better Transit (LVBT) is a Las Vegas nonprofit that advocates for better public transportation.',
+  },
+  {
+    label: 'Standard',
+    text: 'Las Vegans for Better Transit (LVBT) is a 501(c)(3) nonprofit that advocates for world-class public transportation and supportive land use policies in the Las Vegas metropolitan area through public education, community outreach, and coalition building. Learn more at lasvegasfortransit.org.',
+  },
+];
 
 const principles = [
   {
     title: 'Bold',
-    body: 'Lead with confidence. The work should feel ready to move people, not like a cautious memo waiting for permission.',
+    body: 'State the position and the ask clearly. Do not hedge on positions LVBT has already taken.',
   },
   {
     title: 'Trustworthy',
-    body: 'Use clear facts, plain labels, and consistent structure so people know where the claim comes from and what to do with it.',
+    body: 'Cite sources, use plain labels, and keep the structure consistent so readers know where each claim comes from and what to do next.',
   },
   {
     title: 'Approachable',
-    body: 'Transit advocacy should feel open to riders, neighbors, students, workers, and first-time volunteers, not only policy insiders.',
+    body: 'Write for riders, neighbors, students, workers, and first-time volunteers. Do not assume the reader already follows transit policy.',
   },
   {
     title: 'Fun',
-    body: 'Make it easier to care. The brand can be expressive, energetic, and memorable without losing the seriousness of the mission.',
+    body: 'Humor, color, and energy are welcome when they help people pay attention. Keep the facts and the ask accurate.',
   },
 ];
 
@@ -35,12 +68,12 @@ const inspirations = [
   {
     handle: '@so.informed',
     role: 'Clean and structured',
-    body: 'A national progressive news account built almost entirely from clear, well-organized text. It shows how far restraint and strong hierarchy can carry a message.',
+    body: 'A national news account built mostly from well-organized text. A good reference for restraint and clear hierarchy.',
   },
   {
     handle: '@moreperfectunion',
     role: 'Bold and vibrant',
-    body: 'A labor-focused publication with loud, confident, graphic-driven design. It shows how energy and color can make a serious message feel alive.',
+    body: 'A labor-focused publication with loud, graphic-driven design. A good reference for using color and scale on serious topics.',
   },
 ];
 
@@ -576,25 +609,25 @@ const typeFamilies = [
     name: 'Display',
     includes: ['Display large', 'Display medium', 'Display small'],
     guidance:
-      'The loudest type. Reserve it for the largest home-page and campaign moments and for page titles. Keep it short and concrete — if it needs punctuation to explain itself, it is probably a headline.',
+      'The largest type. Use it for page titles and the biggest home-page or campaign headlines. Keep it to a few words. If the line needs punctuation to make sense, use a headline size instead.',
   },
   {
     name: 'Headline',
     includes: ['Headline large', 'Headline medium', 'Headline small'],
     guidance:
-      'Section-level emphasis. Headlines should tell the reader what a section does, so prefer a concrete claim over a generic label.',
+      'Use for section headings. A headline should tell the reader what the section is about, so prefer a specific statement over a generic label.',
   },
   {
     name: 'Title',
     includes: ['Title'],
     guidance:
-      'The scanning size. Titles name cards, rows, buttons, and assets; pair them with body copy that explains the decision or action.',
+      'Use for the names of cards, rows, buttons, and files. Follow a title with body text that explains it.',
   },
   {
     name: 'Body',
     includes: ['Body large', 'Body medium', 'Body small'],
     guidance:
-      'The reading sizes. Body large introduces, medium explains, and small supports — reach for the smallest that still gives the content its proper rank.',
+      'Use for running text. Body large is for introductions, body medium for most paragraphs, and body small for captions and metadata.',
   },
 ];
 
@@ -632,7 +665,7 @@ const voiceGuidelines = [
   {
     title: 'Write plainly',
     paragraphs: [
-      'Sound like people who ride the bus, read agendas, and expect better. Break long thoughts into short sentences, and use headings or bullets when detail starts to pile up.',
+      'Write the way a rider who reads meeting agendas would explain the issue to a neighbor. Use short sentences, and use headings or bullets when there is a lot of detail.',
       'Spell out names before using abbreviations. Repeat the noun when “it,” “this,” or “that” could point to more than one thing.',
     ],
     examples: [
@@ -671,7 +704,7 @@ const voiceGuidelines = [
     title: 'Be informative',
     paragraphs: [
       'Give people enough information to understand the issue, not just the mood around it. Facts, dates, names, numbers, and sources make advocacy easier to trust.',
-      'Do not turn every post into a white paper. Lead with the point, then add the context someone needs to decide whether to show up, share, donate, email, or keep reading.',
+      'Keep posts short. Lead with the point, then add the context someone needs to decide whether to show up, share, donate, email, or keep reading.',
       'Explain local references when the audience may not know them. RTC, the County Commission, Carson City, a bill number, or a route name may need one plain sentence of context.',
     ],
     examples: [
@@ -752,7 +785,7 @@ const voiceGuidelines = [
   {
     title: 'Cut filler',
     paragraphs: [
-      'Delete throat-clearing, generic urgency, and sentences that sound important without helping anyone.',
+      'Delete warm-up sentences, generic urgency, and lines that sound important but give the reader nothing to use.',
       'If a line does not help someone understand, decide, or act, cut it.',
     ],
     examples: [
@@ -768,14 +801,41 @@ const voiceGuidelines = [
 
 const brandContents = [
   {
+    id: 'quick-start',
+    label: 'Quick start',
+    children: [
+      { id: 'quick-start-logo', label: 'Logo' },
+      { id: 'quick-start-color', label: 'Colors' },
+      { id: 'quick-start-font', label: 'Font' },
+      { id: 'quick-start-contact', label: 'Contact' },
+    ],
+  },
+  {
     id: 'foundations',
     label: 'Overview',
     children: [{ id: 'principles', label: 'Personality' }],
   },
   {
-    id: 'visual-style',
-    label: 'Visual style',
-    children: [{ id: 'visual-style-inspiration', label: 'Inspiration' }],
+    id: 'name',
+    label: 'Name and description',
+    children: [
+      { id: 'name-usage', label: 'Writing the name' },
+      { id: 'name-boilerplate', label: 'Boilerplate' },
+    ],
+  },
+  {
+    id: 'logos',
+    label: 'Logos',
+    children: [
+      { id: 'logos-versions', label: 'Logo versions' },
+      { id: 'logos-space', label: 'Space around logos' },
+      { id: 'logos-size', label: 'Minimum sizes' },
+      { id: 'logos-backgrounds', label: 'Backgrounds' },
+      { id: 'logos-placement', label: 'Logo placement' },
+      { id: 'logos-artwork', label: 'Logo artwork' },
+      { id: 'logos-partners', label: 'Partner materials' },
+      { id: 'logos-assets', label: 'Logo assets' },
+    ],
   },
   {
     id: 'color',
@@ -795,6 +855,14 @@ const brandContents = [
     })),
   },
   {
+    id: 'voice',
+    label: 'Voice',
+    children: voiceGuidelines.map((item) => ({
+      id: `voice-${slugify(item.title)}`,
+      label: item.title,
+    })),
+  },
+  {
     id: 'layout',
     label: 'Layout & spacing',
     children: [
@@ -805,39 +873,23 @@ const brandContents = [
     ],
   },
   {
-    id: 'logos',
-    label: 'Logos',
-    children: [
-      { id: 'logos-versions', label: 'Logo versions' },
-      { id: 'logos-space', label: 'Space around logos' },
-      { id: 'logos-size', label: 'Minimum sizes' },
-      { id: 'logos-backgrounds', label: 'Backgrounds' },
-      { id: 'logos-placement', label: 'Logo placement' },
-      { id: 'logos-artwork', label: 'Logo artwork' },
-      { id: 'logos-assets', label: 'Logo assets' },
-    ],
-  },
-  {
-    id: 'voice',
-    label: 'Voice',
-    children: voiceGuidelines.map((item) => ({
-      id: `voice-${slugify(item.title)}`,
-      label: item.title,
-    })),
+    id: 'visual-style',
+    label: 'Visual style',
+    children: [{ id: 'visual-style-inspiration', label: 'Inspiration' }],
   },
 ];
 ---
 
 <BaseLayout
   title="Brand Guidelines"
-  description="Brand guidelines, logo assets, color tokens, typography, layout rules, and voice guidance for Las Vegans for Better Transit."
+  description="Logos, colors, fonts, name usage, boilerplate, and writing guidance for Las Vegans for Better Transit. For volunteers, partners, and press."
 >
   <header data-brand-page data-brand-intro class="container-page pt-10 pb-8 md:pt-14 md:pb-10">
     <div class="max-w-4xl">
       <HeadingLink id="brand-guidelines" as="h1" label="Brand Guidelines" class="text-display-md" />
       <p class="lede mt-5 max-w-3xl">
-        Guidelines for a grassroots transit advocacy brand that is bold, trustworthy, approachable,
-        and fun.
+        How to use the Las Vegans for Better Transit name, logo, colors, type, and voice. Written
+        for volunteers, partners, and press.
       </p>
     </div>
   </header>
@@ -850,22 +902,114 @@ const brandContents = [
 
     <div data-brand-shell class="grid min-w-0 gap-14 lg:max-w-[68rem]">
       <BrandSection
+        id="quick-start"
+        title="Quick start"
+        lede="The logo files, colors, font, and contacts most people need. Details for each follow below."
+      >
+        <div data-brand-quick-start class="grid min-w-0 gap-4 md:grid-cols-2">
+          <article class="grid content-start gap-3 bg-surface-container p-5 md:p-6">
+            <HeadingLink
+              id="quick-start-logo"
+              as="h3"
+              label="Logo"
+              class="text-headline-sm scroll-mt-24"
+            />
+            <p data-readable class="text-body-md text-on-surface-variant">
+              Use the full wordmark in most places. Use the square LVBT mark when the full name
+              already appears nearby or space is tight.
+            </p>
+            <ul class="grid gap-1 text-body-md">
+              <li><a href="/brand/lvbt-wordmark.svg">Wordmark (SVG)</a></li>
+              <li><a href="/brand/lvbt-logo.svg">LVBT mark (SVG)</a></li>
+              <li><a href="#logos-assets">All logo files, including PNG and dark versions</a></li>
+            </ul>
+          </article>
+
+          <article class="grid content-start gap-3 bg-surface-container p-5 md:p-6">
+            <HeadingLink
+              id="quick-start-color"
+              as="h3"
+              label="Colors"
+              class="text-headline-sm scroll-mt-24"
+            />
+            <dl class="grid gap-3">
+              {
+                quickColors.map((color) => (
+                  <div class="flex items-start gap-3">
+                    <span
+                      class="mt-0.5 size-7 shrink-0 border border-outline-variant/25"
+                      style={`background: ${color.hex}`}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <dt class="text-title-sm">
+                        {color.name} <span class="font-normal">{color.hex}</span>
+                      </dt>
+                      <dd data-readable class="text-body-sm text-on-surface-variant">
+                        {color.use}
+                      </dd>
+                    </div>
+                  </div>
+                ))
+              }
+            </dl>
+            <p class="text-body-md"><a href="#color">Full color reference</a></p>
+          </article>
+
+          <article class="grid content-start gap-3 bg-surface-container p-5 md:p-6">
+            <HeadingLink
+              id="quick-start-font"
+              as="h3"
+              label="Font"
+              class="text-headline-sm scroll-mt-24"
+            />
+            <p data-readable class="text-body-md text-on-surface-variant">
+              Use Public Sans for everything. It is free from
+              <a href="https://fonts.google.com/specimen/Public+Sans">Google Fonts</a>. If you
+              cannot install it, for example in a shared document, use Arial.
+            </p>
+            <p class="text-body-md"><a href="#typography">Type sizes and weights</a></p>
+          </article>
+
+          <article class="grid content-start gap-3 bg-surface-container p-5 md:p-6">
+            <HeadingLink
+              id="quick-start-contact"
+              as="h3"
+              label="Contact"
+              class="text-headline-sm scroll-mt-24"
+            />
+            <dl class="grid gap-3">
+              {
+                brandContacts.map((contact) => (
+                  <div>
+                    <dt class="text-title-sm">
+                      <a href={`mailto:${contact.email}`}>{contact.email}</a>
+                    </dt>
+                    <dd data-readable class="text-body-sm text-on-surface-variant">
+                      {contact.use}
+                    </dd>
+                  </div>
+                ))
+              }
+            </dl>
+          </article>
+        </div>
+      </BrandSection>
+
+      <BrandSection
         id="foundations"
         title="Overview"
-        lede="We're building a modern, playful brand for transit advocacy and better urbanism in Las Vegas."
+        lede="Use this guide when you make anything that carries the LVBT name: flyers, slides, social posts, newsletters, event graphics, testimony, or co-branded materials."
       >
         <div class="grid min-w-0 gap-8">
           <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
-            LVBT is part traditional nonprofit, part bold advocacy campaign. A legislator or a
-            coalition partner should take it seriously. It should also feel energetic and youthful
-            enough to carry a genuinely moonshot case for world-class transit in a car-built desert
-            city.
+            LVBT materials have two audiences. Legislators, agency staff, and coalition partners
+            should see a credible organization. Riders, neighbors, and new volunteers should find
+            the material easy to read and easy to act on.
           </p>
           <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
-            It also has to stay accessible enough that a rider, a neighbor, or a first-time
-            volunteer can pick it up and use it well, and flexible enough to support both education
-            and action: explainers, flyers, public testimony, volunteer asks, social posts, and
-            coalition materials.
+            If this guide does not cover what you are making, email
+            <a href={`mailto:${site.email.partners}`}>{site.email.partners}</a> before you publish it.
           </p>
           <div>
             <HeadingLink
@@ -875,9 +1019,8 @@ const brandContents = [
               class="text-headline-sm scroll-mt-24"
             />
             <p data-readable class="mt-3 max-w-2xl text-body-md text-on-surface-variant">
-              LVBT should feel like people who care about the Valley and know what they are talking
-              about: optimistic without being naive, direct without being mean, and playful only
-              when play helps people feel invited into the work.
+              LVBT should sound like Las Vegas residents who know the issues. Be optimistic, direct,
+              and respectful. Use humor when it helps people feel welcome, not at anyone's expense.
             </p>
             <div data-brand-principles class="mt-6 grid min-w-0 max-w-2xl gap-5">
               {
@@ -901,113 +1044,403 @@ const brandContents = [
       </BrandSection>
 
       <BrandSection
-        id="visual-style"
-        title="Visual style"
-        lede="LVBT is expressive. This is not your typical urbanist organization, and the design should make that clear at a glance."
+        id="name"
+        title="Name and description"
+        lede="How to write the organization's name, plus descriptions you can paste into press releases, programs, and bios."
       >
-        <div class="grid min-w-0 gap-8">
-          <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
-            The look pulls from two instincts at once. One is the clean, structured clarity of a
-            modern news explainer. The other is the bold, vibrant energy of a labor and justice
-            campaign. Most of a page stays calm and readable so the loud moments land: a big
-            headline, a block of Ember, or one strong photo.
-          </p>
+        <div class="grid min-w-0 gap-10">
           <div>
             <HeadingLink
-              id="visual-style-inspiration"
+              id="name-usage"
               as="h3"
-              label="Inspiration"
+              label="Writing the name"
               class="text-headline-sm scroll-mt-24"
+              includeInContents
             />
-            <p data-readable class="text-body-md mt-2 max-w-2xl text-on-surface-variant">
-              Draw from public-interest design that is legible, energetic, and built for people who
-              are new to the issue.
-            </p>
-            <div class="mt-5 grid gap-6 md:grid-cols-2">
-              {
-                inspirations.map((ref, index) => (
-                  <article data-brand-inspiration-card class="grid gap-4">
-                    <div
-                      data-brand-inspiration-specimen
-                      class:list={[
-                        'grid aspect-[4/3] overflow-hidden border border-outline bg-surface-container',
-                        index === 0 ? 'p-5' : 'bg-slab p-4 text-on-slab',
-                      ]}
-                      aria-hidden="true"
-                    >
-                      {index === 0 ? (
-                        <div class="grid content-between gap-5">
-                          <div class="flex items-start justify-between gap-4">
-                            <div class="grid gap-2">
-                              <span class="h-2 w-24 bg-on-surface" />
-                              <span class="h-2 w-16 bg-on-surface/45" />
-                            </div>
-                            <span class="text-label-md border border-outline px-2 py-1 text-on-surface-variant">
-                              Brief
-                            </span>
-                          </div>
-                          <div class="grid gap-2">
-                            <span class="h-5 w-11/12 bg-on-surface" />
-                            <span class="h-5 w-4/5 bg-on-surface" />
-                            <span class="h-2 w-full bg-on-surface/25" />
-                            <span class="h-2 w-5/6 bg-on-surface/25" />
-                            <span class="h-2 w-3/5 bg-on-surface/25" />
-                          </div>
-                          <div class="border-t border-outline pt-3">
-                            <span class="block h-2 w-28 bg-primary" />
-                          </div>
-                        </div>
-                      ) : (
-                        <div class="grid content-between gap-4">
-                          <div class="grid grid-cols-[1fr_3rem] gap-3">
-                            <span class="h-20 bg-primary" />
-                            <span class="bg-surface" />
-                          </div>
-                          <div class="grid gap-2">
-                            <span class="h-8 w-full bg-surface" />
-                            <span class="h-8 w-2/3 bg-primary" />
-                          </div>
-                          <div class="grid grid-cols-3 gap-2">
-                            <span class="h-9 bg-primary" />
-                            <span class="h-9 border border-surface/60" />
-                            <span class="h-9 bg-surface/20" />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                        <h4
-                          id={`visual-style-${slugify(ref.handle)}`}
-                          class="text-title-md scroll-mt-24"
-                        >
-                          {ref.handle}
-                        </h4>
-                        <p class="text-label-md text-on-surface-variant">{ref.role}</p>
-                      </div>
-                      <p data-readable class="text-body-md mt-2 text-on-surface-variant">
-                        {ref.body}
-                      </p>
-                    </div>
-                  </article>
-                ))
-              }
+            <ul
+              data-readable
+              class="mt-4 grid max-w-2xl list-disc gap-2 pl-5 text-body-md text-on-surface-variant"
+            >
+              <li>
+                Write <strong class="text-on-surface">Las Vegans for Better Transit</strong> the first
+                time, then <strong class="text-on-surface">LVBT</strong> after that.
+              </li>
+              <li>
+                The name says "Las Vegans," meaning people who live in Las Vegas. It is not "Las
+                Vegas for Better Transit."
+              </li>
+              <li>
+                The web address, lasvegasfortransit.org, is a shortened form. Use the full name in
+                writing.
+              </li>
+            </ul>
+            <div class="mt-6">
+              <BrandGuidance>
+                <BrandGuidanceCard
+                  variant="recommended"
+                  text="Las Vegans for Better Transit (LVBT) testified at the RTC board meeting. LVBT asked the board to delay the fare vote."
+                />
+                <BrandGuidanceCard
+                  variant="avoid"
+                  text="Las Vegas for Better Transit testified at the RTC board meeting."
+                />
+              </BrandGuidance>
             </div>
           </div>
+
+          <div>
+            <HeadingLink
+              id="name-boilerplate"
+              as="h3"
+              label="Boilerplate"
+              class="text-headline-sm scroll-mt-24"
+              includeInContents
+            />
+            <p data-readable class="mt-4 max-w-2xl text-body-md text-on-surface-variant">
+              Use the standard version in press releases, event programs, grant materials, and
+              partner materials. Use the short version in social bios, captions, and speaker
+              introductions.
+            </p>
+            <dl data-brand-boilerplate class="mt-5 grid max-w-3xl gap-4">
+              {
+                boilerplate.map((item) => (
+                  <div class="border-l-[6px] border-primary bg-surface-container py-4 pr-5 pl-5">
+                    <dt class="text-label-lg text-on-surface-variant">{item.label}</dt>
+                    <dd class="text-body-md mt-2 text-on-surface">{item.text}</dd>
+                  </div>
+                ))
+              }
+            </dl>
+          </div>
         </div>
-        <div class="mt-10">
-          <BrandGuidance>
-            <BrandGuidanceCard
-              variant="recommended"
-              title="Let one loud moment lead"
-              text="Keep most of a layout calm and readable so a single big headline, block of Ember, or strong photo can land."
+      </BrandSection>
+
+      <BrandSection
+        id="logos"
+        title="Logos"
+        lede="Use the wordmark when people need the full name. Use the square LVBT mark when space is tight or the organization is named nearby."
+      >
+        <div slot="intro-extra" class="mt-6">
+          <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
+            LVBT has two approved logo versions: the full wordmark and the square LVBT mark. Use the
+            wordmark to introduce the organization, and use the mark where space is tight or the
+            name is already nearby. Keep space around every logo, preserve contrast, and use the
+            original artwork.
+          </p>
+        </div>
+
+        <div class="grid min-w-0 gap-12">
+          <BrandExampleRow>
+            <div slot="copy">
+              <HeadingLink
+                id="logos-versions"
+                as="h3"
+                label="Logo versions"
+                class="text-headline-sm scroll-mt-24"
+                includeInContents
+              />
+              <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
+                <p>
+                  Pick the logo that fits the communication job. The wordmark introduces the
+                  organization; the square mark identifies LVBT when the full name already appears
+                  nearby or space is limited.
+                </p>
+                <p>
+                  Use the wordmark for most first impressions: flyers, decks, reports, tabling
+                  materials, and graphics that may travel outside LVBT channels.
+                </p>
+              </div>
+            </div>
+            <BrandExample
+              slot="example"
+              caption="The wordmark introduces the organization. The mark works when the name is already nearby."
+            >
+              <div class="grid gap-5" aria-hidden="true">
+                <div class="grid gap-3">
+                  <p class="text-label-lg text-on-surface-variant">Wordmark</p>
+                  <div class="grid min-h-32 place-items-center bg-[var(--paper)] p-6">
+                    <img src="/brand/lvbt-wordmark.svg" alt="" class="w-full max-w-[18rem]" />
+                  </div>
+                </div>
+                <div class="grid gap-3">
+                  <p class="text-label-lg text-on-surface-variant">LVBT mark</p>
+                  <div class="grid min-h-32 place-items-center bg-primary-soft p-6">
+                    <img src="/brand/lvbt-logo.svg" alt="" class="size-28" />
+                  </div>
+                </div>
+              </div>
+            </BrandExample>
+          </BrandExampleRow>
+
+          <div>
+            <div class="mt-1">
+              <BrandGuidance
+                context="Choose the right logo"
+                note="Start with recognition. If the viewer needs the full name, use the wordmark. If the name is already present, the mark can carry the identity."
+              >
+                <BrandGuidanceCard
+                  variant="recommended"
+                  title="Let the full name introduce us"
+                  text="Use the wordmark before asking a new audience to donate, join, testify, or share."
+                />
+                <BrandGuidanceCard
+                  variant="avoid"
+                  title="Don't force the wordmark small"
+                  text="When the name stops reading, switch to the mark or simplify the surrounding layout."
+                />
+              </BrandGuidance>
+            </div>
+          </div>
+
+          <BrandExampleRow>
+            <div slot="copy">
+              <HeadingLink
+                id="logos-space"
+                as="h3"
+                label="Space around logos"
+                class="text-headline-sm scroll-mt-24"
+                includeInContents
+              />
+              <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
+                <p>
+                  Leave empty space around the logo equal to at least a quarter of its width on
+                  every side.
+                </p>
+                <p>Keep partner logos, QR codes, headlines, and the page edge out of that space.</p>
+              </div>
+            </div>
+            <BrandExample
+              slot="example"
+              caption="The dashed area shows the minimum empty space. Keep it clear on every side."
+            >
+              <div
+                class="mx-auto grid max-w-xs place-items-center border border-dashed border-on-surface/30 p-8"
+              >
+                <img src="/brand/lvbt-logo.svg" alt="" class="size-24" />
+              </div>
+            </BrandExample>
+          </BrandExampleRow>
+
+          <BrandExampleRow>
+            <div slot="copy">
+              <HeadingLink
+                id="logos-size"
+                as="h3"
+                label="Minimum sizes"
+                class="text-headline-sm scroll-mt-24"
+                includeInContents
+              />
+              <p data-readable class="mt-4 max-w-2xl text-body-md text-on-surface-variant">
+                Keep the logo large enough to read at a glance. If a placement cannot meet the
+                minimum, change the layout before shrinking the artwork.
+              </p>
+            </div>
+            <BrandExample
+              slot="example"
+              caption="These are minimums, not targets. Give the logo more room whenever the format allows it."
+            >
+              <dl class="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <dt class="text-title-md">LVBT mark</dt>
+                  <dd class="text-body-sm mt-2 text-on-surface-variant">
+                    Minimum digital size: <strong class="font-bold text-on-surface">40px</strong>.
+                    For print, keep it at least <strong class="font-bold text-on-surface"
+                      >0.45 in</strong
+                    >
+                    wide.
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-title-md">Wordmark</dt>
+                  <dd class="text-body-sm mt-2 text-on-surface-variant">
+                    Minimum digital width: <strong class="font-bold text-on-surface">180px</strong>.
+                    For print, keep it at least <strong class="font-bold text-on-surface"
+                      >1.6 in</strong
+                    >
+                    wide.
+                  </dd>
+                </div>
+              </dl>
+            </BrandExample>
+          </BrandExampleRow>
+
+          <BrandExampleRow>
+            <div slot="copy">
+              <HeadingLink
+                id="logos-backgrounds"
+                as="h3"
+                label="Backgrounds"
+                class="text-headline-sm scroll-mt-24"
+                includeInContents
+              />
+              <p data-readable class="mt-4 max-w-2xl text-body-md text-on-surface-variant">
+                Use the approved light artwork on Paper, white, and soft orange fields. Use the dark
+                artwork on Ink, dark photos, and night-event graphics. The logo should stand out
+                more than the background.
+              </p>
+            </div>
+            <BrandExample
+              slot="example"
+              caption="Choose the artwork that keeps the logo readable against the background."
+            >
+              <div class="grid gap-4 sm:grid-cols-2" aria-hidden="true">
+                <div class="grid min-h-32 place-items-center bg-[var(--paper)] p-6">
+                  <img src="/brand/lvbt-wordmark.svg" alt="" class="w-full max-w-48" />
+                </div>
+                <div class="grid min-h-32 place-items-center bg-[var(--ink)] p-6">
+                  <img src="/brand/lvbt-wordmark-dark.svg" alt="" class="w-full max-w-48" />
+                </div>
+              </div>
+            </BrandExample>
+          </BrandExampleRow>
+
+          <div>
+            <div class="mt-1">
+              <BrandGuidance
+                context="Choose a quiet background"
+                note="Choose the logo version that gives the logo a clean area behind it. Avoid busy photos, low-contrast color, and improvised recoloring."
+              >
+                <BrandGuidanceCard
+                  variant="recommended"
+                  title="Keep the logo field quiet"
+                  text="Place approved light or dark artwork on Paper, Ink, soft orange, white, or calm image areas."
+                />
+                <BrandGuidanceCard
+                  variant="avoid"
+                  title="Don't decorate the artwork"
+                  text="Do not recolor, outline, shadow, rotate, crop, or place the logo over visual noise."
+                />
+              </BrandGuidance>
+            </div>
+          </div>
+
+          <BrandExampleRow>
+            <div slot="copy">
+              <HeadingLink
+                id="logos-placement"
+                as="h3"
+                label="Logo placement"
+                class="text-headline-sm scroll-mt-24"
+                includeInContents
+              />
+              <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
+                <p>
+                  Place the logo where it can anchor the composition without competing with the
+                  message. Corners and simple header areas usually work better than busy centers.
+                </p>
+                <p>
+                  Pair the logo with a clear title, action, or source line. Do not make the logo
+                  carry the whole message by itself.
+                </p>
+              </div>
+            </div>
+            <BrandExample
+              slot="example"
+              caption="A quiet header field lets the wordmark identify the piece while the headline does the work."
+            >
+              <div class="grid gap-8" aria-hidden="true">
+                <div class="flex items-start justify-between gap-8 border-b border-outline pb-5">
+                  <img src="/brand/lvbt-wordmark.svg" alt="" class="w-36" />
+                  <span
+                    class="text-label-md border border-outline px-2 py-1 text-on-surface-variant"
+                  >
+                    Brief
+                  </span>
+                </div>
+                <div class="grid max-w-md gap-3">
+                  <span class="h-8 w-11/12 bg-on-surface"></span>
+                  <span class="h-8 w-3/4 bg-primary"></span>
+                  <span class="h-2 w-full bg-on-surface/25"></span>
+                  <span class="h-2 w-4/5 bg-on-surface/25"></span>
+                </div>
+              </div>
+            </BrandExample>
+          </BrandExampleRow>
+
+          <div>
+            <HeadingLink
+              id="logos-artwork"
+              as="h3"
+              label="Logo artwork"
+              class="text-headline-sm scroll-mt-24"
+              includeInContents
             />
-            <BrandGuidanceCard
-              variant="avoid"
-              title="Don't make everything shout"
-              text="Competing loud elements cancel out. When everything is bold, nothing reads as emphasis."
+            <p data-readable class="mt-4 max-w-2xl text-body-md text-on-surface-variant">
+              Use the approved logo artwork as provided. If the logo does not fit, adjust the
+              layout, background, or logo version instead of changing the artwork.
+            </p>
+            <div class="mt-6">
+              <BrandGuidance
+                context="Keep the artwork unchanged"
+                note="These rules protect recognition. They also make materials easier for volunteers and partners to reproduce consistently."
+              >
+                <BrandGuidanceCard
+                  variant="recommended"
+                  title="Use original artwork"
+                  text="Use the approved artwork as provided, with enough space and enough contrast."
+                />
+                <BrandGuidanceCard
+                  variant="avoid"
+                  title="Don't redraw or distort"
+                  text="Do not stretch, crop, rotate, add effects, swap colors, or rebuild the logo in another typeface."
+                />
+              </BrandGuidance>
+            </div>
+          </div>
+
+          <div>
+            <HeadingLink
+              id="logos-partners"
+              as="h3"
+              label="Partner and co-branded materials"
+              class="text-headline-sm scroll-mt-24"
+              includeInContents
             />
-          </BrandGuidance>
+            <div
+              data-readable
+              class="mt-4 grid max-w-2xl gap-4 text-body-md text-on-surface-variant"
+            >
+              <p>
+                When the LVBT logo appears with another organization's logo, place the logos side by
+                side at about the same height. Separate them with clear space or a thin vertical
+                line. Each logo keeps its own clear space.
+              </p>
+              <p>
+                Send a draft to
+                <a href={`mailto:${site.email.partners}`}>{site.email.partners}</a> before you print or
+                publish co-branded materials.
+              </p>
+            </div>
+            <div class="mt-6">
+              <BrandGuidance>
+                <BrandGuidanceCard
+                  variant="recommended"
+                  title="Show partners as equals"
+                  text="Line logos up on the same baseline at a similar size, in the order agreed with the partner."
+                />
+                <BrandGuidanceCard
+                  variant="avoid"
+                  title="Don't imply an endorsement"
+                  text="LVBT is a 501(c)(3) nonprofit. Do not put the LVBT logo on material for a candidate or party, or use it to suggest LVBT endorses a business or product."
+                />
+              </BrandGuidance>
+            </div>
+          </div>
+
+          <div data-brand-logo-kit>
+            <HeadingLink
+              id="logos-assets"
+              as="h3"
+              label="Logo assets"
+              class="text-headline-sm scroll-mt-24"
+              includeInContents
+            />
+            <p data-readable class="mt-4 mb-5 max-w-2xl text-body-md text-on-surface-variant">
+              Use the tabs to preview approved light and dark assets, then copy or download the
+              format your tool supports.
+            </p>
+            <BrandLogoKit families={logoFamilies} />
+          </div>
         </div>
       </BrandSection>
 
@@ -1021,6 +1454,10 @@ const brandContents = [
             Start with neutral surfaces. Paper and Ink should carry most of the composition; Ember
             enters when the reader needs to notice an action, selected state, deadline, or key
             point.
+          </p>
+          <p class="text-body-md mt-4 text-on-surface-variant">
+            Ember is the brand orange (the Primary token). Paper is the light background (Surface).
+            Ink is the near-black used for text and dark sections (On surface and Slab).
           </p>
           <p class="text-body-md mt-4 text-on-surface-variant">
             Treat every color as a role with an intended foreground. Do not choose text color by
@@ -1193,7 +1630,7 @@ const brandContents = [
             <BrandGuidanceCard
               variant="avoid"
               title="Don't pick text color by eye"
-              text="Don't flood a layout with Ember or set orange text on Ember. Neutrals carry the page, and color earns its place."
+              text="Don't fill a layout with Ember or set orange text on Ember. Use neutral colors for most of the page and Ember only where it marks action or importance."
             />
           </BrandGuidance>
         </div>
@@ -1205,6 +1642,11 @@ const brandContents = [
         lede="Use Public Sans everywhere, and save display type for moments that need real emphasis."
       >
         <div data-readable class="mb-10 grid max-w-2xl gap-4 text-body-md text-on-surface-variant">
+          <p>
+            Public Sans is free from
+            <a href="https://fonts.google.com/specimen/Public+Sans">Google Fonts</a>. If you cannot
+            install it, for example in a shared document, use Arial.
+          </p>
           <p>
             The scale keeps a few roles so pages stay consistent and easy to scan. Reach for the
             smallest role that still gives the content its proper rank.
@@ -1267,9 +1709,53 @@ const brandContents = [
       </BrandSection>
 
       <BrandSection
+        id="voice"
+        title="Voice"
+        lede="LVBT sounds clear, specific, useful, and human. Start with the audience, then choose the tone that helps them understand the issue and act."
+      >
+        <div class="grid min-w-0 gap-8">
+          <div class="max-w-2xl">
+            <p data-readable class="text-body-md text-on-surface-variant">
+              Voice is how LVBT sounds in writing and in person. Adjust the wording to the audience,
+              but every piece should tell people what is happening and what they can do next.
+            </p>
+          </div>
+
+          {
+            voiceGuidelines.map((item) => (
+              <article class="max-w-3xl">
+                <HeadingLink
+                  id={`voice-${slugify(item.title)}`}
+                  as="h3"
+                  label={item.title}
+                  class="text-headline-sm scroll-mt-24"
+                  includeInContents
+                />
+                <div class="mt-3 grid gap-3">
+                  {item.paragraphs.map((paragraph) => (
+                    <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+                <div class="mt-10 grid gap-10">
+                  {item.examples.map((example) => (
+                    <BrandGuidance context={example.context} note={example.note}>
+                      <BrandGuidanceCard variant="recommended" text={example.specific} />
+                      <BrandGuidanceCard variant="avoid" text={example.vague} />
+                    </BrandGuidance>
+                  ))}
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </BrandSection>
+
+      <BrandSection
         id="layout"
         title="Layout & spacing"
-        lede="Layout should make the hierarchy visible before anyone reads the copy. Keep the structure direct, roomy, and easy to scan across pages, flyers, decks, and social graphics."
+        lede="Arrange each piece so readers see the main point first, then the details, then the action. This applies to pages, flyers, slides, and social graphics."
       >
         <div class="grid min-w-0 gap-14">
           {/* Alignment */}
@@ -1329,8 +1815,8 @@ const brandContents = [
               <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
                 <p>
                   <span class="font-semibold text-on-surface">Start with the message.</span> Put the headline,
-                  fact, date, or ask where the eye lands first; decorative structure never outranks the
-                  reason the piece exists.
+                  fact, date, or ask at the top left, where readers look first. Decoration should never
+                  be larger or louder than the message.
                 </p>
                 <p>
                   <span class="font-semibold text-on-surface">Build one clear path.</span> Most pieces
@@ -1456,7 +1942,7 @@ const brandContents = [
             <BrandGuidanceCard
               variant="recommended"
               title="Lead with a left-aligned path"
-              text="Left-align copy and actions, group related items with space, and make the hierarchy visible before anyone reads a word."
+              text="Left-align copy and buttons, group related items with space, and make the main point the first thing people see."
             />
             <BrandGuidanceCard
               variant="avoid"
@@ -1468,341 +1954,111 @@ const brandContents = [
       </BrandSection>
 
       <BrandSection
-        id="logos"
-        title="Logos"
-        lede="Use the wordmark when people need the full name. Use the square LVBT mark when space is tight or the organization is named nearby."
-      >
-        <div slot="intro-extra" class="mt-6">
-          <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
-            LVBT has two approved logo versions: the full wordmark and the square LVBT mark. Use the
-            wordmark to introduce the organization, and use the mark where space is tight or the
-            name is already nearby. Keep space around every logo, preserve contrast, and use the
-            original artwork.
-          </p>
-        </div>
-
-        <div class="grid min-w-0 gap-12">
-          <BrandExampleRow>
-            <div slot="copy">
-              <HeadingLink
-                id="logos-versions"
-                as="h3"
-                label="Logo versions"
-                class="text-headline-sm scroll-mt-24"
-                includeInContents
-              />
-              <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
-                <p>
-                  Pick the logo that fits the communication job. The wordmark introduces the
-                  organization; the square mark identifies LVBT when the full name already appears
-                  nearby or space is limited.
-                </p>
-                <p>
-                  Use the wordmark for most first impressions: flyers, decks, reports, tabling
-                  materials, and graphics that may travel outside LVBT channels.
-                </p>
-              </div>
-            </div>
-            <BrandExample
-              slot="example"
-              caption="The wordmark introduces the organization. The mark works when the name is already nearby."
-            >
-              <div class="grid gap-5" aria-hidden="true">
-                <div class="grid gap-3">
-                  <p class="text-label-lg text-on-surface-variant">Wordmark</p>
-                  <div class="grid min-h-32 place-items-center bg-[var(--paper)] p-6">
-                    <img src="/brand/lvbt-wordmark.svg" alt="" class="w-full max-w-[18rem]" />
-                  </div>
-                </div>
-                <div class="grid gap-3">
-                  <p class="text-label-lg text-on-surface-variant">LVBT mark</p>
-                  <div class="grid min-h-32 place-items-center bg-primary-soft p-6">
-                    <img src="/brand/lvbt-logo.svg" alt="" class="size-28" />
-                  </div>
-                </div>
-              </div>
-            </BrandExample>
-          </BrandExampleRow>
-
-          <div>
-            <div class="mt-1">
-              <BrandGuidance
-                context="Choose the right logo"
-                note="Start with recognition. If the viewer needs the full name, use the wordmark. If the name is already present, the mark can carry the identity."
-              >
-                <BrandGuidanceCard
-                  variant="recommended"
-                  title="Let the full name introduce us"
-                  text="Use the wordmark before asking a new audience to donate, join, testify, or share."
-                />
-                <BrandGuidanceCard
-                  variant="avoid"
-                  title="Don't force the wordmark small"
-                  text="When the name stops reading, switch to the mark or simplify the surrounding layout."
-                />
-              </BrandGuidance>
-            </div>
-          </div>
-
-          <BrandExampleRow>
-            <div slot="copy">
-              <HeadingLink
-                id="logos-space"
-                as="h3"
-                label="Space around logos"
-                class="text-headline-sm scroll-mt-24"
-                includeInContents
-              />
-              <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
-                <p>
-                  Give every logo breathing room. Leave empty space around the mark equal to at
-                  least a quarter of its width, and keep that field empty.
-                </p>
-                <p>
-                  Nothing else belongs inside it: not a partner logo, a QR code, a headline, or a
-                  page edge.
-                </p>
-              </div>
-            </div>
-            <BrandExample
-              slot="example"
-              caption="The dashed area shows the minimum empty space. Keep it clear on every side."
-            >
-              <div
-                class="mx-auto grid max-w-xs place-items-center border border-dashed border-on-surface/30 p-8"
-              >
-                <img src="/brand/lvbt-logo.svg" alt="" class="size-24" />
-              </div>
-            </BrandExample>
-          </BrandExampleRow>
-
-          <BrandExampleRow>
-            <div slot="copy">
-              <HeadingLink
-                id="logos-size"
-                as="h3"
-                label="Minimum sizes"
-                class="text-headline-sm scroll-mt-24"
-                includeInContents
-              />
-              <p data-readable class="mt-4 max-w-2xl text-body-md text-on-surface-variant">
-                Keep the logo large enough to read at a glance. If a placement cannot meet the
-                minimum, change the layout before shrinking the artwork.
-              </p>
-            </div>
-            <BrandExample
-              slot="example"
-              caption="These are minimums, not targets. Give the logo more room whenever the format allows it."
-            >
-              <dl class="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <dt class="text-title-md">LVBT mark</dt>
-                  <dd class="text-body-sm mt-2 text-on-surface-variant">
-                    Minimum digital size: <strong class="font-bold text-on-surface">40px</strong>.
-                    For print, keep it at least <strong class="font-bold text-on-surface"
-                      >0.45 in</strong
-                    >
-                    wide.
-                  </dd>
-                </div>
-                <div>
-                  <dt class="text-title-md">Wordmark</dt>
-                  <dd class="text-body-sm mt-2 text-on-surface-variant">
-                    Minimum digital width: <strong class="font-bold text-on-surface">180px</strong>.
-                    For print, keep it at least <strong class="font-bold text-on-surface"
-                      >1.6 in</strong
-                    >
-                    wide.
-                  </dd>
-                </div>
-              </dl>
-            </BrandExample>
-          </BrandExampleRow>
-
-          <BrandExampleRow>
-            <div slot="copy">
-              <HeadingLink
-                id="logos-backgrounds"
-                as="h3"
-                label="Backgrounds"
-                class="text-headline-sm scroll-mt-24"
-                includeInContents
-              />
-              <p data-readable class="mt-4 max-w-2xl text-body-md text-on-surface-variant">
-                Use the approved light artwork on Paper, white, and soft orange fields. Use the dark
-                artwork on Ink, dark photos, and night-event graphics. The logo should read before
-                the background does.
-              </p>
-            </div>
-            <BrandExample
-              slot="example"
-              caption="Choose the artwork that keeps the logo readable against the background."
-            >
-              <div class="grid gap-4 sm:grid-cols-2" aria-hidden="true">
-                <div class="grid min-h-32 place-items-center bg-[var(--paper)] p-6">
-                  <img src="/brand/lvbt-wordmark.svg" alt="" class="w-full max-w-48" />
-                </div>
-                <div class="grid min-h-32 place-items-center bg-[var(--ink)] p-6">
-                  <img src="/brand/lvbt-wordmark-dark.svg" alt="" class="w-full max-w-48" />
-                </div>
-              </div>
-            </BrandExample>
-          </BrandExampleRow>
-
-          <div>
-            <div class="mt-1">
-              <BrandGuidance
-                context="Choose a quiet background"
-                note="Choose the logo version that gives the logo a clean area behind it. Avoid busy photos, low-contrast color, and improvised recoloring."
-              >
-                <BrandGuidanceCard
-                  variant="recommended"
-                  title="Keep the logo field quiet"
-                  text="Place approved light or dark artwork on Paper, Ink, soft orange, white, or calm image areas."
-                />
-                <BrandGuidanceCard
-                  variant="avoid"
-                  title="Don't decorate the artwork"
-                  text="Do not recolor, outline, shadow, rotate, crop, or place the logo over visual noise."
-                />
-              </BrandGuidance>
-            </div>
-          </div>
-
-          <BrandExampleRow>
-            <div slot="copy">
-              <HeadingLink
-                id="logos-placement"
-                as="h3"
-                label="Logo placement"
-                class="text-headline-sm scroll-mt-24"
-                includeInContents
-              />
-              <div data-readable class="mt-4 grid gap-4 text-body-md text-on-surface-variant">
-                <p>
-                  Place the logo where it can anchor the composition without competing with the
-                  message. Corners and simple header areas usually work better than busy centers.
-                </p>
-                <p>
-                  Pair the logo with a clear title, action, or source line. Do not make the logo
-                  carry the whole message by itself.
-                </p>
-              </div>
-            </div>
-            <BrandExample
-              slot="example"
-              caption="A quiet header field lets the wordmark identify the piece while the headline does the work."
-            >
-              <div class="grid gap-8" aria-hidden="true">
-                <div class="flex items-start justify-between gap-8 border-b border-outline pb-5">
-                  <img src="/brand/lvbt-wordmark.svg" alt="" class="w-36" />
-                  <span
-                    class="text-label-md border border-outline px-2 py-1 text-on-surface-variant"
-                  >
-                    Brief
-                  </span>
-                </div>
-                <div class="grid max-w-md gap-3">
-                  <span class="h-8 w-11/12 bg-on-surface"></span>
-                  <span class="h-8 w-3/4 bg-primary"></span>
-                  <span class="h-2 w-full bg-on-surface/25"></span>
-                  <span class="h-2 w-4/5 bg-on-surface/25"></span>
-                </div>
-              </div>
-            </BrandExample>
-          </BrandExampleRow>
-
-          <div>
-            <HeadingLink
-              id="logos-artwork"
-              as="h3"
-              label="Logo artwork"
-              class="text-headline-sm scroll-mt-24"
-              includeInContents
-            />
-            <p data-readable class="mt-4 max-w-2xl text-body-md text-on-surface-variant">
-              Use the approved logo artwork as provided. If the logo does not fit, adjust the
-              layout, background, or logo version instead of changing the artwork.
-            </p>
-            <div class="mt-6">
-              <BrandGuidance
-                context="Keep the artwork unchanged"
-                note="These rules protect recognition. They also make materials easier for volunteers and partners to reproduce consistently."
-              >
-                <BrandGuidanceCard
-                  variant="recommended"
-                  title="Use original artwork"
-                  text="Use the approved artwork as provided, with enough space and enough contrast."
-                />
-                <BrandGuidanceCard
-                  variant="avoid"
-                  title="Don't redraw or distort"
-                  text="Do not stretch, crop, rotate, add effects, swap colors, or rebuild the logo in another typeface."
-                />
-              </BrandGuidance>
-            </div>
-          </div>
-
-          <div data-brand-logo-kit>
-            <HeadingLink
-              id="logos-assets"
-              as="h3"
-              label="Logo assets"
-              class="text-headline-sm scroll-mt-24"
-              includeInContents
-            />
-            <p data-readable class="mt-4 mb-5 max-w-2xl text-body-md text-on-surface-variant">
-              Use the tabs to preview approved light and dark assets, then copy or download the
-              format your tool supports.
-            </p>
-            <BrandLogoKit families={logoFamilies} />
-          </div>
-        </div>
-      </BrandSection>
-
-      <BrandSection
-        id="voice"
-        title="Voice"
-        lede="LVBT sounds clear, specific, useful, and human. Start with the audience, then choose the tone that helps them understand the issue and act."
+        id="visual-style"
+        title="Visual style"
+        lede="Keep most of a layout calm and readable, then use one strong element to draw attention."
       >
         <div class="grid min-w-0 gap-8">
-          <div class="max-w-2xl">
-            <p data-readable class="text-body-md text-on-surface-variant">
-              Voice is how LVBT sounds in public: direct, useful, and easy to trust. The same
-              message should not always sound the same everywhere. In every case, the copy should
-              meet people where they are and help them understand what is happening and what they
-              can do next.
+          <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
+            The style combines two references: the clear structure of a news explainer and the bold
+            color of a labor campaign. The strong element can be a large headline, a block of Ember,
+            or one photo. Use one per piece.
+          </p>
+          <div>
+            <HeadingLink
+              id="visual-style-inspiration"
+              as="h3"
+              label="Inspiration"
+              class="text-headline-sm scroll-mt-24"
+            />
+            <p data-readable class="text-body-md mt-2 max-w-2xl text-on-surface-variant">
+              Two accounts that show the range LVBT works in.
             </p>
+            <div class="mt-5 grid gap-6 md:grid-cols-2">
+              {
+                inspirations.map((ref, index) => (
+                  <article data-brand-inspiration-card class="grid gap-4">
+                    <div
+                      data-brand-inspiration-specimen
+                      class:list={[
+                        'grid aspect-[4/3] overflow-hidden border border-outline bg-surface-container',
+                        index === 0 ? 'p-5' : 'bg-slab p-4 text-on-slab',
+                      ]}
+                      aria-hidden="true"
+                    >
+                      {index === 0 ? (
+                        <div class="grid content-between gap-5">
+                          <div class="flex items-start justify-between gap-4">
+                            <div class="grid gap-2">
+                              <span class="h-2 w-24 bg-on-surface" />
+                              <span class="h-2 w-16 bg-on-surface/45" />
+                            </div>
+                            <span class="text-label-md border border-outline px-2 py-1 text-on-surface-variant">
+                              Brief
+                            </span>
+                          </div>
+                          <div class="grid gap-2">
+                            <span class="h-5 w-11/12 bg-on-surface" />
+                            <span class="h-5 w-4/5 bg-on-surface" />
+                            <span class="h-2 w-full bg-on-surface/25" />
+                            <span class="h-2 w-5/6 bg-on-surface/25" />
+                            <span class="h-2 w-3/5 bg-on-surface/25" />
+                          </div>
+                          <div class="border-t border-outline pt-3">
+                            <span class="block h-2 w-28 bg-primary" />
+                          </div>
+                        </div>
+                      ) : (
+                        <div class="grid content-between gap-4">
+                          <div class="grid grid-cols-[1fr_3rem] gap-3">
+                            <span class="h-20 bg-primary" />
+                            <span class="bg-surface" />
+                          </div>
+                          <div class="grid gap-2">
+                            <span class="h-8 w-full bg-surface" />
+                            <span class="h-8 w-2/3 bg-primary" />
+                          </div>
+                          <div class="grid grid-cols-3 gap-2">
+                            <span class="h-9 bg-primary" />
+                            <span class="h-9 border border-surface/60" />
+                            <span class="h-9 bg-surface/20" />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <h4
+                          id={`visual-style-${slugify(ref.handle)}`}
+                          class="text-title-md scroll-mt-24"
+                        >
+                          {ref.handle}
+                        </h4>
+                        <p class="text-label-md text-on-surface-variant">{ref.role}</p>
+                      </div>
+                      <p data-readable class="text-body-md mt-2 text-on-surface-variant">
+                        {ref.body}
+                      </p>
+                    </div>
+                  </article>
+                ))
+              }
+            </div>
           </div>
-
-          {
-            voiceGuidelines.map((item) => (
-              <article class="max-w-3xl">
-                <HeadingLink
-                  id={`voice-${slugify(item.title)}`}
-                  as="h3"
-                  label={item.title}
-                  class="text-headline-sm scroll-mt-24"
-                  includeInContents
-                />
-                <div class="mt-3 grid gap-3">
-                  {item.paragraphs.map((paragraph) => (
-                    <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
-                <div class="mt-10 grid gap-10">
-                  {item.examples.map((example) => (
-                    <BrandGuidance context={example.context} note={example.note}>
-                      <BrandGuidanceCard variant="recommended" text={example.specific} />
-                      <BrandGuidanceCard variant="avoid" text={example.vague} />
-                    </BrandGuidance>
-                  ))}
-                </div>
-              </article>
-            ))
-          }
+        </div>
+        <div class="mt-10">
+          <BrandGuidance>
+            <BrandGuidanceCard
+              variant="recommended"
+              title="Let one loud moment lead"
+              text="Keep most of a layout calm so one large headline, block of Ember, or photo stands out."
+            />
+            <BrandGuidanceCard
+              variant="avoid"
+              title="Don't make everything shout"
+              text="When several elements compete for attention, readers cannot tell which one matters."
+            />
+          </BrandGuidance>
         </div>
       </BrandSection>
     </div>
