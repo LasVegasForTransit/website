@@ -1,0 +1,61 @@
+---
+import { voiceGuidelines } from '../../../lib/brand-guide';
+import { slugify } from '../../../lib/slugify';
+import HeadingLink from '../../HeadingLink.astro';
+import BrandGuidance from '../BrandGuidance.astro';
+import BrandGuidanceCard from '../BrandGuidanceCard.astro';
+import BrandSection from '../BrandSection.astro';
+
+interface Props {
+  /** Render without the section heading, for a page whose h1 already names it. */
+  headless?: boolean;
+}
+
+const { headless = false } = Astro.props;
+const h3 = headless ? 'h2' : 'h3';
+---
+
+<BrandSection
+  headless={headless}
+  id="voice"
+  title="Voice"
+  lede="LVBT sounds clear, specific, useful, and human. Start with the audience, then choose the tone that helps them understand the issue and act."
+>
+  <div class="grid min-w-0 gap-8">
+    <div class="max-w-2xl">
+      <p data-readable class="text-body-md text-on-surface-variant">
+        Voice is how LVBT sounds in writing and in person. Adjust the wording to the audience, but
+        every piece should tell people what is happening and what they can do next.
+      </p>
+    </div>
+
+    {
+      voiceGuidelines.map((item) => (
+        <article class="max-w-3xl">
+          <HeadingLink
+            id={`voice-${slugify(item.title)}`}
+            as={h3}
+            label={item.title}
+            class="text-headline-sm scroll-mt-24"
+            includeInContents
+          />
+          <div class="mt-3 grid gap-3">
+            {item.paragraphs.map((paragraph) => (
+              <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
+                {paragraph}
+              </p>
+            ))}
+          </div>
+          <div class="mt-10 grid gap-10">
+            {item.examples.map((example) => (
+              <BrandGuidance context={example.context} note={example.note}>
+                <BrandGuidanceCard variant="recommended" text={example.specific} />
+                <BrandGuidanceCard variant="avoid" text={example.vague} />
+              </BrandGuidance>
+            ))}
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</BrandSection>

@@ -87,7 +87,7 @@ test.describe('landmark accessibility', () => {
   });
 
   test('permalink headings keep their visible heading names', async ({ page }) => {
-    await page.goto('/brand');
+    await page.goto('/brand/print/');
     await preparePageForA11y(page);
 
     for (const name of ['Brand Guidelines', 'Communication layouts', 'Spacing and rhythm']) {

@@ -1,0 +1,279 @@
+---
+import HeadingLink from '../components/HeadingLink.astro';
+import BrandContents from '../components/brand/BrandContents.astro';
+import {
+  brandPages,
+  brandPrintPage,
+  type BrandContentsItem,
+  type BrandPage,
+} from '../lib/brand-guide';
+import BaseLayout from './BaseLayout.astro';
+
+// Shell for every page of the brand guidelines: the page header, the guide
+// navigation rail, previous/next links, and the print stylesheet. The rail
+// lists every guide page and expands the current one into its sections.
+
+interface Props {
+  page: BrandPage;
+  /** In-page sections of the current page, for the navigation rail. */
+  sections?: BrandContentsItem[];
+  /** Replace the page list with these items (the print guide lists sections only). */
+  items?: BrandContentsItem[];
+}
+
+const { page, sections = [], items } = Astro.props;
+const isOverview = page.href === '/brand/';
+const isPrint = page.href === brandPrintPage.href;
+
+const navItems: BrandContentsItem[] = items ?? [
+  ...brandPages.map((guidePage) => ({
+    id: `brand-page-${guidePage.href.split('/').filter(Boolean).join('-')}`,
+    label: guidePage.label,
+    href: guidePage.href,
+    current: guidePage.href === page.href,
+    children: guidePage.href === page.href ? sections : undefined,
+  })),
+  {
+    id: 'brand-page-print',
+    label: brandPrintPage.label,
+    href: brandPrintPage.href,
+  },
+];
+
+const index = brandPages.findIndex((guidePage) => guidePage.href === page.href);
+const previous = index > 0 ? brandPages[index - 1] : undefined;
+const next = index >= 0 && index < brandPages.length - 1 ? brandPages[index + 1] : undefined;
+const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Brand Guidelines`;
+---
+
+{/* The print guide repeats every topic page, so search lists the topic pages only. */}
+<BaseLayout title={title} description={page.summary} searchIndex={!isPrint}>
+  <header data-brand-page data-brand-intro class="container-page pt-10 pb-8 md:pt-14 md:pb-10">
+    <div class="max-w-4xl">
+      {
+        !isOverview && (
+          <p class="text-label-lg text-on-surface-variant">
+            <a class="body-link" href="/brand/">
+              Brand guidelines
+            </a>
+          </p>
+        )
+      }
+      <HeadingLink
+        id="brand-guidelines"
+        as="h1"
+        label={page.title}
+        class={isOverview ? 'text-display-md' : 'text-display-md mt-3'}
+      />
+      <p class="lede mt-5 max-w-3xl">{page.summary}</p>
+    </div>
+  </header>
+  <div class="container-page">
+    <hr class="rule-thick max-w-[68rem]" />
+  </div>
+
+  <div data-brand-body class="container-page relative grid items-start gap-y-8 py-8 md:py-10">
+    <BrandContents items={navItems} />
+
+    <div data-brand-shell class="grid min-w-0 gap-14 lg:max-w-[68rem]">
+      <slot />
+
+      {
+        (previous || next) && (
+          <nav
+            aria-label="Brand guide pages"
+            data-brand-print-hide
+            class="grid gap-4 border-t border-outline-variant/25 pt-8 sm:grid-cols-2"
+          >
+            {previous && (
+              <a href={previous.href} class="group grid gap-1 no-underline">
+                <span class="text-label-lg text-on-surface-variant">Previous</span>
+                <span class="text-title-lg text-on-surface group-hover:underline">
+                  {previous.title}
+                </span>
+              </a>
+            )}
+            {next && (
+              <a
+                href={next.href}
+                class="group grid gap-1 no-underline sm:col-start-2 sm:text-right"
+              >
+                <span class="text-label-lg text-on-surface-variant">Next</span>
+                <span class="text-title-lg text-on-surface group-hover:underline">
+                  {next.title}
+                </span>
+              </a>
+            )}
+          </nav>
+        )
+      }
+    </div>
+  </div>
+
+  <script is:inline src="/scripts/brand-guide.js" defer></script>
+</BaseLayout>
+
+<style is:global>
+  /* Brand guide print layout. /brand/print/ prints as a reference manual and
+     each topic page prints on its own. is:global because the [data-brand-*]
+     elements render inside brand/* components, which a scoped block here
+     could not reach. Only the brand pages ship it. */
+  @media print {
+    [data-brand-page] ~ *,
+    [data-brand-body] {
+      --brand-print-rule: color-mix(in srgb, var(--ink) 38%, var(--paper));
+    }
+
+    [data-brand-intro] {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    [data-brand-contents-frame],
+    [data-brand-copy-status],
+    [data-brand-color-status],
+    [data-brand-logo-tabs-shell],
+    [data-brand-logo-downloads],
+    [data-brand-logo-actions],
+    [data-brand-print-hide],
+    [data-brand-copy-control],
+    [data-brand-logo-kit] button {
+      display: none !important;
+    }
+
+    [data-brand-print-only] {
+      display: block !important;
+    }
+
+    [data-brand-shell] {
+      gap: 0.34in !important;
+      max-width: none !important;
+    }
+
+    [data-brand-section] {
+      display: block !important;
+      padding-block: 0.18in 0.08in !important;
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+    }
+
+    [data-brand-section-flow],
+    [data-brand-section-content] > .grid {
+      display: block !important;
+    }
+
+    [data-brand-section-flow] > * + *,
+    [data-brand-section-content] > .grid > * + * {
+      margin-top: 0.16in !important;
+    }
+
+    [data-brand-section] + [data-brand-section] {
+      border-top: 1.25pt solid var(--ink);
+      padding-top: 0.28in !important;
+    }
+
+    [data-brand-section-header] {
+      position: static !important;
+      z-index: auto !important;
+      padding-block: 0 0.08in !important;
+      background: transparent !important;
+      border-bottom: 1pt solid var(--brand-print-rule) !important;
+      backdrop-filter: none !important;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    [data-brand-section-intro] {
+      margin-top: 0.12in !important;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    [data-brand-section-content] {
+      margin-top: 0.16in !important;
+    }
+
+    [data-brand-section] :is([data-brand-guidance], [data-brand-example]) {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    [data-brand-inspiration-specimen] {
+      border: 1pt solid var(--ink) !important;
+      background: color-mix(in srgb, var(--paper) 86%, white) !important;
+      color: var(--ink) !important;
+    }
+
+    [data-brand-color] {
+      display: grid !important;
+      appearance: none !important;
+      border: 0.75pt solid var(--brand-print-rule) !important;
+      background: transparent !important;
+      color: var(--ink) !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    [data-brand-color-list],
+    [data-brand-color-pairings],
+    [data-brand-color-specimen],
+    [data-brand-logo-kit],
+    [data-brand-logo-kit-frame] {
+      break-inside: auto;
+      page-break-inside: auto;
+    }
+
+    [data-brand-logo-kit-frame] {
+      display: block !important;
+      border: 1pt solid var(--brand-print-rule) !important;
+      background: transparent !important;
+    }
+
+    [data-brand-logo-viewer] {
+      position: static !important;
+      border: 0 !important;
+      background: transparent !important;
+    }
+
+    [data-brand-logo-preview-stack] {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-bottom: 1pt solid var(--brand-print-rule);
+    }
+
+    [data-brand-logo-preview][hidden],
+    [data-brand-logo-panel][hidden] {
+      display: block !important;
+    }
+
+    [data-brand-logo-specimen] {
+      min-height: 1.25in !important;
+      aspect-ratio: auto !important;
+      padding: 0.16in !important;
+      border-right: 1pt solid var(--brand-print-rule);
+      border-bottom: 1pt solid var(--brand-print-rule);
+      background: transparent !important;
+      color: var(--ink) !important;
+    }
+
+    [data-brand-logo-specimen] img {
+      max-height: 0.68in !important;
+      width: auto !important;
+    }
+
+    [data-brand-logo-details] {
+      padding: 0.18in !important;
+      border-top: 1pt solid var(--brand-print-rule);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    [data-brand-print-assets] {
+      padding: 0.18in !important;
+      border-top: 1.25pt solid var(--ink);
+      background: color-mix(in srgb, var(--paper) 88%, white) !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+  }
+</style>

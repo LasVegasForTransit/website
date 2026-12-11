@@ -58,7 +58,7 @@ test.describe('keyboard accessibility', () => {
   });
 
   test('brand logo tabs expose selected tabs and controlled panels', async ({ page }) => {
-    await page.goto('/brand');
+    await page.goto('/brand/logos/');
     await preparePageForA11y(page);
 
     const familyTabs = page.locator('[data-brand-logo-tabs] [role="tab"]');
