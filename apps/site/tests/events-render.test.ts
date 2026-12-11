@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { LiveEventEntry } from '../src/lib/events-live';
-import { renderEventDetail, renderEventsListBody } from '../src/lib/events-render';
+import {
+  renderEventDetail,
+  renderEventsIndexBody,
+  renderEventsListBody,
+} from '../src/lib/events-render';
 
 void test('a past event page drops its actions and points to what is coming up', () => {
   const now = new Date('2026-12-11T20:00:00Z');
@@ -31,4 +35,27 @@ void test('a past event page drops its actions and points to what is coming up',
   assert.match(upcoming, /member-meeting/);
   assert.doesNotMatch(upcoming, /clean-air-day/);
   assert.match(renderEventsListBody([past, next], 'past', now), /clean-air-day/);
+});
+
+void test('all-day events show the day with no time', () => {
+  // Midnight is only how the date is stored. Visitors see the day with no time.
+  const now = new Date('2026-10-01T00:00:00Z');
+  const allDay = {
+    slug: '2026-10-07-clean-air-day',
+    stableId: 'clean-air-day',
+    data: {
+      title: 'Clean Air Day',
+      summary: '',
+      date: new Date('2026-10-07T07:00:00Z'),
+      allDay: true,
+    },
+  } as unknown as LiveEventEntry;
+  const detailHtml = renderEventDetail(allDay, null, 'https://lasvegasfortransit.org/events/x/', {
+    now,
+  });
+  assert.match(detailHtml, /All day/);
+  assert.doesNotMatch(detailHtml, /12:00/);
+  const indexHtml = renderEventsIndexBody([allDay], now);
+  assert.match(indexHtml, /All day/);
+  assert.doesNotMatch(indexHtml, /12:00/);
 });
