@@ -1,7 +1,8 @@
 ---
 import Typography from '../../components/brand/sections/Typography.astro';
 import BrandLayout from '../../layouts/BrandLayout.astro';
-import { brandPages, typeFamilies } from '../../lib/brand-guide';
+import { brandPages } from '../../lib/brand-guide';
+import { typeFamilies } from '../../lib/brand-type';
 import { slugify } from '../../lib/slugify';
 
 const sections = typeFamilies.map((family) => ({
