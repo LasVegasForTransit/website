@@ -15,7 +15,8 @@ import {
   isHappeningNow,
   TIMEZONE,
 } from '../../lib/event-time';
-import { eventMetaDescription, eventMetaTitle } from '../../lib/event-seo';
+import { eventMetaDescription, eventMetaTitle, usableEventSummary } from '../../lib/event-seo';
+import EventCard from '../../components/EventCard.astro';
 
 export async function getStaticPaths() {
   const [events, bodies] = await Promise.all([
@@ -24,11 +25,11 @@ export async function getStaticPaths() {
   ]);
   return events.map((event) => ({
     params: { slug: event.id },
-    props: { event, fragment: selectEventBody(bodies, event) },
+    props: { event, events, fragment: selectEventBody(bodies, event) },
   }));
 }
 
-const { event, fragment } = Astro.props;
+const { event, events, fragment } = Astro.props;
 // Two possible body sources, in priority order:
 //
 //   1. An MDX fragment under src/content/event-bodies/<slug>.mdx —
@@ -79,6 +80,18 @@ const icsHref = `/events/${event.id}.ics`;
 // and calendar actions and says it has passed instead of inviting people to it.
 const now = new Date();
 const hasPassed = event.data.date < now && !isHappeningNow(event.data, now);
+
+// A summary that only repeats the title, or is a note, doesn't help here.
+const summary = usableEventSummary(event);
+// "Location to be announced" means nothing once the event is over.
+const showWhere = location !== undefined || !hasPassed;
+
+// The next few events, so every event page, especially a past one, leads
+// somewhere.
+const comingUp = events
+  .filter((other) => other.id !== event.id && other.data.date >= now)
+  .sort((a, b) => a.data.date.getTime() - b.data.date.getTime())
+  .slice(0, 3);
 ---
 
 <BaseLayout title={eventMetaTitle(event)} description={eventMetaDescription(event)}>
@@ -125,7 +138,7 @@ const hasPassed = event.data.date < now && !isHappeningNow(event.data, now);
     >
       {event.data.title}
     </h1>
-    <p class="lede mt-4 md:mt-6 max-w-2xl">{event.data.summary}</p>
+    {summary && <p class="lede mt-4 md:mt-6 max-w-2xl">{summary}</p>}
 
     {
       /* When/Where carries the format affordance now — "Online" tells the
@@ -148,10 +161,14 @@ const hasPassed = event.data.date < now && !isHappeningNow(event.data, now);
           >
         </dd>
       </div>
-      <div>
-        <dt class="text-title-sm text-on-surface-variant">Where</dt>
-        <dd class="mt-1 text-base font-semibold">{whereLabel(location)}</dd>
-      </div>
+      {
+        showWhere && (
+          <div>
+            <dt class="text-title-sm text-on-surface-variant">Where</dt>
+            <dd class="mt-1 text-base font-semibold">{whereLabel(location)}</dd>
+          </div>
+        )
+      }
     </dl>
 
     {
@@ -229,7 +246,7 @@ const hasPassed = event.data.date < now && !isHappeningNow(event.data, now);
       <ShareButton
         url={eventUrl}
         title={event.data.title}
-        text={event.data.summary}
+        text={summary ?? event.data.title}
         class="press"
       />
     </div>
@@ -242,6 +259,27 @@ const hasPassed = event.data.date < now && !isHappeningNow(event.data, now);
           {FragmentContent ? <FragmentContent /> : <div set:html={calendarBodyHtml!} />}
         </div>
       </>
+    )
+  }
+
+  {
+    comingUp.length > 0 && (
+      <section data-event-coming-up>
+        <hr class="rule-thick container-page" />
+        <div class="container-page pt-10 pb-16 md:pt-12 md:pb-20">
+          <div class="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 class="text-headline-md">Coming up</h2>
+            <a href={paths.events} class="body-link font-bold">
+              See all events
+            </a>
+          </div>
+          <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {comingUp.map((other) => (
+              <EventCard event={other} />
+            ))}
+          </div>
+        </div>
+      </section>
     )
   }
 
