@@ -549,7 +549,7 @@
       },
       {
         "name": "PUBLIC_LVBT_BLUESKY",
-        "purpose": "The public Bluesky profile link.",
+        "purpose": "The public Bluesky profile link. Paused: CI no longer passes it to builds, so the site shows no Bluesky links until it is restored there.",
         "use": "live"
       },
       {
