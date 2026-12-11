@@ -8,20 +8,17 @@ import { getCollection } from 'astro:content';
 import { whereLabel } from '../../lib/event-format';
 import { TIMEZONE } from '../../lib/event-time';
 import { site } from '../../lib/site';
+import { selectListedEvents } from '../../lib/event-window';
 
 const all = await getCollection('events');
 const now = new Date();
 
-const upcoming = all
-  .filter((e) => e.data.date >= now)
-  .sort((a, b) => a.data.date.getTime() - b.data.date.getTime());
-
-const past = all
-  .filter((e) => e.data.date < now)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-const featured = upcoming.find((e) => e.data.featured) ?? upcoming[0] ?? null;
-const otherUpcoming = featured ? upcoming.filter((e) => e.id !== featured.id) : [];
+const {
+  featured,
+  moreUpcoming: otherUpcoming,
+  hiddenUpcoming,
+  past,
+} = selectListedEvents(all, now);
 ---
 
 <BaseLayout
@@ -43,7 +40,7 @@ const otherUpcoming = featured ? upcoming.filter((e) => e.id !== featured.id) : 
             advocacy into public pressure.
           </p>
           {
-            upcoming.length > 0 && (
+            featured !== null && (
               <p class="mt-4 text-body-md leading-relaxed text-on-surface-variant">
                 General member meetings are on the second Sunday of the month at 6:00 PM PT, online.
               </p>
@@ -76,7 +73,7 @@ const otherUpcoming = featured ? upcoming.filter((e) => e.id !== featured.id) : 
       </div>
 
       {
-        upcoming.length === 0 ? (
+        featured === null ? (
           <div class="mt-10 max-w-2xl">
             <p class="text-body-lg leading-relaxed text-pretty">
               We're scheduling our first public events. Coalition meetings, neighborhood walks,
@@ -104,6 +101,14 @@ const otherUpcoming = featured ? upcoming.filter((e) => e.id !== featured.id) : 
                   <EventCard event={e} />
                 ))}
               </div>
+            )}
+            {hiddenUpcoming > 0 && (
+              <p class="text-body-md text-on-surface-variant" data-events-more>
+                More events are scheduled further out.{' '}
+                <a href={site.calendar.url} rel="noopener" target="_blank" class="body-link">
+                  See the full calendar
+                </a>
+              </p>
             )}
           </div>
         )
