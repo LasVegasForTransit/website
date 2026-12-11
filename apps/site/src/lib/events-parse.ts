@@ -15,6 +15,9 @@ export interface EventData {
   calendarOccurrenceId: string;
   date: Date;
   endDate?: Date | undefined;
+  // True when the calendar entry is a whole day (DTSTART is a date, not a
+  // time). Display surfaces then show the date with no time of day.
+  allDay?: boolean | undefined;
   // Undefined when the event has no arranged join URL or venue yet.
   location?: EventLocation | undefined;
   rsvpUrl?: string | undefined;
@@ -235,6 +238,7 @@ function buildEventEntry(options: BuildEventOptions): ParsedEventEntry | null {
         : uid,
     date: startDate,
     endDate,
+    allDay: event.startDate?.isDate === true,
     location,
     rsvpUrl: findRsvpUrl(description),
     admissionUrl: admission?.url,

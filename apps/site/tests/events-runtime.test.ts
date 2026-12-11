@@ -417,4 +417,19 @@ END:VCALENDAR`;
   assert.ok(allDayEntry);
   assert.equal(allDayEntry.slug, '2026-10-07-clean-air-day');
   assert.equal(allDayEntry.data.date.toISOString(), '2026-10-07T07:00:00.000Z');
+  assert.equal(allDayEntry.data.allDay, true);
+
+  // Midnight is only how the date is stored. Visitors see the day with no time.
+  const now = new Date('2026-10-01T00:00:00Z');
+  const detailHtml = renderEventDetail(
+    allDayEntry,
+    null,
+    'https://lasvegasfortransit.org/events/2026-10-07-clean-air-day/',
+    now,
+  );
+  assert.match(detailHtml, /All day/);
+  assert.doesNotMatch(detailHtml, /12:00/);
+  const indexHtml = renderEventsIndexBody(result.entries, now);
+  assert.match(indexHtml, /All day/);
+  assert.doesNotMatch(indexHtml, /12:00/);
 });

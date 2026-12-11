@@ -50,6 +50,13 @@ export function formatEventTime(date: Date): string {
   return timeFmt.format(date);
 }
 
+// The time label for an event, or "All day" for a whole-day calendar entry.
+// All-day dates are stored as midnight Pacific, so formatting their time
+// would show a misleading "12:00 AM".
+export function formatEventTimeLabel(event: { date: Date; allDay?: boolean | undefined }): string {
+  return event.allDay ? 'All day' : formatEventTime(event.date);
+}
+
 export function isToday(date: Date, now: Date = new Date()): boolean {
   return ymdInZone(date) === ymdInZone(now);
 }

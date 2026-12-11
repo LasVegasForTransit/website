@@ -1,5 +1,5 @@
 import type { EventLocation } from './event-format';
-import { formatEventTime, isHappeningNow, TIMEZONE } from './event-time';
+import { formatEventTimeLabel, isHappeningNow, TIMEZONE } from './event-time';
 import { canonicalUrl, displayUrl, paths } from './paths';
 
 export interface ProgramEvent {
@@ -9,6 +9,7 @@ export interface ProgramEvent {
     discussionTopic?: string | undefined;
     date: Date;
     endDate?: Date | undefined;
+    allDay?: boolean | undefined;
     location?: EventLocation | undefined;
     schema?: { status?: string | undefined } | undefined;
   };
@@ -105,7 +106,7 @@ export function programEventPanel(
     eventHref: event ? `/events/${event.id}/` : undefined,
     dateIso: event?.data.date.toISOString(),
     dateLabel: event ? dateFormatter.format(event.data.date) : undefined,
-    timeLabel: event ? formatEventTime(event.data.date) : undefined,
+    timeLabel: event ? formatEventTimeLabel(event.data) : undefined,
     schedule: program.cadence ?? 'No event scheduled',
     venue: event
       ? occurrenceVenue(event.data.location)
@@ -142,9 +143,11 @@ export function programEventFeature(
     headline: event?.data.discussionTopic ?? dateLabel ?? panel.schedule,
     printUrl: panel.action ? displayUrl(canonicalUrl(panel.action.href)) : undefined,
     dateLabel: event?.data.discussionTopic ? dateLabel : undefined,
-    timeLabel: event
-      ? featureTimeFormatter.format(event.data.date).replace('AM', 'a.m.').replace('PM', 'p.m.')
-      : undefined,
+    timeLabel: !event
+      ? undefined
+      : event.data.allDay
+        ? 'All day'
+        : featureTimeFormatter.format(event.data.date).replace('AM', 'a.m.').replace('PM', 'p.m.'),
   };
 }
 
@@ -171,6 +174,7 @@ export function programEventPayload(
           discussionTopic: data.discussionTopic,
           date: data.date.toISOString(),
           endDate: data.endDate?.toISOString(),
+          allDay: data.allDay,
           location: data.location,
           schema: { status: data.schema?.status },
         },

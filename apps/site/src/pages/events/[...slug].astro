@@ -9,7 +9,12 @@ import { getCollection, render } from 'astro:content';
 import { selectEventBody } from '../../lib/event-bodies';
 import EventBadgePill from '../../components/EventBadgePill.astro';
 import { whereLabel } from '../../lib/event-format';
-import { relativeLabel, formatEventTime, isHappeningNow, TIMEZONE } from '../../lib/event-time';
+import {
+  relativeLabel,
+  formatEventTimeLabel,
+  isHappeningNow,
+  TIMEZONE,
+} from '../../lib/event-time';
 import { eventMetaDescription, eventMetaTitle } from '../../lib/event-seo';
 
 export async function getStaticPaths() {
@@ -45,7 +50,7 @@ const dateLabel = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   timeZone: TIMEZONE,
 }).format(event.data.date);
-const timeLabel = formatEventTime(event.data.date);
+const timeLabel = formatEventTimeLabel(event.data);
 
 // CTA visibility is driven by the location union — no URL pattern sniffing.
 // A virtual or hybrid location carries a joinUrl, so it shows "Join"; any event

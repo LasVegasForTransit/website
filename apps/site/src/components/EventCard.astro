@@ -4,7 +4,7 @@ import type { CollectionEntry } from 'astro:content';
 import EventFormatPill from './EventFormatPill.astro';
 import EventBadgePill from './EventBadgePill.astro';
 import { whereLabel } from '../lib/event-format';
-import { relativeLabel, formatEventTime, TIMEZONE } from '../lib/event-time';
+import { relativeLabel, formatEventTimeLabel, TIMEZONE } from '../lib/event-time';
 
 interface Props {
   event: CollectionEntry<'events'>;
@@ -27,7 +27,7 @@ const dateLabel = new Intl.DateTimeFormat('en-US', {
   timeZone: TIMEZONE,
 }).format(date);
 
-const timeLabel = formatEventTime(date);
+const timeLabel = formatEventTimeLabel(event.data);
 
 // Relative-time label (Live now / Today / Tomorrow / In N days / Next week).
 // `live` and `today` render as a small badge near the top of the card;
