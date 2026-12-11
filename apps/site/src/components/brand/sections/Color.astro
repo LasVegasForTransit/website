@@ -19,21 +19,12 @@ const h3 = headless ? 'h2' : 'h3';
   headless={headless}
   id="color"
   title="Color"
-  lede="Color creates hierarchy, marks action, and keeps LVBT materials legible across education, outreach, and campaign work."
+  lede="Most of a design is Paper and Ink. Ember marks what readers should notice first."
 >
   <div data-readable class="mb-8 max-w-3xl">
     <p class="text-body-md text-on-surface-variant">
-      Start with neutral surfaces. Paper and Ink should carry most of the composition; Ember enters
-      when the reader needs to notice an action, selected state, deadline, or key point.
-    </p>
-    <p class="text-body-md mt-4 text-on-surface-variant">
-      Ember is the brand orange (the Primary token). Paper is the light background (Surface). Ink is
-      the near-black used for text and dark sections (On surface and Slab).
-    </p>
-    <p class="text-body-md mt-4 text-on-surface-variant">
-      Treat every color as a role with an intended foreground. Do not choose text color by eye. Use
-      the foreground listed with the role, and use Primary ink when orange appears as text on a
-      light surface.
+      Each card shows a background color with the text color that is readable on it. Use these pairs
+      instead of choosing a text color by eye. Select a card to copy its hex code.
     </p>
   </div>
 
@@ -68,21 +59,19 @@ const h3 = headless ? 'h2' : 'h3';
     />
     <div data-brand-color-specimen class="mt-5 grid gap-4 md:grid-cols-3">
       <div class="bg-primary p-5 text-on-primary">
-        <p class="text-title-md">Action surface</p>
+        <p class="text-title-md">Ember</p>
         <p data-readable class="text-body-sm mt-2">
-          Use for the primary call to action, urgent facts, and active controls.
+          For the main button, an urgent fact, or the selected option.
         </p>
       </div>
       <div class="bg-primary-container p-5 text-on-primary-container">
-        <p class="text-title-md">Support surface</p>
-        <p data-readable class="text-body-sm mt-2">
-          Use for softer emphasis when the page still needs to feel connected to the brand.
-        </p>
+        <p class="text-title-md">Light orange</p>
+        <p data-readable class="text-body-sm mt-2">For notes and callouts that need some color.</p>
       </div>
       <div class="bg-surface-container p-5">
-        <p class="text-title-md">Text accent</p>
+        <p class="text-title-md">Orange text</p>
         <p data-readable class="text-body-sm mt-2 text-on-surface-variant">
-          Use <span class="text-primary-ink">Primary ink</span> for orange text on quiet surfaces.
+          Use <span class="text-primary-ink">Ember dark</span> for orange words on a light background.
         </p>
       </div>
     </div>
@@ -91,13 +80,13 @@ const h3 = headless ? 'h2' : 'h3';
     <BrandGuidance>
       <BrandGuidanceCard
         variant="recommended"
-        title="Pair each color with its role"
-        text="Lead with Paper and Ink, bring in Ember to mark action, and use the foreground listed with each role."
+        title="Use the color pairs as shown"
+        text="Make most of the design Paper and Ink, add Ember where readers should look, and use the text color listed on each card."
       />
       <BrandGuidanceCard
         variant="avoid"
-        title="Don't pick text color by eye"
-        text="Don't fill a layout with Ember or set orange text on Ember. Use neutral colors for most of the page and Ember only where it marks action or importance."
+        title="Don't fill the page with orange"
+        text="When everything is orange, nothing stands out. Never put orange text on an orange background."
       />
     </BrandGuidance>
   </div>

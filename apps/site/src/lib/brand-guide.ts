@@ -12,14 +12,76 @@ export const quickColors = [
   {
     name: 'Ember',
     hex: '#E5471A',
-    use: 'Brand orange for buttons and highlights. Put Ink text on it.',
+    use: 'Bright orange for buttons and highlights. Use Ink text on it.',
   },
-  { name: 'Ink', hex: '#0F1115', use: 'Text, and backgrounds for dark sections.' },
-  { name: 'Paper', hex: '#F7F4EC', use: 'Default background.' },
+  { name: 'Ink', hex: '#0F1115', use: 'Near-black for text and dark backgrounds.' },
+  { name: 'Paper', hex: '#F7F4EC', use: 'Off-white for most backgrounds.' },
   {
-    name: 'Ember text',
+    name: 'Ember dark',
     hex: '#BF3A10',
-    use: 'Orange text and links on Paper or white (the Primary ink token).',
+    use: 'Deeper orange for text and links on Paper or white.',
+  },
+];
+
+/** LVBT's core message, in one sentence. */
+export const coreMessage =
+  'Las Vegas can be a place where owning a car is optional, and frequent transit and smart land use will get us there.';
+
+/** The points most LVBT material makes, each with the reason behind it. */
+export const messagePoints = [
+  {
+    point: 'Transit should come often enough that you do not need a schedule.',
+    detail:
+      'A bus every 15 minutes or better lets people show up and go. Infrequent service is what makes transit hard to rely on.',
+  },
+  {
+    point: 'Homes, jobs, and shops belong near transit.',
+    detail:
+      'Zoning and development decisions determine whether people can walk to a stop. Transit works best where people live and work close to it.',
+  },
+  {
+    point: 'Transit needs stable funding.',
+    detail:
+      'Service depends on money to run buses, not only money to build projects. Cuts happen when operating funds run short.',
+  },
+  {
+    point: 'Riders should help decide.',
+    detail:
+      'The people who ride and live along a route know what needs to change. LVBT brings them to the meetings where decisions are made.',
+  },
+];
+
+/** Words LVBT uses, the words it avoids, and why. */
+export const messageTerms = [
+  {
+    use: 'riders',
+    avoid: 'users, transit-dependent',
+    why: 'They are people getting somewhere, not a problem to manage.',
+  },
+  {
+    use: 'car-optional',
+    avoid: 'car-free, anti-car',
+    why: 'LVBT wants people to have a choice, not to take cars away.',
+  },
+  {
+    use: 'crash',
+    avoid: 'accident',
+    why: '“Accident” suggests no one could have prevented it.',
+  },
+  {
+    use: 'transit, public transportation',
+    avoid: 'mass transit',
+    why: '“Mass transit” sounds dated and impersonal.',
+  },
+  {
+    use: 'the Las Vegas Valley',
+    avoid: 'Las Vegas, for the whole region',
+    why: 'Most transit decisions also cover Henderson, North Las Vegas, and unincorporated Clark County.',
+  },
+  {
+    use: 'Regional Transportation Commission of Southern Nevada (RTC), then RTC',
+    avoid: 'RTC on first mention',
+    why: 'Many readers do not know the acronym.',
   },
 ];
 
@@ -57,72 +119,57 @@ export const inspirations = [
   {
     handle: '@so.informed',
     role: 'Clean and structured',
-    body: 'A national news account built mostly from well-organized text. A good reference for restraint and clear hierarchy.',
+    body: 'A national news account that explains issues with well-organized text and little decoration.',
   },
   {
     handle: '@moreperfectunion',
     role: 'Bold and vibrant',
-    body: 'A labor-focused publication with loud, graphic-driven design. A good reference for using color and scale on serious topics.',
+    body: 'A labor news outlet that uses large type and strong color on serious topics.',
   },
 ];
 
 export const colors = [
   {
     id: 'primary',
-    name: 'Primary / On primary',
-    token: '--color-primary',
+    name: 'Ember with Ink text',
     hex: '#E5471A',
-    pairedToken: '--color-on-primary',
-    pairedName: 'On primary',
     text: '#0F1115',
-    role: 'Primary action color paired with the required text and icon color.',
-    use: 'Use this pair for selected states, live badges, orange buttons, and any primary surface with words or icons on it.',
+    role: 'The bright orange.',
+    use: 'Use it for buttons, highlights, and key numbers. Put Ink text and icons on it, not white.',
   },
   {
     id: 'primary-container',
-    name: 'Primary container / On primary container',
-    token: '--color-primary-container',
+    name: 'Light orange with Ink text',
     hex: '#FFE9D6',
-    pairedToken: '--color-on-primary-container',
-    pairedName: 'On primary container',
     text: '#0F1115',
-    role: 'Warm supporting surface paired with its readable foreground.',
-    use: 'Use this pair for notes, chips, specimens, and quiet support areas that still need to feel tied to Ember.',
+    role: 'A pale orange background.',
+    use: 'Use it for notes, tags, and callout boxes that need some color without the weight of Ember.',
   },
   {
     id: 'primary-ink',
-    name: 'Primary ink on Surface',
-    token: '--color-primary-ink',
+    name: 'Ember dark text on Paper',
     hex: '#BF3A10',
-    pairedToken: '--color-surface',
-    pairedName: 'On surface',
     text: '#F7F4EC',
     sampleBackground: '#F7F4EC',
     sampleText: '#BF3A10',
-    role: 'Accessible orange for links, inline emphasis, and small text on the base surface.',
-    use: 'Use it when orange itself is the text color. Do not use it as the foreground on Primary.',
+    role: 'A deeper orange that is dark enough to read as text.',
+    use: 'Use it for orange words and links on Paper or white. Ember is too light for text.',
   },
   {
     id: 'surface',
-    name: 'Surface / On surface',
-    token: '--color-surface',
+    name: 'Paper with Ink text',
     hex: '#F7F4EC',
-    pairedToken: '--color-on-surface',
-    pairedName: 'On surface',
     text: '#0F1115',
-    role: 'The default reading surface and text color for the site.',
-    use: 'Use it for long-form pages, guidance, documents, and most UI.',
+    role: 'The off-white background and near-black text.',
+    use: 'Use it for most pages, documents, and flyers.',
   },
   {
     id: 'slab',
-    name: 'Slab / On slab',
-    token: '--color-slab',
+    name: 'Ink with Paper text',
     hex: '#0F1115',
-    pairedToken: '--color-on-slab',
-    pairedName: 'On slab',
     text: '#F7F4EC',
-    role: 'The dark surface pair for major statements and immersive sections.',
-    use: 'Use it when the information needs weight or permanence. Full dark bands should mark real transitions.',
+    role: 'The near-black background and off-white text.',
+    use: 'Use it for a section that should stand apart, such as a key statement or a page footer.',
   },
 ];
 
@@ -154,6 +201,9 @@ export const brandSections = {
     children: [{ id: 'principles', label: 'Personality' }],
   },
   name: [
+    { id: 'name-core', label: 'Core message' },
+    { id: 'name-points', label: 'Key points' },
+    { id: 'name-terms', label: 'Words to use' },
     { id: 'name-usage', label: 'Writing the name' },
     { id: 'name-mission', label: 'Mission' },
     { id: 'name-boilerplate', label: 'Descriptions' },
@@ -172,8 +222,8 @@ export const brandSections = {
   color: [{ id: 'color-in-practice', label: 'Color in practice' }],
   layout: [
     { id: 'layout-alignment', label: 'Alignment' },
-    { id: 'layout-communications', label: 'Communication layouts' },
-    { id: 'layout-spacing', label: 'Spacing and rhythm' },
+    { id: 'layout-communications', label: 'Order of information' },
+    { id: 'layout-spacing', label: 'Spacing' },
     { id: 'layout-actions', label: 'Actions' },
   ],
   visualStyle: [{ id: 'visual-style-inspiration', label: 'Inspiration' }],

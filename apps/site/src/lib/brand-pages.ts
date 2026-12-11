@@ -10,7 +10,7 @@ export interface BrandPage {
    * the overview's topic cards and the meta description.
    */
   summary: string;
-  /** Paragraphs of the page's Introduction section: who the page is for and what it covers. */
+  /** Paragraphs of the page's Introduction section: what the topic is and why it matters. */
   intro: string[];
   /** The rules to follow if you read nothing else on the page. */
   keyRules?: string[];
@@ -24,8 +24,8 @@ export const brandPages: BrandPage[] = [
     title: 'Brand Guidelines',
     summary: 'The rules for using the LVBT name, logo, colors, type, and voice.',
     intro: [
-      'Use these guidelines for anything that carries the LVBT name: flyers, slides, social posts, newsletters, testimony, event graphics, and materials made with partners.',
-      'Volunteers, partner organizations, designers, and reporters can use the files and rules here without asking first. Start with the logo, colors, and font below. Each topic has its own page with the full rules.',
+      'LVBT’s brand is its name, two logos, three colors (orange, off-white, and near-black), the Public Sans typeface, and a plain, direct writing style.',
+      'Volunteers, partner organizations, designers, and reporters can use the files and rules here without asking first.',
     ],
   },
   {
@@ -34,8 +34,8 @@ export const brandPages: BrandPage[] = [
     title: 'Logos',
     summary: 'The LVBT wordmark and mark, and how to use them.',
     intro: [
-      'LVBT has two logos: the full wordmark and the square LVBT mark. This page covers which one to use, how much space and size each needs, which backgrounds work, and how to place LVBT next to a partner’s logo.',
-      'Every logo file is at the bottom of the page, in SVG and PNG, for light and dark backgrounds.',
+      'LVBT has two logos. The wordmark spells out Las Vegans for Better Transit on two lines. The mark sets the letters L, V, B, and T in a two-by-two grid of circles, for small spaces and for places where the full name already appears.',
+      'Both come in a light version for Paper or white backgrounds and a dark version for Ink or dark photos, as SVG and PNG files.',
     ],
     keyRules: [
       'Use the wordmark by default. Use the mark when space is tight or the full name appears nearby.',
@@ -48,15 +48,15 @@ export const brandPages: BrandPage[] = [
     href: '/brand/messaging/',
     label: 'Messaging',
     title: 'Messaging',
-    summary: 'How to name and describe LVBT.',
+    summary: 'What LVBT says, and the words it uses to say it.',
     intro: [
-      'Use this page when you write about LVBT for someone outside the organization: a press release, an event program, a grant application, a speaker bio, or a partner’s website.',
-      'It has the rules for writing the name, the mission statement, two descriptions of LVBT you can copy as written, and the facts reporters and partners most often ask for.',
+      'LVBT’s message is that Las Vegas can be a place where owning a car is optional, and that frequent transit and smart land use will get us there.',
+      'Every post, flyer, and piece of testimony should connect to that message, make one of the key points below, and use the same words for the same things.',
     ],
     keyRules: [
+      'Connect every piece to the core message: getting around the Las Vegas Valley without needing a car.',
+      'Say riders, car-optional, and crash.',
       'Write Las Vegans for Better Transit the first time, then LVBT.',
-      'It is “Las Vegans,” not “Las Vegas.”',
-      'Use the short description where you have one sentence of space. Use the standard description everywhere else.',
       'Quote the mission statement word for word.',
     ],
   },
@@ -66,8 +66,8 @@ export const brandPages: BrandPage[] = [
     title: 'Voice',
     summary: 'How LVBT sounds in writing.',
     intro: [
-      'Use this page when you write for LVBT: social posts, newsletters, flyers, emails to officials, and testimony.',
-      'Each guideline shows a strong example next to a weak one, so you can see the difference before you write.',
+      'LVBT writes like a neighbor who knows the issues: plain, specific, and clear about what we want.',
+      'Most readers are riders, residents, and volunteers who do not follow transit policy. The officials we write to have little time. Both need the point, the facts, and the ask up front.',
     ],
     keyRules: [
       'Write for the reader in front of you, whether that is a rider, an official, or a partner.',
@@ -82,13 +82,13 @@ export const brandPages: BrandPage[] = [
     title: 'Color',
     summary: 'LVBT’s colors and where each one goes.',
     intro: [
-      'Use this page when you choose colors for a flyer, slide, graphic, or web page.',
-      'LVBT uses four core colors. Ember is the brand orange. Paper is the background. Ink is for text and dark sections. Ember text is a darker orange for text and links. Select any color card to copy its hex value.',
+      'LVBT’s colors are a bright orange called Ember, an off-white called Paper, and a near-black called Ink. A fourth color, Ember dark, is a deeper orange for text, because Ember is too light to read as small text on a light background.',
+      'Most of an LVBT design is Paper and Ink. Ember marks buttons, deadlines, and key numbers.',
     ],
     keyRules: [
-      'Use Paper and Ink for most of a design. Use Ember only for actions and key points.',
+      'Use Paper and Ink for most of a design. Use Ember only for buttons and key points.',
       'Put Ink text on Ember, not white.',
-      'When orange text sits on a light background, use Ember text, not Ember.',
+      'For orange text, use Ember dark.',
     ],
   },
   {
@@ -97,12 +97,12 @@ export const brandPages: BrandPage[] = [
     title: 'Typography',
     summary: 'One typeface, Public Sans, at a fixed set of sizes.',
     intro: [
-      'Use this page when you set text for any LVBT material.',
-      'LVBT uses one typeface, Public Sans, for everything. It is free from Google Fonts. This page shows each type size, from display headlines to small body text, and when to use it.',
+      'LVBT uses one typeface, Public Sans, for everything. It is a clear, open typeface made for the U.S. government’s web design system, and it is free from Google Fonts.',
+      'Text comes in four groups of sizes: display for page titles and campaign headlines, headline for section headings, title for the names of cards and buttons, and body for everything people read in full. Using the same sizes everywhere makes LVBT materials easy to scan.',
     ],
     keyRules: [
       'Use Public Sans for everything.',
-      'Use the smallest size that still gives the text its proper rank.',
+      'Use the smallest size that still shows how important the text is.',
       'Save display sizes for the one line that needs the most attention.',
       'Use sentence case. Do not set text in all caps for style.',
     ],
@@ -113,14 +113,14 @@ export const brandPages: BrandPage[] = [
     title: 'Layout and visual style',
     summary: 'How to arrange LVBT materials so the main point comes first.',
     intro: [
-      'Use this page when you arrange a flyer, slide, social graphic, or web page.',
-      'It covers alignment, the order of information, spacing, buttons and calls to action, and the overall look of LVBT materials.',
+      'LVBT materials are left-aligned and read top to bottom in four parts: the message, the context, the evidence, and the action.',
+      'They look like a news explainer with a labor campaign’s color: mostly plain text on Paper or Ink, with one large headline, area of orange, or photo to catch the eye.',
     ],
     keyRules: [
       'Put the main point first, then the details, then the action.',
       'Left-align by default. Center only a short line, like a single stat.',
       'Keep related items close together, and separate groups with more space.',
-      'Use one strong element per piece: a large headline, a block of Ember, or one photo.',
+      'Use one strong element per piece: a large headline, a large area of orange, or one photo.',
     ],
   },
 ];
@@ -132,7 +132,7 @@ export const brandPrintPage: BrandPage = {
   title: 'Brand Guidelines',
   summary: 'The full brand guidelines on one page.',
   intro: [
-    'Use this page when you need the whole guide as one document, such as a PDF for a designer or a printed copy for a volunteer training.',
-    'The sections appear in the same order as the topic pages. When you print, tabs and buttons are hidden and every logo file is listed with its web address.',
+    'Every section of the brand guidelines in one document, in the same order as the topic pages.',
+    'Printed copies hide tabs and buttons and list each logo file with its web address.',
   ],
 };
