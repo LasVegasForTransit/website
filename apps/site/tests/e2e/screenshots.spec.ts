@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { expect, test } from '../../scripts/deploy/access-browser';
+import { expect, test, type Page } from '../../scripts/deploy/access-browser';
 
 // Routes are sourced from the built sitemap so dynamic content-collection
 // routes (projects, events) stay in sync without a hand-maintained list.
@@ -81,8 +81,16 @@ for (const path of paths) {
       });
     });
 
+    // The home page names the next social club meetup from the calendar at
+    // build time. Mask that date and link so a meetup passing cannot fail
+    // unrelated pull requests.
+    const mask = (page: Page) => [page.locator('[data-home-live]')];
+
     test('viewport (initial load)', async ({ page }) => {
-      await expect(page).toHaveScreenshot(`${base}-viewport.png`, { fullPage: false });
+      await expect(page).toHaveScreenshot(`${base}-viewport.png`, {
+        fullPage: false,
+        mask: mask(page),
+      });
     });
 
     test('full page (entire scroll)', async ({ page }) => {
@@ -96,7 +104,7 @@ for (const path of paths) {
           }),
         );
       });
-      await expect(page).toHaveScreenshot(`${base}-full.png`, { fullPage: true });
+      await expect(page).toHaveScreenshot(`${base}-full.png`, { fullPage: true, mask: mask(page) });
     });
   });
 }

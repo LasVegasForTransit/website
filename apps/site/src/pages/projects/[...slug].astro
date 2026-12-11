@@ -37,9 +37,9 @@ const today = new Date();
 
 const startLabel = dateFmt.format(project.data.startDate);
 const startLabelName = project.data.startDate <= today ? 'Started' : 'Starts';
-// A planned project hasn't started, so a past start date would contradict its
-// status. It stays undated until it is scheduled or someone takes it on.
-const showStart = !(project.data.status === 'planned' && project.data.startDate <= today);
+// A planned project hasn't started, so its draft start date would read as a
+// promise. It stays undated until someone takes it on and it becomes active.
+const showStart = project.data.status !== 'planned';
 
 const endLabel = project.data.endDate ? dateFmt.format(project.data.endDate) : null;
 const endLabelName = project.data.endDate && project.data.endDate <= today ? 'Wrapped' : 'Wraps';

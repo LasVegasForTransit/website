@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import { Icon } from 'astro-icon/components';
 import { getCollection } from 'astro:content';
-import { byOrderThenTitle, isActiveProject, MONTH_YEAR_FORMATTER } from '../lib/projects';
+import { byOrderThenTitle, isActiveProject } from '../lib/projects';
 import { paths } from '../lib/paths';
 
 const projects = await getCollection(
@@ -15,14 +15,6 @@ const initiatives = await getCollection('initiatives');
 const sorted = [...projects].sort(byOrderThenTitle);
 const initiativesById = new Map(initiatives.map((initiative) => [initiative.id, initiative]));
 
-const QUARTER_NAMES = ['January-March', 'April-June', 'July-September', 'October-December'];
-const QUARTER_DESCRIPTIONS = [
-  'Projects we plan to start early in the year.',
-  'Projects we plan to start in spring.',
-  'Projects we plan to start in summer.',
-  'Projects we plan to start in the fall.',
-];
-
 type TimelineGroup = {
   quarter?: string;
   title: string;
@@ -30,49 +22,22 @@ type TimelineGroup = {
   projects: typeof sorted;
 };
 
-// A planned project whose start date has passed has no real date yet. Listing
-// it under an old quarter with a past "Target start" reads as a missed promise,
-// so those projects share one undated group that asks for a lead.
-const now = new Date();
-const unscheduled: TimelineGroup = {
-  title: 'Ready for a lead',
-  description:
-    'We want to build these next. Each one starts when someone steps up to lead it or a partner is ready to work on it with us.',
-  projects: [],
-};
-const timelineByKey = new Map<string, TimelineGroup>();
-
-for (const project of [...sorted].sort(
-  (a, b) =>
-    a.data.startDate.getTime() - b.data.startDate.getTime() ||
-    (a.data.order ?? 999) - (b.data.order ?? 999) ||
-    a.data.title.localeCompare(b.data.title),
-)) {
-  const date = project.data.startDate;
-  if (date <= now) {
-    unscheduled.projects.push(project);
-    continue;
-  }
-  const year = date.getUTCFullYear();
-  const quarterIndex = Math.floor(date.getUTCMonth() / 3);
-  const key = `${year}-${quarterIndex}`;
-
-  if (!timelineByKey.has(key)) {
-    timelineByKey.set(key, {
-      quarter: `${year}Q${quarterIndex + 1}`,
-      title: `${QUARTER_NAMES[quarterIndex]} ${year}`,
-      description: QUARTER_DESCRIPTIONS[quarterIndex] ?? '',
-      projects: [],
-    });
-  }
-  timelineByKey.get(key)?.projects.push(project);
-}
-
-unscheduled.projects.sort(byOrderThenTitle);
-const timelineGroups = [
-  ...(unscheduled.projects.length > 0 ? [unscheduled] : []),
-  ...timelineByKey.values(),
-];
+// Planned projects are listed without dates. Their start dates were set before
+// anyone took them on, and grouping them by quarter turned every slipped date
+// into a visible missed promise. A project gets a date on its page once it is
+// active. Not depending on the build date also keeps this page's screenshot
+// baseline stable.
+const timelineGroups: TimelineGroup[] =
+  sorted.length > 0
+    ? [
+        {
+          title: 'What we want to build next',
+          description:
+            'Each project starts when someone steps up to lead it or a partner is ready to work on it with us.',
+          projects: sorted,
+        },
+      ]
+    : [];
 ---
 
 <BaseLayout
@@ -137,11 +102,6 @@ const timelineGroups = [
                 >
                   <div class="min-w-0">
                     <h3 class="text-title-md">{project.data.title}</h3>
-                    {project.data.startDate > now && (
-                      <p class="mt-2 text-sm font-bold text-on-surface-variant group-hover:text-on-slab/75 group-focus-visible:text-on-slab/75">
-                        Target start: {MONTH_YEAR_FORMATTER.format(project.data.startDate)}
-                      </p>
-                    )}
                     <p class="mt-2 text-body-md leading-relaxed text-on-surface-variant group-hover:text-on-slab/75 group-focus-visible:text-on-slab/75">
                       {project.data.tldr}
                     </p>
