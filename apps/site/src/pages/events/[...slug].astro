@@ -9,7 +9,7 @@ import { getCollection, render } from 'astro:content';
 import { selectEventBody } from '../../lib/event-bodies';
 import EventBadgePill from '../../components/EventBadgePill.astro';
 import { whereLabel } from '../../lib/event-format';
-import { relativeLabel, formatEventTime, TIMEZONE } from '../../lib/event-time';
+import { relativeLabel, formatEventTime, isHappeningNow, TIMEZONE } from '../../lib/event-time';
 import { eventMetaDescription, eventMetaTitle } from '../../lib/event-seo';
 
 export async function getStaticPaths() {
@@ -69,6 +69,11 @@ const isUrgent = relative?.kind === 'live' || relative?.kind === 'today';
 const inlineRelative = relative && !isUrgent ? relative.text : null;
 
 const icsHref = `/events/${event.id}.ics`;
+
+// Pages rebuild twice a day, so an event that has ended drops its Join, RSVP
+// and calendar actions and says it has passed instead of inviting people to it.
+const now = new Date();
+const hasPassed = event.data.date < now && !isHappeningNow(event.data, now);
 ---
 
 <BaseLayout title={eventMetaTitle(event)} description={eventMetaDescription(event)}>
@@ -158,9 +163,19 @@ const icsHref = `/events/${event.id}.ics`;
         action button uses it so hover/active feel uniform with the
         Subscribe / Donate CTAs elsewhere on the site. */
     }
-    <div class="mt-8 md:mt-10 flex flex-wrap items-center gap-3">
+    {
+      hasPassed && (
+        <p class="mt-8 md:mt-10 text-body-lg font-semibold" data-event-passed>
+          This event has passed.{' '}
+          <a href={paths.events} class="body-link">
+            See upcoming events
+          </a>
+        </p>
+      )
+    }
+    <div class:list={['flex flex-wrap items-center gap-3', hasPassed ? 'mt-4' : 'mt-8 md:mt-10']}>
       {
-        showJoin && (
+        !hasPassed && showJoin && (
           <a
             href={joinUrl}
             data-print-url={joinUrl}
@@ -172,7 +187,7 @@ const icsHref = `/events/${event.id}.ics`;
         )
       }
       {
-        showAdmission && (
+        !hasPassed && showAdmission && (
           <a
             href={admissionUrl}
             data-print-url={admissionUrl}
@@ -184,7 +199,7 @@ const icsHref = `/events/${event.id}.ics`;
         )
       }
       {
-        showRsvp && (
+        !hasPassed && showRsvp && (
           <a
             href={event.data.rsvpUrl}
             data-print-url={event.data.rsvpUrl}
@@ -195,13 +210,17 @@ const icsHref = `/events/${event.id}.ics`;
           </a>
         )
       }
-      <a
-        href={icsHref}
-        data-print-url={icsHref}
-        class="press inline-flex items-center border-2 border-outline px-5 py-3 text-sm font-bold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface"
-      >
-        Add to calendar →
-      </a>
+      {
+        !hasPassed && (
+          <a
+            href={icsHref}
+            data-print-url={icsHref}
+            class="press inline-flex items-center border-2 border-outline px-5 py-3 text-sm font-bold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface"
+          >
+            Add to calendar →
+          </a>
+        )
+      }
       <ShareButton
         url={eventUrl}
         title={event.data.title}

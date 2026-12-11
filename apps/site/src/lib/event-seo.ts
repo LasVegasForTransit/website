@@ -33,22 +33,33 @@ function eventMetaDateLabel(event: EventSeoInput): string {
   return metaTitleDateFormatter.format(event.data.date);
 }
 
+// The event name leads so search results and link previews show the whole
+// name; the date follows. 48 characters fits every recurring event name in
+// full while keeping the full page title near 80 characters with the site name.
 export function eventMetaTitle(event: EventSeoInput): string {
   const date = eventMetaDateLabel(event);
-  const titleBudget = 34 - date.length - 2;
+  const titleBudget = 48 - date.length - 3;
   const title = truncate(event.data.title, titleBudget, {
     ellipsis: '...',
     reserveEllipsisWidth: true,
     normalizeWhitespace: true,
   });
-  return `${date}: ${title}`;
+  return `${title} · ${date}`;
 }
 
+// Calendar summaries are written for the event page, not for search. Some are
+// notes ("Note: ending time varies...") or lead-ins that end in a colon before
+// a list. The description always opens with what, when and who, then adds the
+// summary when it says something on its own.
 export function eventMetaDescription(event: EventSeoInput): string {
-  const summary = event.data.summary.trim();
-  if (summary.length >= 70) return summary;
-
   const when = `${eventDateLabel(event)} at ${formatEventTime(event.data.date)}`;
   const context = `Join ${site.shortName} on ${when} for ${event.data.title}.`;
-  return summary ? `${context} ${summary}` : context;
+  const summary = event.data.summary.trim().replace(/\s+/g, ' ');
+  const usable =
+    summary &&
+    !summary.endsWith(':') &&
+    !/^note:/i.test(summary) &&
+    summary.toLowerCase() !== event.data.title.trim().toLowerCase();
+  if (!usable) return context;
+  return truncate(`${context} ${summary}`, 160, { normalizeWhitespace: true });
 }
