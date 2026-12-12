@@ -138,9 +138,7 @@ const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Bra
   }
 
   .brand-prose > h2 {
-    margin-top: 4.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    margin-top: 5rem;
   }
 
   .brand-prose > h3 {
@@ -148,13 +146,17 @@ const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Bra
   }
 
   .brand-prose > :is(h2, h3, h4) + * {
-    margin-top: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  /* A card grid, table, or example right under a heading needs more room
+     than a paragraph does, or the heading reads as part of the block. */
+  .brand-prose > :is(h2, h3, h4) + :not(p, ul, ol) {
+    margin-top: 2rem;
   }
 
   .brand-prose > :first-child {
     margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
   }
 
   /* Brand guide print layout. /brand/print/ prints as a reference manual and
