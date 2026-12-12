@@ -1,7 +1,7 @@
 ---
 import { render } from 'astro:content';
 import BrandSection from '../../components/brand/BrandSection.astro';
-import { brandPrintMdxComponents } from '../../components/brand/mdx/components';
+import BrandMdx from '../../components/brand/mdx/BrandMdx.astro';
 import P from '../../components/brand/mdx/P.astro';
 import BrandLayout from '../../layouts/BrandLayout.astro';
 import { brandPrintPage, getBrandPages } from '../../lib/brand-pages';
@@ -29,7 +29,7 @@ const pages = await Promise.all(
           {page.intro.map((paragraph) => (
             <P>{paragraph}</P>
           ))}
-          <Content components={brandPrintMdxComponents} />
+          <BrandMdx content={Content} print />
         </div>
       </BrandSection>
     ))

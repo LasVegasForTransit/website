@@ -1,6 +1,6 @@
 ---
 import { render } from 'astro:content';
-import { brandMdxComponents } from '../../components/brand/mdx/components';
+import BrandMdx from '../../components/brand/mdx/BrandMdx.astro';
 import BrandLayout from '../../layouts/BrandLayout.astro';
 import { getBrandPages, type BrandPage } from '../../lib/brand-pages';
 
@@ -22,5 +22,5 @@ const sections = headings
 ---
 
 <BrandLayout page={page} sections={sections}>
-  <Content components={brandMdxComponents} />
+  <BrandMdx content={Content} />
 </BrandLayout>
