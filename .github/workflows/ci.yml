@@ -1,5 +1,6 @@
 # The organization ruleset requires one status check named "Validate" on every
-# pull request and merge group. The jobs below run `pnpm check`, the browser
+# pull request and merge group; the merge queue runs this file through
+# merge-queue.yml. The jobs below run `pnpm check`, the browser
 # suites and the site Audit in parallel; the final "Validate" job passes only
 # when every one of them succeeded. Add a new check as a job listed in its
 # `needs`, not by renaming it.
@@ -8,7 +9,6 @@ name: CI
 on:
   pull_request:
     branches: [main]
-  merge_group:
   workflow_call:
   workflow_dispatch:
 
