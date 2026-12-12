@@ -137,21 +137,34 @@ const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Bra
     margin-top: 1.75rem;
   }
 
+  /* Text after a block gets the same room as the block got above it. */
+  .brand-prose > :not(p, ul, ol, h2, h3, h4) + :is(p, ul, ol) {
+    margin-top: 1.75rem;
+  }
+
   .brand-prose > h2 {
     margin-top: 5rem;
   }
 
   .brand-prose > h3 {
-    margin-top: 2.75rem;
+    margin-top: 3.5rem;
   }
 
-  .brand-prose > :is(h2, h3, h4) + * {
-    margin-top: 1rem;
+  .brand-prose > h2 + * {
+    margin-top: 1.5rem;
+  }
+
+  .brand-prose > :is(h3, h4) + * {
+    margin-top: 1.25rem;
   }
 
   /* A card grid, table, or example right under a heading needs more room
      than a paragraph does, or the heading reads as part of the block. */
-  .brand-prose > :is(h2, h3, h4) + :not(p, ul, ol) {
+  .brand-prose > h2 + :not(p, ul, ol) {
+    margin-top: 2.5rem;
+  }
+
+  .brand-prose > :is(h3, h4) + :not(p, ul, ol) {
     margin-top: 2rem;
   }
 

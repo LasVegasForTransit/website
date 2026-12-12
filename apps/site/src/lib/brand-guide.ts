@@ -6,63 +6,105 @@
  * scripts/audit/brand-tokens.ts checks every hex in this file against the
  * palette in global.css.
  */
+/** The four colors in the overview's quick start, by role. */
 export const quickColors = [
+  { name: 'Primary', hex: '#E5471A', use: 'Bright orange for one highlight per piece.' },
+  { name: 'On surface', hex: '#0F1115', use: 'Near-black for text and the main button.' },
+  { name: 'Surface', hex: '#F7F4EC', use: 'Off-white for most backgrounds.' },
   {
-    name: 'Ember',
-    hex: '#E5471A',
-    use: 'Bright orange for buttons and highlights. Use Ink text on it.',
-  },
-  { name: 'Ink', hex: '#0F1115', use: 'Near-black for text and dark backgrounds.' },
-  { name: 'Paper', hex: '#F7F4EC', use: 'Off-white for most backgrounds.' },
-  {
-    name: 'Ember dark',
+    name: 'Primary text',
     hex: '#BF3A10',
-    use: 'Deeper orange for text and links on Paper or white.',
+    use: 'Deeper orange for words and links on light backgrounds.',
   },
 ];
 
-export const colors = [
+/** A color role: what the color is for, with its token and light-theme hex. */
+export interface ColorRole {
+  name: string;
+  token: string;
+  hex: string;
+  use: string;
+}
+
+/**
+ * Every color role, grouped the way designers reach for them. The token is
+ * the Tailwind name used on the website (bg-primary, text-on-surface).
+ */
+export const colorRoleGroups: { label: string; roles: ColorRole[] }[] = [
   {
-    id: 'primary',
-    name: 'Ember with Ink text',
-    hex: '#E5471A',
-    text: '#0F1115',
-    role: 'The bright orange.',
-    use: 'Use it for buttons, highlights, and key numbers. Put Ink text and icons on it, not white.',
+    label: 'Orange',
+    roles: [
+      {
+        name: 'Primary',
+        token: 'primary',
+        hex: '#E5471A',
+        use: 'One highlight per piece: a key word or number, a stripe, a badge, the selected option.',
+      },
+      {
+        name: 'On primary',
+        token: 'on-primary',
+        hex: '#0F1115',
+        use: 'Text and icons on primary. Never white.',
+      },
+      {
+        name: 'Primary container',
+        token: 'primary-container',
+        hex: '#FFE9D6',
+        use: 'Callouts and tags that need some color.',
+      },
+      {
+        name: 'Primary text',
+        token: 'primary-ink',
+        hex: '#BF3A10',
+        use: 'Orange words and links on light backgrounds. Primary is too light for small text.',
+      },
+    ],
   },
   {
-    id: 'primary-container',
-    name: 'Light orange with Ink text',
-    hex: '#FFE9D6',
-    text: '#0F1115',
-    role: 'A pale orange background.',
-    use: 'Use it for notes, tags, and callout boxes that need some color without the weight of Ember.',
+    label: 'Neutrals',
+    roles: [
+      {
+        name: 'Surface',
+        token: 'surface',
+        hex: '#F7F4EC',
+        use: 'The background of most pages, documents, and flyers.',
+      },
+      {
+        name: 'Surface container',
+        token: 'surface-container',
+        hex: '#EFE9DB',
+        use: 'Cards and panels that sit on the surface.',
+      },
+      {
+        name: 'On surface',
+        token: 'on-surface',
+        hex: '#0F1115',
+        use: 'Headlines, body text, and the main button.',
+      },
+      {
+        name: 'On surface variant',
+        token: 'on-surface-variant',
+        hex: '#4A4E57',
+        use: 'Captions, dates, and other secondary text.',
+      },
+    ],
   },
   {
-    id: 'primary-ink',
-    name: 'Ember dark text on Paper',
-    hex: '#BF3A10',
-    text: '#F7F4EC',
-    sampleBackground: '#F7F4EC',
-    sampleText: '#BF3A10',
-    role: 'A deeper orange that is dark enough to read as text.',
-    use: 'Use it for orange words and links on Paper or white. Ember is too light for text.',
-  },
-  {
-    id: 'surface',
-    name: 'Paper with Ink text',
-    hex: '#F7F4EC',
-    text: '#0F1115',
-    role: 'The off-white background and near-black text.',
-    use: 'Use it for most pages, documents, and flyers.',
-  },
-  {
-    id: 'slab',
-    name: 'Ink with Paper text',
-    hex: '#0F1115',
-    text: '#F7F4EC',
-    role: 'The near-black background and off-white text.',
-    use: 'Use it for a section that should stand apart, such as a key statement or a page footer.',
+    label: 'Dark band',
+    roles: [
+      {
+        name: 'Slab',
+        token: 'slab',
+        hex: '#0F1115',
+        use: 'A dark band that sets one key statement or the footer apart.',
+      },
+      {
+        name: 'On slab',
+        token: 'on-slab',
+        hex: '#F7F4EC',
+        use: 'Text on the slab.',
+      },
+    ],
   },
 ];
 

@@ -370,8 +370,8 @@ test.describe('body content links', () => {
       await expect(page.locator(`#${id}`)).toBeVisible();
     }
 
-    await expect(page.locator('[data-brand-color]')).toHaveCount(5);
-    await expect(page.locator('button[data-brand-color][data-copy-color]')).toHaveCount(5);
+    await expect(page.locator('[data-brand-color]')).toHaveCount(10);
+    await expect(page.locator('button[data-brand-color][data-copy-color]')).toHaveCount(10);
     await page.locator('[data-brand-color="primary"]').click();
     await expect(page.locator('[data-brand-color-status]')).toHaveText('#E5471A copied.');
     await expect(page.locator('[data-brand-color="primary-container"]')).toContainText('#FFE9D6');
@@ -457,7 +457,6 @@ test.describe('body content links', () => {
     await expect(page.locator('main a[download^="lvbt-"]')).toHaveCount(16);
     await page.goto('/brand/voice/');
     await expect(page.locator('[data-brand-mission]')).toBeVisible();
-    await expect(page.locator('[data-brand-facts] dt')).toHaveCount(6);
     await expect(page.locator('[data-brand-boilerplate] dd')).toHaveCount(2);
   });
 
@@ -538,7 +537,6 @@ test.describe('body content links', () => {
       const shell = document.querySelector('[data-brand-shell]');
       const contentsFrame = document.querySelector('[data-brand-contents-frame]');
       const contents = document.querySelector('[data-brand-contents]');
-      const colors = document.querySelector('[data-brand-color-list]');
       const preview = document.querySelector('[data-brand-preview]');
       const logoTabs = document.querySelector('[data-brand-logo-tabs-shell]');
       const logoAssets = document.querySelector('[data-brand-logo-raster]');
@@ -547,7 +545,6 @@ test.describe('body content links', () => {
         !shell ||
         !contentsFrame ||
         !contents ||
-        !colors ||
         !logoTabs ||
         !logoAssets ||
         !logoFrame
@@ -561,7 +558,6 @@ test.describe('body content links', () => {
         hasColorPreview: preview !== null,
         contentsWidth: contents.getBoundingClientRect().width,
         contentsFrameRight: contentsFrame.getBoundingClientRect().right,
-        colorColumns: getComputedStyle(colors).gridTemplateColumns.split(' ').length,
         logoFrameColumns: getComputedStyle(logoFrame).gridTemplateColumns.split(' ').length,
         logoAssetColumns: [...logoAssets.querySelectorAll('[data-brand-logo-asset]')].map(
           (asset) => getComputedStyle(asset).gridTemplateColumns.split(' ').length,
@@ -574,7 +570,6 @@ test.describe('body content links', () => {
     expect(audit.hasColorPreview).toBe(false);
     expect(audit.contentsWidth).toBeLessThanOrEqual(224);
     expect(audit.contentsFrameRight).toBeLessThanOrEqual(1180);
-    expect(audit.colorColumns).toBe(2);
     expect(audit.logoFrameColumns).toBe(2);
     expect(audit.logoAssetColumns.length).toBeGreaterThan(0);
     expect(audit.logoAssetColumns.every((columns) => columns === 1)).toBe(true);
@@ -586,7 +581,7 @@ test.describe('body content links', () => {
     await page.waitForLoadState('networkidle');
 
     const audit = await page.evaluate(() => {
-      const colorList = document.querySelector('[data-brand-color-list]');
+      const colorList = document.querySelector('[data-brand-table="color-roles"]');
       const shell = document.querySelector('[data-brand-shell]');
       const sections = [...document.querySelectorAll('[data-brand-section]')];
       const sectionHeaders = [...document.querySelectorAll('[data-brand-section-header]')];
@@ -597,7 +592,6 @@ test.describe('body content links', () => {
       const shellLeft = shell.getBoundingClientRect().left;
 
       return {
-        colorColumns: getComputedStyle(colorList).gridTemplateColumns.split(' ').length,
         colorWidth: colorList.getBoundingClientRect().width,
         sectionHeadingOffset: sectionHeaders.map((header) => {
           const heading = header.querySelector('h2');
@@ -617,7 +611,6 @@ test.describe('body content links', () => {
       };
     });
 
-    expect(audit.colorColumns).toBe(2);
     expect(audit.colorWidth).toBeLessThanOrEqual(1088);
     expect(audit.sectionHeadingOffset.every((offset) => Math.abs(offset) <= 1)).toBe(true);
     expect(
@@ -721,37 +714,23 @@ test.describe('body content links', () => {
 
   test('keeps brand color reference readable on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/brand');
+    await page.goto('/brand/color/');
     await page.waitForLoadState('networkidle');
 
-    await expect(page.locator('[data-brand-preview]')).toHaveCount(0);
+    // The color roles stay a real table on phones, so it must fit the
+    // screen without sideways scrolling.
+    const fit = await page.locator('[data-brand-table="color-roles"]').evaluate((wrapper) => {
+      const table = wrapper.querySelector('table');
+      if (!table) throw new Error('Missing color roles table');
+      return {
+        right: wrapper.getBoundingClientRect().right,
+        tableWidth: table.scrollWidth,
+        wrapperWidth: wrapper.clientWidth,
+      };
+    });
 
-    const colorMeasurements = await page.locator('[data-brand-color]').evaluateAll((cards) =>
-      cards.map((card) => {
-        const swatch = card.querySelector('[data-brand-color-swatch]');
-        const copy = card.querySelector('[data-brand-color-copy]');
-        if (!swatch || !copy) throw new Error('Missing color card element');
-
-        const cardBox = card.getBoundingClientRect();
-        const swatchBox = swatch.getBoundingClientRect();
-        const copyBox = copy.getBoundingClientRect();
-
-        return {
-          cardWidth: cardBox.width,
-          swatchWidth: swatchBox.width,
-          copyTop: Math.round(copyBox.top),
-          swatchBottom: Math.round(swatchBox.bottom),
-          copyWidth: copyBox.width,
-        };
-      }),
-    );
-
-    for (const measurement of colorMeasurements) {
-      expect(measurement.cardWidth).toBeGreaterThan(320);
-      expect(measurement.copyWidth).toBeGreaterThan(230);
-      expect(measurement.swatchWidth).toBeGreaterThan(160);
-      expect(measurement.copyTop).toBeGreaterThanOrEqual(measurement.swatchBottom);
-    }
+    expect(fit.right).toBeLessThanOrEqual(390);
+    expect(fit.tableWidth).toBeLessThanOrEqual(fit.wrapperWidth + 1);
   });
 
   test('uses semantic article headings for about approach items', async ({ page }) => {

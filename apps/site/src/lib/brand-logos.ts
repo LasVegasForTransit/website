@@ -31,7 +31,7 @@ export const logoFamilies: LogoFamily[] = [
       {
         id: 'light',
         name: 'Light',
-        surface: 'Use on Paper, white, and soft orange fields.',
+        surface: 'Use on off-white, white, and pale orange backgrounds.',
         specimen: '/brand/lvbt-logo.svg',
         specimenClass: 'bg-primary-soft text-on-primary-container',
         assets: [
@@ -68,7 +68,7 @@ export const logoFamilies: LogoFamily[] = [
       {
         id: 'dark',
         name: 'Dark',
-        surface: 'Use on Ink, dark photos, and night-event graphics.',
+        surface: 'Use on near-black, dark photos, and night-event graphics.',
         specimen: '/brand/lvbt-logo-dark.svg',
         specimenClass: 'bg-[var(--ink)]',
         assets: [
@@ -115,7 +115,7 @@ export const logoFamilies: LogoFamily[] = [
       {
         id: 'light',
         name: 'Light',
-        surface: 'Use on Paper, white, and soft orange fields.',
+        surface: 'Use on off-white, white, and pale orange backgrounds.',
         specimen: '/brand/lvbt-wordmark.svg',
         specimenClass: 'bg-[var(--paper)]',
         assets: [
@@ -156,7 +156,7 @@ export const logoFamilies: LogoFamily[] = [
       {
         id: 'dark',
         name: 'Dark',
-        surface: 'Use on Ink, dark photos, and night-event graphics.',
+        surface: 'Use on near-black, dark photos, and night-event graphics.',
         specimen: '/brand/lvbt-wordmark-dark.svg',
         specimenClass: 'bg-[var(--ink)]',
         assets: [

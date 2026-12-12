@@ -14,7 +14,10 @@ interface Props {
 const { src, alt, caption, width, height, wide = false } = Astro.props;
 ---
 
-<figure data-brand-example class:list={['grid gap-3', wide ? 'max-w-4xl' : 'max-w-sm']}>
+<figure
+  data-brand-example
+  class:list={['grid gap-3', wide ? 'max-w-4xl' : 'mx-auto w-full max-w-sm']}
+>
   <img
     src={src}
     alt={alt}
