@@ -48,14 +48,6 @@ const HEX_ALLOWLIST = new Set<string>([
   '#6c5d2e',
   '#77574e',
   '#8f4b39',
-  // The OG-image logo (on-dark variant): cream rings/heading, lightened
-  // letter fills, and muted body text baked into the raster share card by
-  // scripts/generate-og-image.ts — asset colors, not UI palette tokens.
-  '#f1dfda',
-  '#c49a8c',
-  '#a88a80',
-  '#9c9060',
-  '#7a6a66',
 ]);
 
 const stripComments = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');

@@ -7,12 +7,12 @@ const { title } = Astro.props;
 ---
 
 {/* The number comes from a CSS counter, so reordering needs no renumbering. */}
-<li class="grid content-start gap-3 [counter-increment:principle]">
-  <p
+<li class="grid content-start gap-4 [counter-increment:principle]">
+  <h3
     class="flex items-baseline gap-3 text-title-lg text-on-surface before:text-primary-ink before:tabular-nums before:content-[counter(principle,decimal-leading-zero)]"
   >
     {title}
-  </p>
+  </h3>
   <div class="grid gap-3 [&_p]:max-w-none [&>p:last-child]:text-body-sm">
     <slot />
   </div>
