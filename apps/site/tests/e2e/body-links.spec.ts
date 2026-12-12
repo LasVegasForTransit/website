@@ -541,14 +541,7 @@ test.describe('body content links', () => {
       const logoTabs = document.querySelector('[data-brand-logo-tabs-shell]');
       const logoAssets = document.querySelector('[data-brand-logo-raster]');
       const logoFrame = document.querySelector('[data-brand-logo-kit-frame]');
-      if (
-        !shell ||
-        !contentsFrame ||
-        !contents ||
-        !logoTabs ||
-        !logoAssets ||
-        !logoFrame
-      ) {
+      if (!shell || !contentsFrame || !contents || !logoTabs || !logoAssets || !logoFrame) {
         throw new Error('Missing brand layout element');
       }
 
