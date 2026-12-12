@@ -1,0 +1,12 @@
+---
+import { typeSamples } from '../../../lib/brand-type';
+import BrandTable from '../BrandTable.astro';
+
+// Every size in the type scale, with the token to use in code.
+---
+
+<BrandTable
+  data-brand-table="type-scale"
+  columns={['Size', 'Token', 'Size range', 'Weight']}
+  rows={typeSamples.map((sample) => [sample.name, sample.token, sample.size, sample.weight])}
+/>
