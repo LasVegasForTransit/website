@@ -1,12 +1,37 @@
 ---
 import { typeSamples } from '../../../lib/brand-type';
-import BrandTable from '../BrandTable.astro';
 
-// Every size in the type scale, with the token to use in code.
+// Every size in the type scale, with the token to use in code. A real table
+// at every width: the token sits under the name so three columns fit a
+// phone screen.
 ---
 
-<BrandTable
-  data-brand-table="type-scale"
-  columns={['Name', 'Token', 'Size', 'Weight']}
-  rows={typeSamples.map((sample) => [sample.name, sample.token, sample.size, sample.weight])}
-/>
+<div data-brand-table="type-scale" class="min-w-0 max-w-4xl">
+  <table class="w-full border-collapse text-left">
+    <thead>
+      <tr class="border-b-2 border-on-surface">
+        <th scope="col" class="py-3 pr-4 text-title-sm">Name and token</th>
+        <th scope="col" class="py-3 pr-4 text-title-sm">Size</th>
+        <th scope="col" class="py-3 text-right text-title-sm">Weight</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        typeSamples.map((sample) => (
+          <tr class="border-b border-outline-variant/40 align-top">
+            <th scope="row" class="py-3 pr-4 font-normal">
+              <span class="block text-title-sm text-on-surface">{sample.name}</span>
+              <code class="mt-1 block text-body-sm text-on-surface-variant">{sample.token}</code>
+            </th>
+            <td class="py-3 pr-4 text-body-md whitespace-nowrap tabular-nums text-on-surface">
+              {sample.size}
+            </td>
+            <td class="py-3 text-right text-body-md tabular-nums text-on-surface">
+              {sample.weight}
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
