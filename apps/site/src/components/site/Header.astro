@@ -31,13 +31,64 @@ const tabletNavigation = new Set(['/programs/', '/events/']);
         a11y on every paper-canvas page. text-xl (20px) clears it on
         every viewport. */
     }
-    <a
-      href="/"
-      class="shrink-0 whitespace-nowrap font-extrabold tracking-tight text-xl no-underline"
-    >
-      <span class="block leading-none">Las Vegans</span>
-      <span class="block leading-none text-primary">for Better Transit</span>
-    </a>
+    <div class="relative shrink-0">
+      <a
+        href="/"
+        class="block whitespace-nowrap font-extrabold tracking-tight text-xl no-underline"
+        data-brand-logo
+      >
+        <span class="block leading-none">Las Vegans</span>
+        <span class="block leading-none text-primary">for Better Transit</span>
+      </a>
+      {
+        /* Right-clicking the logo opens these brand shortcuts instead of the
+          browser menu. public/scripts/brand-menu.js opens and closes it. */
+      }
+      <div
+        role="menu"
+        aria-label="Logo and brand"
+        hidden
+        data-brand-menu
+        class="absolute top-full left-0 z-(--z-header) mt-2 w-64 border-2 border-outline bg-surface py-1 shadow-lg"
+      >
+        <button
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          class="block w-full px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none"
+          data-brand-copy="/brand/lvbt-wordmark.svg"
+        >
+          Copy logo as SVG
+        </button>
+        <a
+          role="menuitem"
+          tabindex="-1"
+          class="block w-full px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none"
+          href="/brand/lvbt-wordmark.svg"
+          download
+        >
+          Download logo (SVG)
+        </a>
+        <a
+          role="menuitem"
+          tabindex="-1"
+          class="block w-full px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none"
+          href="/brand/lvbt-wordmark-2048.png"
+          download
+        >
+          Download logo (PNG)
+        </a>
+        <a
+          role="menuitem"
+          tabindex="-1"
+          class="block w-full px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none border-t border-outline-variant/30"
+          href="/brand/"
+        >
+          Brand guide
+        </a>
+      </div>
+      <p class="sr-only" aria-live="polite" data-brand-status></p>
+    </div>
     <nav aria-label="Primary" class="hidden md:block shrink-0">
       <ul class="flex items-center gap-5 lg:gap-7 whitespace-nowrap text-sm font-semibold">
         {
@@ -241,3 +292,4 @@ const tabletNavigation = new Set(['/programs/', '/events/']);
 <script is:inline src="/scripts/header-stuck.js" defer></script>
 <script is:inline src="/scripts/mobile-nav.js" defer></script>
 <script is:inline src="/scripts/signed-in-state.js" defer></script>
+<script is:inline src="/scripts/brand-menu.js" defer></script>
