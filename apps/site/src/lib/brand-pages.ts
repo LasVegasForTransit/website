@@ -24,8 +24,9 @@ export const brandPages: BrandPage[] = [
     title: 'Brand Guidelines',
     summary: 'The rules for using the LVBT name, logo, colors, type, and voice.',
     intro: [
-      'LVBT’s brand is its name, two logos, three colors (orange, off-white, and near-black), the Public Sans typeface, and a plain, direct writing style.',
-      'Volunteers, partner organizations, designers, and reporters can use the files and rules here without asking first.',
+      'LVBT advocates for world-class public transportation in the Las Vegas Valley through public education, community outreach, and coalition building. All three depend on people recognizing LVBT and trusting what it says.',
+      'A consistent brand builds that recognition and trust. Officials and agency staff see one credible organization across testimony, reports, and slides. Riders and neighbors learn to recognize LVBT flyers and posts and know they can act on them. Partners can put their name next to LVBT’s with confidence.',
+      'These guidelines let any volunteer, partner, or designer make material that does this work, without asking first.',
     ],
   },
   {
@@ -34,8 +35,8 @@ export const brandPages: BrandPage[] = [
     title: 'Logos',
     summary: 'The LVBT wordmark and mark, and how to use them.',
     intro: [
-      'LVBT has two logos. The wordmark spells out Las Vegans for Better Transit on two lines. The mark sets the letters L, V, B, and T in a two-by-two grid of circles, for small spaces and for places where the full name already appears.',
-      'Both come in a light version for Paper or white backgrounds and a dark version for Ink or dark photos, as SVG and PNG files.',
+      'The logo tells people that a flyer, slide, or post came from LVBT, so every piece adds to one recognizable organization instead of scattered efforts. It only works if it looks the same everywhere and stays readable.',
+      'LVBT has two logos: the wordmark, which spells out the full name, and the square LVBT mark for small spaces.',
     ],
     keyRules: [
       'Use the wordmark by default. Use the mark when space is tight or the full name appears nearby.',
@@ -45,27 +46,13 @@ export const brandPages: BrandPage[] = [
     ],
   },
   {
-    href: '/brand/describing-lvbt/',
-    label: 'Describing LVBT',
-    title: 'Describing LVBT',
-    summary: 'Ready-to-copy text about LVBT for bios, press releases, and forms.',
-    intro: [
-      'Press releases, grant applications, event programs, speaker bios, and partner websites all need a sentence or a paragraph about LVBT. The mission statement and descriptions below are the approved versions. Copy them as written.',
-      'Key facts covers the details forms and reporters ask for: legal name, EIN, founding date, and service area.',
-    ],
-    keyRules: [
-      'Write Las Vegans for Better Transit the first time, then LVBT.',
-      'Quote the mission statement word for word.',
-    ],
-  },
-  {
     href: '/brand/voice/',
     label: 'Voice',
     title: 'Voice',
     summary: 'How LVBT sounds in writing.',
     intro: [
-      'LVBT writes like a neighbor who knows the issues: plain, specific, and clear about what we want.',
-      'Most readers are riders, residents, and volunteers who do not follow transit policy. The officials we write to have little time. Both need the point, the facts, and the ask up front.',
+      'Public education and outreach only work if people understand what LVBT is saying. LVBT writes plainly and specifically, and says what it wants, so riders know what to do and officials know the ask.',
+      'Most readers are riders, residents, and volunteers who do not follow transit policy, and the officials LVBT writes to have little time. Both need the point, the facts, and the ask up front.',
     ],
     keyRules: [
       'Write for the reader in front of you, whether that is a rider, an official, or a partner.',
@@ -81,8 +68,8 @@ export const brandPages: BrandPage[] = [
     title: 'Color',
     summary: 'LVBT’s colors and where each one goes.',
     intro: [
-      'LVBT’s colors are a bright orange called Ember, an off-white called Paper, and a near-black called Ink. A fourth color, Ember dark, is a deeper orange for text, because Ember is too light to read as small text on a light background.',
-      'Most of an LVBT design is Paper and Ink. Ember marks buttons, deadlines, and key numbers.',
+      'Color is often the first thing people recognize in LVBT material, and it points readers to the action LVBT wants them to take.',
+      'LVBT uses an off-white called Paper and a near-black called Ink for most of a design, and a bright orange called Ember for the few things that need attention.',
     ],
     keyRules: [
       'Use Paper and Ink for most of a design. Use Ember only for buttons and key points.',
@@ -96,8 +83,8 @@ export const brandPages: BrandPage[] = [
     title: 'Typography',
     summary: 'One typeface, Public Sans, at a fixed set of sizes.',
     intro: [
-      'LVBT uses one typeface, Public Sans, for everything. It is a clear, open typeface made for the U.S. government’s web design system, and it is free from Google Fonts.',
-      'Text comes in four groups of sizes: display for page titles and campaign headlines, headline for section headings, title for the names of cards and buttons, and body for everything people read in full. Using the same sizes everywhere makes LVBT materials easy to scan.',
+      'Using one typeface at the same sizes everywhere makes LVBT materials look like they come from one organization, and makes them easy to scan.',
+      'That typeface is Public Sans, a clear, open typeface that is free from Google Fonts.',
     ],
     keyRules: [
       'Use Public Sans for everything.',
@@ -112,8 +99,8 @@ export const brandPages: BrandPage[] = [
     title: 'Layout and visual style',
     summary: 'How to arrange LVBT materials so the main point comes first.',
     intro: [
-      'LVBT materials are left-aligned and read top to bottom in four parts: the message, the context, the evidence, and the action.',
-      'They look like a news explainer with a labor campaign’s color: mostly plain text on Paper or Ink, with one large headline, area of orange, or photo to catch the eye.',
+      'Advocacy material has to get someone to act. Layout decides whether they see the point first and find the next step.',
+      'LVBT materials put the message first and the action last, and keep most of the piece plain so one large element stands out.',
     ],
     keyRules: [
       'Put the main point first, then the details, then the action.',

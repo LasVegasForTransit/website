@@ -12,13 +12,13 @@ const page = brandPages[0]!;
 <BrandLayout
   page={page}
   sections={[
-    brandSections.quickStart,
-    ...brandSections.quickStart.children,
     brandSections.about,
+    ...brandSections.about.children,
+    brandSections.quickStart,
     { id: 'guide-pages', label: 'Topics' },
   ]}
 >
-  <QuickStart />
   <Overview />
+  <QuickStart />
   <GuidePages />
 </BrandLayout>

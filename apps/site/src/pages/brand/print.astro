@@ -12,17 +12,22 @@ import BrandLayout from '../../layouts/BrandLayout.astro';
 import { brandSections } from '../../lib/brand-guide';
 import { brandPrintPage } from '../../lib/brand-pages';
 import { typeFamilies } from '../../lib/brand-type';
-import { voiceGuidelines } from '../../lib/brand-voice';
+import { voiceSections } from '../../lib/brand-voice';
 import { slugify } from '../../lib/slugify';
 
 // Every section of the guide on one page, in the topic pages' order, so the
 // whole guide prints or saves as one PDF.
 // Only the top-level sections go in the navigation; the full list would bury the page links.
 const items = [
-  brandSections.quickStart,
   brandSections.about,
-  { id: 'name', label: 'Describing LVBT', children: brandSections.name },
+  brandSections.quickStart,
   { id: 'logos', label: 'Logos', children: brandSections.logos },
+  {
+    id: 'voice',
+    label: 'Voice',
+    children: voiceSections,
+  },
+  { id: 'name', label: 'Describing LVBT', children: brandSections.name },
   { id: 'color', label: 'Color', children: brandSections.color },
   {
     id: 'typography',
@@ -32,30 +37,19 @@ const items = [
       label: family.name,
     })),
   },
-  {
-    id: 'voice',
-    label: 'Voice',
-    children: [
-      ...voiceGuidelines.map((item) => ({
-        id: `voice-${slugify(item.title)}`,
-        label: item.title,
-      })),
-      { id: 'voice-words-to-use', label: 'Words to use' },
-    ],
-  },
   { id: 'layout', label: 'Layout and spacing', children: brandSections.layout },
   { id: 'visual-style', label: 'Visual style', children: brandSections.visualStyle },
 ];
 ---
 
 <BrandLayout page={brandPrintPage} sections={items.map(({ id, label }) => ({ id, label }))}>
-  <QuickStart />
   <Overview />
-  <NameUsage />
+  <QuickStart />
   <Logos />
+  <Voice />
+  <NameUsage />
   <Color />
   <Typography />
-  <Voice />
   <Layout />
   <VisualStyle />
 </BrandLayout>
