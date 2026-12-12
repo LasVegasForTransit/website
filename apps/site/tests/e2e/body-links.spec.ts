@@ -799,7 +799,9 @@ test.describe('body content links', () => {
       await page.waitForLoadState('networkidle');
 
       const classes = await page
-        .locator('main section h2:not(.sr-only, .program-feature h2)')
+        // The brand guide's MDX pages are a flat run of headings and
+        // paragraphs, so their h2s sit in the prose column, not a section.
+        .locator('main :is(section, [data-brand-prose]) h2:not(.sr-only, .program-feature h2)')
         .evaluateAll((headings) =>
           headings.map((heading) => ({
             text: (heading as HTMLElement).innerText,

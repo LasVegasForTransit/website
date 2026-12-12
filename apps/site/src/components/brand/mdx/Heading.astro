@@ -10,11 +10,11 @@ interface Props {
   id?: string;
 }
 
-const { as, id } = Astro.props;
+const { as, id } = Astro.props as Props;
 const styles = {
-  h2: 'text-headline-md text-on-surface scroll-mt-24',
-  h3: 'text-title-lg text-on-surface scroll-mt-24',
-  h4: 'text-title-md text-on-surface scroll-mt-24',
+  h2: 'text-headline-lg text-on-surface scroll-mt-24',
+  h3: 'text-headline-sm text-on-surface scroll-mt-24',
+  h4: 'text-title-lg text-on-surface scroll-mt-24',
 };
 ---
 
