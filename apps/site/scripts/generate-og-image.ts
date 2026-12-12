@@ -14,6 +14,7 @@ import { writeFileSync } from 'fs';
 import { resolve, join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { tmpdir } from 'os';
+import sharp from 'sharp';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public', 'og-default.png');
@@ -87,7 +88,10 @@ try {
   await page.setViewportSize({ width: 1200, height: 630 });
   await page.goto(`file://${tmpHtml}`);
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: OUT, clip: { x: 0, y: 0, width: 1200, height: 630 } });
+  const shot = await page.screenshot({ clip: { x: 0, y: 0, width: 1200, height: 630 } });
+  // The card is a few flat colors, so a palette PNG keeps it under the
+  // 20 KB raster budget without a WebP copy.
+  await sharp(shot).png({ palette: true, colors: 32 }).toFile(OUT);
 } finally {
   await browser.close();
 }
