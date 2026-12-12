@@ -1,3 +1,4 @@
+/* global document -- a browser script served as-is from public/scripts */
 /* Brand menu on the header logo.
  *
  * Right-clicking the logo (or pressing the context-menu key or Shift+F10
