@@ -7,7 +7,6 @@
  */
 import type { render } from 'astro:content';
 import BrandTable from '../BrandTable.astro';
-import AlignmentExample from '../examples/AlignmentExample.astro';
 import ColorCards from '../examples/ColorCards.astro';
 import ColorSample from '../examples/ColorSample.astro';
 import ColorSamples from '../examples/ColorSamples.astro';
@@ -16,11 +15,9 @@ import Inspirations from '../examples/Inspirations.astro';
 import LogoBackgrounds from '../examples/LogoBackgrounds.astro';
 import LogoClearSpace from '../examples/LogoClearSpace.astro';
 import LogoKit from '../examples/LogoKit.astro';
-import LogoPlacement from '../examples/LogoPlacement.astro';
 import LogoSizes from '../examples/LogoSizes.astro';
 import LogoVersions from '../examples/LogoVersions.astro';
 import Screenshot from '../examples/Screenshot.astro';
-import SpacingExample from '../examples/SpacingExample.astro';
 import TypeSamples from '../examples/TypeSamples.astro';
 import TypeScale from '../examples/TypeScale.astro';
 import Guidance from '../BrandGuidance.astro';
@@ -57,7 +54,6 @@ interface Props {
 const { content: Content, print = false } = Astro.props;
 
 const blocks = {
-  AlignmentExample,
   BrandTable,
   Card,
   Cards,
@@ -75,14 +71,12 @@ const blocks = {
   LogoBackgrounds,
   LogoClearSpace,
   LogoKit,
-  LogoPlacement,
   LogoSizes,
   LogoVersions,
   Screenshot,
   QuickCard,
   QuickColors,
   QuickStart,
-  SpacingExample,
   Statement,
   Statements,
   TopicCards,

@@ -1,14 +1,19 @@
 ---
 import { Icon } from 'astro-icon/components';
 
-// One account LVBT design draws from, linked so readers see the real posts.
+// One outlet LVBT design draws from: a screenshot of its work, credited and
+// linked so readers can see more.
 interface Props {
   handle: string;
   role: string;
   href: string;
+  image: string;
+  alt: string;
+  width: number;
+  height: number;
 }
 
-const { handle, role, href } = Astro.props;
+const { handle, role, href, image, alt, width, height } = Astro.props;
 ---
 
 <a
@@ -16,6 +21,15 @@ const { handle, role, href } = Astro.props;
   href={href}
   class="group grid content-start gap-2 border border-outline-variant/40 bg-surface-container p-5 no-underline transition-colors hover:border-on-surface md:p-6"
 >
+  <img
+    src={image}
+    alt={alt}
+    width={width}
+    height={height}
+    loading="lazy"
+    decoding="async"
+    class="mb-3 aspect-[4/3] h-auto w-full border border-outline-variant/40 object-cover object-top"
+  />
   <span class="flex items-baseline justify-between gap-4">
     <span
       class="text-title-lg text-on-surface underline decoration-on-surface/40 underline-offset-4 group-hover:decoration-on-surface"

@@ -7,12 +7,14 @@ interface Props {
   caption: string;
   width: number;
   height: number;
+  /** A desktop screenshot, shown wider than a phone one. */
+  wide?: boolean;
 }
 
-const { src, alt, caption, width, height } = Astro.props;
+const { src, alt, caption, width, height, wide = false } = Astro.props;
 ---
 
-<figure data-brand-example class="grid max-w-sm gap-3">
+<figure data-brand-example class:list={['grid gap-3', wide ? 'max-w-4xl' : 'max-w-sm']}>
   <img
     src={src}
     alt={alt}
