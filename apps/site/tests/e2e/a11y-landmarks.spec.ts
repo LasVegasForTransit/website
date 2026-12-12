@@ -91,7 +91,7 @@ test.describe('landmark accessibility', () => {
     await preparePageForA11y(page);
 
     for (const name of ['Brand Guidelines', 'Order of information', 'Spacing']) {
-      await expect(page.getByRole('heading', { name })).toBeVisible();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     }
 
     await expect(page.getByRole('heading', { name: /Copy link to/i })).toHaveCount(0);
