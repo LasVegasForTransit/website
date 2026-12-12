@@ -5,10 +5,13 @@ import { brandPages } from '../../lib/brand-pages';
 import { voiceGuidelines } from '../../lib/brand-voice';
 import { slugify } from '../../lib/slugify';
 
-const sections = voiceGuidelines.map((item) => ({
-  id: `voice-${slugify(item.title)}`,
-  label: item.title,
-}));
+const sections = [
+  ...voiceGuidelines.map((item) => ({
+    id: `voice-${slugify(item.title)}`,
+    label: item.title,
+  })),
+  { id: 'voice-words-to-use', label: 'Words to use' },
+];
 const page = brandPages.find((guidePage) => guidePage.href === '/brand/voice/')!;
 ---
 
