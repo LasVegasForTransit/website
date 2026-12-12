@@ -4,7 +4,7 @@ export const voiceGuidelines = [
   {
     title: 'Know your audience',
     paragraphs: [
-      'This is the first rule. A county commissioner, a reporter, a high-school student, and a tired rider at a bus stop may all need the same message delivered in different ways.',
+      'A county commissioner, a reporter, a high-school student, and a tired rider at a bus stop may all need the same message delivered in different ways.',
       'Stay professional, but do not confuse professional with formal. Use the language, pace, and amount of context that helps the audience understand the point without feeling talked down to.',
     ],
     examples: [
