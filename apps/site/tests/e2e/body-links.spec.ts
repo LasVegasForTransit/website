@@ -355,17 +355,17 @@ test.describe('body content links', () => {
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('[data-brand-band]')).toHaveCount(0);
     await expect(page.locator('[data-brand-contents-frame]')).toBeAttached();
-    expect(await page.locator('[data-brand-toc] a[data-brand-contents-link]').count()).toBe(10);
+    expect(await page.locator('[data-brand-toc] a[data-brand-contents-link]').count()).toBe(7);
     for (const id of [
+      'overview',
       'quick-start',
-      'foundations',
-      'name',
-      'visual-style',
+      'logos',
+      'voice',
+      'describing-lvbt',
       'color',
       'typography',
       'layout',
-      'logos',
-      'voice',
+      'visual-style',
     ]) {
       await expect(page.locator(`#${id}`)).toBeVisible();
     }
@@ -446,7 +446,7 @@ test.describe('body content links', () => {
       await expect(page.locator('[data-brand-toc] a[href="#introduction"]')).toHaveCount(1);
       await expect(rail.locator('a[href^="#"]')).toHaveCount(0);
       if (path !== '/brand/') {
-        await expect(page.locator('#introduction [data-brand-key-rules] li').first()).toBeVisible();
+        await expect(page.locator('[data-brand-key-rules] li').first()).toBeVisible();
       }
     }
 
@@ -471,7 +471,7 @@ test.describe('body content links', () => {
     await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', '/brand/logos/');
     await expect(nav.locator('a[href^="#"]')).toHaveCount(0);
     const toc = page.locator('[data-brand-toc]');
-    await expect(toc.locator('a[href="#logos-partners"]')).toBeVisible();
+    await expect(toc.locator('a[href="#partner-and-co-branded-materials"]')).toBeVisible();
     await expect(page.locator('[data-brand-contents-frame]')).toHaveCSS('position', 'sticky');
 
     const layout = await page.evaluate(() => {
@@ -538,7 +538,6 @@ test.describe('body content links', () => {
       const shell = document.querySelector('[data-brand-shell]');
       const contentsFrame = document.querySelector('[data-brand-contents-frame]');
       const contents = document.querySelector('[data-brand-contents]');
-      const principles = document.querySelector('[data-brand-principles]');
       const colors = document.querySelector('[data-brand-color-list]');
       const preview = document.querySelector('[data-brand-preview]');
       const logoTabs = document.querySelector('[data-brand-logo-tabs-shell]');
@@ -548,7 +547,6 @@ test.describe('body content links', () => {
         !shell ||
         !contentsFrame ||
         !contents ||
-        !principles ||
         !colors ||
         !logoTabs ||
         !logoAssets ||
@@ -563,7 +561,6 @@ test.describe('body content links', () => {
         hasColorPreview: preview !== null,
         contentsWidth: contents.getBoundingClientRect().width,
         contentsFrameRight: contentsFrame.getBoundingClientRect().right,
-        principlesColumns: getComputedStyle(principles).gridTemplateColumns.split(' ').length,
         colorColumns: getComputedStyle(colors).gridTemplateColumns.split(' ').length,
         logoFrameColumns: getComputedStyle(logoFrame).gridTemplateColumns.split(' ').length,
         logoAssetColumns: [...logoAssets.querySelectorAll('[data-brand-logo-asset]')].map(
@@ -577,7 +574,6 @@ test.describe('body content links', () => {
     expect(audit.hasColorPreview).toBe(false);
     expect(audit.contentsWidth).toBeLessThanOrEqual(224);
     expect(audit.contentsFrameRight).toBeLessThanOrEqual(1180);
-    expect(audit.principlesColumns).toBe(1);
     expect(audit.colorColumns).toBe(2);
     expect(audit.logoFrameColumns).toBe(2);
     expect(audit.logoAssetColumns.length).toBeGreaterThan(0);
@@ -590,25 +586,17 @@ test.describe('body content links', () => {
     await page.waitForLoadState('networkidle');
 
     const audit = await page.evaluate(() => {
-      const principles = document.querySelector('[data-brand-principles]');
       const colorList = document.querySelector('[data-brand-color-list]');
       const shell = document.querySelector('[data-brand-shell]');
       const sections = [...document.querySelectorAll('[data-brand-section]')];
       const sectionHeaders = [...document.querySelectorAll('[data-brand-section-header]')];
-      if (
-        !principles ||
-        !colorList ||
-        !shell ||
-        sections.length === 0 ||
-        sectionHeaders.length === 0
-      ) {
+      if (!colorList || !shell || sections.length === 0 || sectionHeaders.length === 0) {
         throw new Error('Missing brand guide rhythm element');
       }
 
       const shellLeft = shell.getBoundingClientRect().left;
 
       return {
-        principlesColumns: getComputedStyle(principles).gridTemplateColumns.split(' ').length,
         colorColumns: getComputedStyle(colorList).gridTemplateColumns.split(' ').length,
         colorWidth: colorList.getBoundingClientRect().width,
         sectionHeadingOffset: sectionHeaders.map((header) => {
@@ -629,7 +617,6 @@ test.describe('body content links', () => {
       };
     });
 
-    expect(audit.principlesColumns).toBe(1);
     expect(audit.colorColumns).toBe(2);
     expect(audit.colorWidth).toBeLessThanOrEqual(1088);
     expect(audit.sectionHeadingOffset.every((offset) => Math.abs(offset) <= 1)).toBe(true);

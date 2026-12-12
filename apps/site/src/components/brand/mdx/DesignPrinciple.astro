@@ -1,0 +1,15 @@
+---
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+{/* The number comes from a CSS counter, so reordering needs no renumbering. */}
+<li
+  class="grid content-start gap-2 border-t-4 [counter-increment:principle] border-on-surface pt-4 before:text-label-lg before:text-on-surface-variant before:content-[counter(principle,decimal-leading-zero)]"
+>
+  <p class="text-title-md text-on-surface">{title}</p>
+  <div class="grid gap-2 [&_p]:max-w-none"><slot /></div>
+</li>

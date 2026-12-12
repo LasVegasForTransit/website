@@ -1,16 +1,14 @@
 ---
 import { Icon } from 'astro-icon/components';
 
-// A single guidance example: an accent-edged panel labeled Do or Don't.
-// `variant` carries the recommended/avoid state, so nothing is threaded
-// through the surrounding BrandGuidance wrapper.
+// A single guidance example: an accent-edged panel labeled Do or Don't. The
+// example text goes in the default slot.
 interface Props {
   variant: 'recommended' | 'avoid';
-  title?: string;
-  text: string;
+  title?: string | undefined;
 }
 
-const { variant, title, text } = Astro.props;
+const { variant, title } = Astro.props;
 
 const recommended = variant === 'recommended';
 const kind = recommended ? 'Do' : "Don't";
@@ -31,14 +29,14 @@ const iconClass = recommended ? 'text-primary-ink' : 'text-on-surface-variant';
   </div>
   <div class="grid gap-1">
     {title && <p class="text-title-md text-on-surface">{title}</p>}
-    <p
+    <div
       data-readable
       class:list={[
         'text-body-md text-pretty',
         title ? 'text-on-surface-variant' : 'text-on-surface',
       ]}
     >
-      {text}
-    </p>
+      <slot />
+    </div>
   </div>
 </article>

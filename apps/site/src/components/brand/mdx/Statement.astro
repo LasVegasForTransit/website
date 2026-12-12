@@ -1,0 +1,12 @@
+---
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<div class="border-l-[6px] border-primary bg-surface-container py-4 pr-5 pl-5">
+  <dt class="text-label-lg text-on-surface-variant">{label}</dt>
+  <dd class="mt-2 text-body-md text-on-surface"><slot /></dd>
+</div>

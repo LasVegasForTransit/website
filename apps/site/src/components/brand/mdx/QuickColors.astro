@@ -1,0 +1,25 @@
+---
+import { quickColors } from '../../../lib/brand-guide';
+---
+
+<ul class="grid gap-3">
+  {
+    quickColors.map((color) => (
+      <li class="flex items-start gap-3">
+        <span
+          class="mt-0.5 size-7 shrink-0 border border-outline-variant/25"
+          style={`background: ${color.hex}`}
+          aria-hidden="true"
+        />
+        <div>
+          <p class="text-title-sm">
+            {color.name} <span class="font-normal">{color.hex}</span>
+          </p>
+          <p data-readable class="text-body-sm text-on-surface-variant">
+            {color.use}
+          </p>
+        </div>
+      </li>
+    ))
+  }
+</ul>

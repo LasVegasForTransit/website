@@ -1,0 +1,12 @@
+---
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<article class="grid content-start gap-3 bg-surface-container p-5 md:p-6">
+  <p class="text-title-lg text-on-surface">{title}</p>
+  <slot />
+</article>

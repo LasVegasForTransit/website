@@ -1,0 +1,22 @@
+---
+import BrandExample from '../BrandExample.astro';
+
+const { caption } = Astro.props;
+---
+
+<BrandExample caption={caption}>
+  <div class="grid gap-5 sm:grid-cols-2" aria-hidden="true">
+    <div class="grid gap-3">
+      <p class="text-label-lg text-on-surface-variant">Wordmark</p>
+      <div class="grid min-h-32 place-items-center bg-[var(--paper)] p-6">
+        <img src="/brand/lvbt-wordmark.svg" alt="" class="w-full max-w-[18rem]" />
+      </div>
+    </div>
+    <div class="grid gap-3">
+      <p class="text-label-lg text-on-surface-variant">LVBT mark</p>
+      <div class="grid min-h-32 place-items-center bg-primary-soft p-6">
+        <img src="/brand/lvbt-logo.svg" alt="" class="size-24" />
+      </div>
+    </div>
+  </div>
+</BrandExample>

@@ -2,22 +2,24 @@
 import HeadingLink from '../components/HeadingLink.astro';
 import BrandContents from '../components/brand/BrandContents.astro';
 import BrandOnThisPage from '../components/brand/BrandOnThisPage.astro';
-import BrandSection from '../components/brand/BrandSection.astro';
+import H2 from '../components/brand/mdx/H2.astro';
+import P from '../components/brand/mdx/P.astro';
 import type { BrandContentsItem } from '../lib/brand-guide';
-import { brandPages, brandPrintPage, type BrandPage } from '../lib/brand-pages';
+import { brandPrintPage, getBrandPages, type BrandPage } from '../lib/brand-pages';
 import BaseLayout from './BaseLayout.astro';
 
 // Shell for every page of the brand guidelines: the left navigation, the h1,
-// an Introduction section (who the page is for, what it covers, key rules),
-// previous/next links, and the print stylesheet.
+// an Introduction section (why the topic matters, then key rules), the page
+// body, previous/next links, and the print stylesheet.
 
 interface Props {
   page: BrandPage;
-  /** In-page sections of the current page, listed under it in the navigation. */
+  /** In-page sections of the current page, listed in the right rail. */
   sections?: BrandContentsItem[];
 }
 
 const { page, sections = [] } = Astro.props;
+const brandPages = await getBrandPages();
 const isOverview = page.href === '/brand/';
 const isPrint = page.href === brandPrintPage.href;
 
@@ -56,40 +58,35 @@ const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Bra
     </header>
 
     <div data-brand-shell class="grid min-w-0 gap-14 lg:col-start-2">
-      <BrandSection id="introduction" title="Introduction">
-        <div class="grid gap-8">
-          {
-            page.intro.length > 0 && (
-              <div data-readable class="grid max-w-3xl gap-4 text-body-md text-on-surface-variant">
-                {page.intro.map((paragraph) => (
-                  <p>{paragraph}</p>
+      {
+        /* One prose column: Markdown elements in the page body share one
+           style each, and the rhythm rules below space them. */
+      }
+      <div data-brand-prose class="brand-prose min-w-0 text-on-surface-variant">
+        <H2 id="introduction">Introduction</H2>
+        {page.intro.map((paragraph) => <P>{paragraph}</P>)}
+        {
+          page.keyRules && (
+            <div
+              data-brand-key-rules
+              class="max-w-3xl border-l-4 border-primary bg-surface-container px-5 py-5 md:px-6"
+            >
+              <HeadingLink
+                id="introduction-key-rules"
+                as="h3"
+                label="Key rules"
+                class="text-title-lg scroll-mt-24"
+              />
+              <ul data-readable class="mt-3 grid list-disc gap-2 pl-5 text-body-md">
+                {page.keyRules.map((rule) => (
+                  <li>{rule}</li>
                 ))}
-              </div>
-            )
-          }
-          {
-            page.keyRules && (
-              <div
-                data-brand-key-rules
-                class="max-w-3xl border-l-4 border-primary bg-surface-container px-5 py-5 md:px-6"
-              >
-                <HeadingLink
-                  id="introduction-key-rules"
-                  as="h3"
-                  label="Key rules"
-                  class="text-headline-sm scroll-mt-24"
-                />
-                <ul data-readable class="mt-3 grid list-disc gap-2 pl-5 text-body-md">
-                  {page.keyRules.map((rule) => (
-                    <li>{rule}</li>
-                  ))}
-                </ul>
-              </div>
-            )
-          }
-        </div>
-      </BrandSection>
-      <slot />
+              </ul>
+            </div>
+          )
+        }
+        <slot />
+      </div>
 
       {
         (previous || next) && (
@@ -129,6 +126,37 @@ const title = isOverview || isPrint ? 'Brand Guidelines' : `${page.title} · Bra
 </BaseLayout>
 
 <style is:global>
+  /* Vertical rhythm for brand page bodies. MDX renders a flat list of
+     headings, paragraphs, and blocks, so spacing comes from what follows
+     what: wide gaps before a section, tight gaps under a heading. */
+  .brand-prose > * + * {
+    margin-top: 1rem;
+  }
+
+  .brand-prose > :not(p, ul, ol, h2, h3, h4) {
+    margin-top: 1.75rem;
+  }
+
+  .brand-prose > h2 {
+    margin-top: 4.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  }
+
+  .brand-prose > h3 {
+    margin-top: 2.75rem;
+  }
+
+  .brand-prose > :is(h2, h3, h4) + * {
+    margin-top: 0.75rem;
+  }
+
+  .brand-prose > :first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
   /* Brand guide print layout. /brand/print/ prints as a reference manual and
      each topic page prints on its own. is:global because the [data-brand-*]
      elements render inside brand/* components, which a scoped block here

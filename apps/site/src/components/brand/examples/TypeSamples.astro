@@ -1,0 +1,34 @@
+---
+import { typeSamples } from '../../../lib/brand-type';
+
+// Specimens for the named type sizes, in the order given.
+interface Props {
+  sizes: string[];
+}
+
+const { sizes } = Astro.props;
+const samples = sizes.map((name) => {
+  const sample = typeSamples.find((item) => item.name === name);
+  if (!sample) throw new Error(`Unknown type size: ${name}`);
+  return sample;
+});
+---
+
+<div class="grid min-w-0 gap-4">
+  {
+    samples.map((sample) => (
+      <article class="bg-surface-container p-5 md:p-6">
+        <div class="grid gap-5">
+          <p class={`${sample.className} text-balance`}>{sample.sample}</p>
+          <div data-readable class="min-w-0">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p class="text-title-sm">{sample.name}</p>
+              <p class="text-label-md text-on-surface-variant">{sample.spec}</p>
+            </div>
+            <p class="mt-2 text-body-sm text-on-surface-variant">{sample.use}</p>
+          </div>
+        </div>
+      </article>
+    ))
+  }
+</div>

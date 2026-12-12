@@ -1,0 +1,26 @@
+---
+import { render } from 'astro:content';
+import { brandMdxComponents } from '../../components/brand/mdx/components';
+import BrandLayout from '../../layouts/BrandLayout.astro';
+import { getBrandPages, type BrandPage } from '../../lib/brand-pages';
+
+// Every page of the brand guidelines, from src/content/brand/. The overview
+// (index.mdx) is /brand/ and each other file is /brand/<name>/.
+export async function getStaticPaths() {
+  const pages = await getBrandPages();
+  return pages.map((page) => ({
+    params: { slug: page.entry!.id === 'index' ? undefined : page.entry!.id },
+    props: { page },
+  }));
+}
+
+const { page } = Astro.props as { page: BrandPage };
+const { Content, headings } = await render(page.entry!);
+const sections = headings
+  .filter((heading) => heading.depth === 2)
+  .map((heading) => ({ id: heading.slug, label: heading.text }));
+---
+
+<BrandLayout page={page} sections={sections}>
+  <Content components={brandMdxComponents} />
+</BrandLayout>
