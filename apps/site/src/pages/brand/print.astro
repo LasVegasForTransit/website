@@ -21,7 +21,7 @@ import { slugify } from '../../lib/slugify';
 const items = [
   brandSections.quickStart,
   brandSections.about,
-  { id: 'name', label: 'Messaging', children: brandSections.name },
+  { id: 'name', label: 'Describing LVBT', children: brandSections.name },
   { id: 'logos', label: 'Logos', children: brandSections.logos },
   { id: 'color', label: 'Color', children: brandSections.color },
   {
@@ -35,10 +35,13 @@ const items = [
   {
     id: 'voice',
     label: 'Voice',
-    children: voiceGuidelines.map((item) => ({
-      id: `voice-${slugify(item.title)}`,
-      label: item.title,
-    })),
+    children: [
+      ...voiceGuidelines.map((item) => ({
+        id: `voice-${slugify(item.title)}`,
+        label: item.title,
+      })),
+      { id: 'voice-words-to-use', label: 'Words to use' },
+    ],
   },
   { id: 'layout', label: 'Layout and spacing', children: brandSections.layout },
   { id: 'visual-style', label: 'Visual style', children: brandSections.visualStyle },

@@ -23,34 +23,6 @@ export const quickColors = [
   },
 ];
 
-/** LVBT's core message, in one sentence. */
-export const coreMessage =
-  'Las Vegas can be a place where owning a car is optional, and frequent transit and smart land use will get us there.';
-
-/** The points most LVBT material makes, each with the reason behind it. */
-export const messagePoints = [
-  {
-    point: 'Transit should come often enough that you do not need a schedule.',
-    detail:
-      'A bus every 15 minutes or better lets people show up and go. Infrequent service is what makes transit hard to rely on.',
-  },
-  {
-    point: 'Homes, jobs, and shops belong near transit.',
-    detail:
-      'Zoning and development decisions determine whether people can walk to a stop. Transit works best where people live and work close to it.',
-  },
-  {
-    point: 'Transit needs stable funding.',
-    detail:
-      'Service depends on money to run buses, not only money to build projects. Cuts happen when operating funds run short.',
-  },
-  {
-    point: 'Riders should help decide.',
-    detail:
-      'The people who ride and live along a route know what needs to change. LVBT brings them to the meetings where decisions are made.',
-  },
-];
-
 /** Words LVBT uses, the words it avoids, and why. */
 export const messageTerms = [
   {
@@ -201,9 +173,6 @@ export const brandSections = {
     children: [{ id: 'principles', label: 'Personality' }],
   },
   name: [
-    { id: 'name-core', label: 'Core message' },
-    { id: 'name-points', label: 'Key points' },
-    { id: 'name-terms', label: 'Words to use' },
     { id: 'name-usage', label: 'Writing the name' },
     { id: 'name-mission', label: 'Mission' },
     { id: 'name-boilerplate', label: 'Descriptions' },
