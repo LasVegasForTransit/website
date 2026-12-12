@@ -2,6 +2,7 @@
 import { navMain } from '../../lib/site';
 import { t } from '@lasvegasfortransit/platform-core/messages';
 import ProfileIcon from './ProfileIcon.astro';
+import { Icon } from 'astro-icon/components';
 
 const normalizePath = (value: string) => {
   const normalized = value.replace(/\/$/, '');
@@ -55,36 +56,40 @@ const tabletNavigation = new Set(['/programs/', '/events/']);
           type="button"
           role="menuitem"
           tabindex="-1"
-          class="block w-full px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none"
+          class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none"
           data-brand-copy="/brand/lvbt-wordmark.svg"
         >
-          Copy logo as SVG
+          <Icon name="mdi:content-copy" class="size-4 shrink-0" aria-hidden="true" />
+          <span data-brand-label>Copy logo as SVG</span>
         </button>
         <a
           role="menuitem"
           tabindex="-1"
-          class="block w-full px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none"
+          class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none"
           href="/brand/lvbt-wordmark.svg"
           download
         >
-          Download logo (SVG)
+          <Icon name="mdi:download" class="size-4 shrink-0" aria-hidden="true" />
+          <span data-brand-label>Download logo (SVG)</span>
         </a>
         <a
           role="menuitem"
           tabindex="-1"
-          class="block w-full px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none"
+          class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none"
           href="/brand/lvbt-wordmark-2048.png"
           download
         >
-          Download logo (PNG)
+          <Icon name="mdi:image-outline" class="size-4 shrink-0" aria-hidden="true" />
+          <span data-brand-label>Download logo (PNG)</span>
         </a>
         <a
           role="menuitem"
           tabindex="-1"
-          class="block w-full px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none border-t border-outline-variant/30"
+          class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold no-underline hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface focus-visible:outline-none border-t border-outline-variant/30"
           href="/brand/"
         >
-          Brand guide
+          <Icon name="mdi:palette-outline" class="size-4 shrink-0" aria-hidden="true" />
+          <span data-brand-label>Brand guide</span>
         </a>
       </div>
       <p class="sr-only" aria-live="polite" data-brand-status></p>

@@ -1,4 +1,4 @@
-import { EVENT_CATEGORIES, eventCategory } from './event-category';
+import { ALL_EVENTS_ICON, EVENT_CATEGORIES, eventCategory } from './event-category';
 import { pastWhereLabel, whereLabel, type EventLocation } from './event-format';
 import { formatEventTimeLabel, TIMEZONE } from './event-time';
 import { splitEvents } from './event-window';
@@ -61,13 +61,15 @@ function filterButtonsHtml(list: readonly EventRowEntry[]): string {
   if (counts.size < 2) return '';
   const chip =
     'press inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-2 border-outline px-3 py-1.5 text-sm font-semibold hover:bg-on-surface hover:text-surface focus-visible:bg-on-surface focus-visible:text-surface aria-pressed:bg-on-surface aria-pressed:text-surface';
+  const icon = (body: string) =>
+    `<svg viewBox="0 0 24 24" class="size-4 shrink-0" aria-hidden="true" focusable="false">${body}</svg>`;
   const buttons = EVENT_CATEGORIES.filter(({ key }) => counts.has(key))
     .map(
-      ({ key, label }) =>
-        `<button type="button" class="${chip}" data-event-filter="${key}" aria-pressed="false">${escapeHtml(label)} <span class="font-normal opacity-75">${String(counts.get(key))}</span></button>`,
+      ({ key, label, icon: body }) =>
+        `<button type="button" class="${chip}" data-event-filter="${key}" aria-pressed="false">${icon(body)}${escapeHtml(label)} <span class="font-normal opacity-75">${String(counts.get(key))}</span></button>`,
     )
     .join('');
-  return `<div role="group" aria-label="Show only" class="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:mb-10 md:flex-wrap md:overflow-visible md:px-0 md:pb-0" data-event-filters><button type="button" class="${chip}" data-event-filter="" aria-pressed="true">All events <span class="font-normal opacity-75">${String(list.length)}</span></button>${buttons}</div>`;
+  return `<div role="group" aria-label="Show only" class="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:mb-10 md:flex-wrap md:overflow-visible md:px-0 md:pb-0" data-event-filters><button type="button" class="${chip}" data-event-filter="" aria-pressed="true">${icon(ALL_EVENTS_ICON)}All events <span class="font-normal opacity-75">${String(list.length)}</span></button>${buttons}</div>`;
 }
 
 export function eventRowsHtml(entries: readonly EventRowEntry[], past: boolean): string {
