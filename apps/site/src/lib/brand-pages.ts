@@ -50,8 +50,7 @@ export const brandPages: BrandPage[] = [
     title: 'Messaging',
     summary: 'What LVBT says, and the words it uses to say it.',
     intro: [
-      'LVBT’s message is that Las Vegas can be a place where owning a car is optional, and that frequent transit and smart land use will get us there.',
-      'Every post, flyer, and piece of testimony should connect to that message, make one of the key points below, and use the same words for the same things.',
+      'LVBT argues for a Las Vegas Valley where people can get around without needing a car. Every post, flyer, and piece of testimony makes that case with one of the key points below, using the same words for the same things.',
     ],
     keyRules: [
       'Connect every piece to the core message: getting around the Las Vegas Valley without needing a car.',
