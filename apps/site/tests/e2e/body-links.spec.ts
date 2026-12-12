@@ -425,7 +425,7 @@ test.describe('body content links', () => {
     const pages = [
       { path: '/brand/', heading: 'Brand Guidelines' },
       { path: '/brand/logos/', heading: 'Logos' },
-      { path: '/brand/messaging/', heading: 'Messaging' },
+      { path: '/brand/describing-lvbt/', heading: 'Describing LVBT' },
       { path: '/brand/voice/', heading: 'Voice' },
       { path: '/brand/color/', heading: 'Color' },
       { path: '/brand/typography/', heading: 'Typography' },
@@ -456,7 +456,7 @@ test.describe('body content links', () => {
     await page.goto('/brand/logos/');
     await expect(page.locator('[data-brand-logo-kit]')).toBeVisible();
     await expect(page.locator('main a[download^="lvbt-"]')).toHaveCount(16);
-    await page.goto('/brand/messaging/');
+    await page.goto('/brand/describing-lvbt/');
     await expect(page.locator('[data-brand-mission]')).toBeVisible();
     await expect(page.locator('[data-brand-facts] dt')).toHaveCount(6);
     await expect(page.locator('[data-brand-boilerplate] dd')).toHaveCount(2);
