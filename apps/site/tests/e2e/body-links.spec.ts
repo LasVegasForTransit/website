@@ -458,7 +458,7 @@ test.describe('body content links', () => {
     await expect(page.locator('main a[download^="lvbt-"]')).toHaveCount(16);
     await page.goto('/brand/messaging/');
     await expect(page.locator('[data-brand-mission]')).toBeVisible();
-    await expect(page.locator('[data-brand-facts] dt')).toHaveCount(8);
+    await expect(page.locator('[data-brand-facts] dt')).toHaveCount(6);
     await expect(page.locator('[data-brand-boilerplate] dd')).toHaveCount(2);
   });
 
