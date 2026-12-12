@@ -1,0 +1,26 @@
+---
+// A screenshot of real LVBT material, framed, with a caption that says what
+// it shows. Phone screenshots stay at phone width so they are not blown up.
+interface Props {
+  src: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
+}
+
+const { src, alt, caption, width, height } = Astro.props;
+---
+
+<figure data-brand-example class="grid max-w-sm gap-3">
+  <img
+    src={src}
+    alt={alt}
+    width={width}
+    height={height}
+    loading="lazy"
+    decoding="async"
+    class="h-auto w-full border border-outline"
+  />
+  <figcaption data-readable class="text-body-sm text-on-surface-variant">{caption}</figcaption>
+</figure>
