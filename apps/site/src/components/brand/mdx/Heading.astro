@@ -1,0 +1,21 @@
+---
+import HeadingLink from '../../HeadingLink.astro';
+
+// A heading in a brand guide page body. Markdown `##` and `###` render
+// through this with one fixed style per level, so every page uses the same
+// type sizes. The print guide passes a lower level, since there each topic
+// page sits under its own h2.
+interface Props {
+  as: 'h2' | 'h3' | 'h4';
+  id?: string;
+}
+
+const { as, id } = Astro.props;
+const styles = {
+  h2: 'text-headline-md text-on-surface scroll-mt-24',
+  h3: 'text-title-lg text-on-surface scroll-mt-24',
+  h4: 'text-title-md text-on-surface scroll-mt-24',
+};
+---
+
+<HeadingLink as={as} id={id} label="" class={styles[as]}><slot /></HeadingLink>

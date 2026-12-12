@@ -560,7 +560,7 @@ test.describe('print layout', () => {
 
     const fragmentation = await page.evaluate(() => {
       const sectionGrid = document.querySelector('[data-brand-section-flow]');
-      const normalArticle = document.querySelector('[data-brand-principle]');
+      const normalArticle = document.querySelector('[data-brand-audiences] article');
       const protectedExample = document.querySelector('[data-brand-example]');
       if (!sectionGrid || !normalArticle || !protectedExample) {
         throw new Error('Missing brand print fragmentation element');

@@ -1,0 +1,7 @@
+---
+// A list of labeled statements to quote word for word, such as the mission or
+// a standard description. Holds Statement items.
+const { class: _class, ...attrs } = Astro.props;
+---
+
+<dl class="grid max-w-3xl gap-4" {...attrs}><slot /></dl>

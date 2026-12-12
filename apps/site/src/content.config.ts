@@ -278,7 +278,24 @@ const features = defineCollection({
     }),
 });
 
+// The brand guidelines under /brand/. One MDX file per page: the frontmatter
+// holds the page's navigation label, tagline, introduction, and key rules, and
+// the body holds the rest of the page. src/pages/brand/[...slug].astro renders
+// it with the components in src/components/brand/mdx/.
+const brand = defineCollection({
+  loader: glob({ pattern: '*.mdx', base: './src/content/brand' }),
+  schema: z.object({
+    title: z.string(),
+    label: z.string(),
+    summary: z.string(),
+    order: z.number(),
+    intro: z.array(z.string()).min(1),
+    keyRules: z.array(z.string()).optional(),
+  }),
+});
+
 export const collections = {
+  brand,
   features,
   docs,
   events,

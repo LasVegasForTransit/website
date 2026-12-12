@@ -1,55 +1,37 @@
 ---
-import Color from '../../components/brand/sections/Color.astro';
-import Layout from '../../components/brand/sections/Layout.astro';
-import Logos from '../../components/brand/sections/Logos.astro';
-import NameUsage from '../../components/brand/sections/NameUsage.astro';
-import Overview from '../../components/brand/sections/Overview.astro';
-import QuickStart from '../../components/brand/sections/QuickStart.astro';
-import Typography from '../../components/brand/sections/Typography.astro';
-import VisualStyle from '../../components/brand/sections/VisualStyle.astro';
-import Voice from '../../components/brand/sections/Voice.astro';
+import { render } from 'astro:content';
+import BrandSection from '../../components/brand/BrandSection.astro';
+import { brandPrintMdxComponents } from '../../components/brand/mdx/components';
+import P from '../../components/brand/mdx/P.astro';
 import BrandLayout from '../../layouts/BrandLayout.astro';
-import { brandSections } from '../../lib/brand-guide';
-import { brandPrintPage } from '../../lib/brand-pages';
-import { typeFamilies } from '../../lib/brand-type';
-import { voiceSections } from '../../lib/brand-voice';
-import { slugify } from '../../lib/slugify';
+import { brandPrintPage, getBrandPages } from '../../lib/brand-pages';
 
-// Every section of the guide on one page, in the topic pages' order, so the
-// whole guide prints or saves as one PDF.
-// Only the top-level sections go in the navigation; the full list would bury the page links.
-const items = [
-  brandSections.about,
-  brandSections.quickStart,
-  { id: 'logos', label: 'Logos', children: brandSections.logos },
-  {
-    id: 'voice',
-    label: 'Voice',
-    children: voiceSections,
-  },
-  { id: 'name', label: 'Describing LVBT', children: brandSections.name },
-  { id: 'color', label: 'Color', children: brandSections.color },
-  {
-    id: 'typography',
-    label: 'Typography',
-    children: typeFamilies.map((family) => ({
-      id: `typography-${slugify(family.name)}`,
-      label: family.name,
-    })),
-  },
-  { id: 'layout', label: 'Layout and spacing', children: brandSections.layout },
-  { id: 'visual-style', label: 'Visual style', children: brandSections.visualStyle },
-];
+// Every page of the guide on one page, in the topic pages' order, so the whole
+// guide prints or saves as one PDF. Each page becomes a section with its own
+// h2, so its headings render one level lower than on the topic page.
+const pages = await Promise.all(
+  (await getBrandPages()).map(async (page) => ({
+    page,
+    id: page.entry!.id === 'index' ? 'overview' : page.entry!.id,
+    Content: (await render(page.entry!)).Content,
+  })),
+);
 ---
 
-<BrandLayout page={brandPrintPage} sections={items.map(({ id, label }) => ({ id, label }))}>
-  <Overview />
-  <QuickStart />
-  <Logos />
-  <Voice />
-  <NameUsage />
-  <Color />
-  <Typography />
-  <Layout />
-  <VisualStyle />
+<BrandLayout
+  page={brandPrintPage}
+  sections={pages.map(({ page, id }) => ({ id, label: page.label }))}
+>
+  {
+    pages.map(({ page, id, Content }) => (
+      <BrandSection id={id} title={id === 'overview' ? 'Overview' : page.title}>
+        <div data-brand-prose class="brand-prose text-on-surface-variant">
+          {page.intro.map((paragraph) => (
+            <P>{paragraph}</P>
+          ))}
+          <Content components={brandPrintMdxComponents} />
+        </div>
+      </BrandSection>
+    ))
+  }
 </BrandLayout>
