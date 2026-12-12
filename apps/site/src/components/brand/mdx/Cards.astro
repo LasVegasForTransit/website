@@ -1,0 +1,6 @@
+---
+// A two-column grid of Card items.
+const { class: _class, ...attrs } = Astro.props;
+---
+
+<div class="grid max-w-4xl gap-4 md:grid-cols-2" {...attrs}><slot /></div>

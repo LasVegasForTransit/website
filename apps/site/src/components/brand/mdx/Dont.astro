@@ -1,0 +1,7 @@
+---
+import BrandGuidanceCard from '../BrandGuidanceCard.astro';
+
+const { title } = Astro.props;
+---
+
+<BrandGuidanceCard variant="avoid" title={title}><slot /></BrandGuidanceCard>

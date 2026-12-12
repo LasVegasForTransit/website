@@ -1,0 +1,14 @@
+---
+import BrandExample from '../BrandExample.astro';
+
+const { caption } = Astro.props;
+---
+
+<BrandExample caption={caption}>
+  <div
+    class="mx-auto grid max-w-xs place-items-center border border-dashed border-on-surface/30 p-8"
+    aria-hidden="true"
+  >
+    <img src="/brand/lvbt-logo.svg" alt="" class="size-24" />
+  </div>
+</BrandExample>

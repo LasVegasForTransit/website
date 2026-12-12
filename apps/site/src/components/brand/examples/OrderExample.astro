@@ -1,0 +1,30 @@
+---
+import BrandExample from '../BrandExample.astro';
+
+const { caption } = Astro.props;
+---
+
+<BrandExample caption={caption}>
+  <ol class="grid gap-4" aria-hidden="true">
+    <li class="flex items-baseline gap-4">
+      <span class="text-label-md text-on-surface-variant">01</span>
+      <span class="text-title-md">Message</span>
+    </li>
+    <li class="flex items-baseline gap-4">
+      <span class="text-label-md text-on-surface-variant">02</span>
+      <span class="text-body-md text-on-surface-variant">Context</span>
+    </li>
+    <li class="flex items-baseline gap-4">
+      <span class="text-label-md text-on-surface-variant">03</span>
+      <span class="text-body-md text-on-surface-variant">Proof</span>
+    </li>
+    <li class="flex items-center gap-4">
+      <span class="text-label-md text-on-surface-variant">04</span>
+      <span
+        class="text-title-sm inline-flex items-center gap-2 bg-on-surface px-3 py-2 text-surface"
+      >
+        Action
+      </span>
+    </li>
+  </ol>
+</BrandExample>

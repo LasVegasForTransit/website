@@ -1,0 +1,16 @@
+---
+import { colors } from '../../../lib/brand-guide';
+import BrandColorCard from '../BrandColorCard.astro';
+---
+
+<div class="min-w-0">
+  <div data-brand-color-list class="grid max-w-5xl gap-3 lg:grid-cols-2">
+    {colors.map((color) => <BrandColorCard color={color} />)}
+  </div>
+  <p
+    data-brand-color-status
+    class="mt-4 min-h-[1.5rem] text-body-sm text-on-surface-variant"
+    aria-live="polite"
+  >
+  </p>
+</div>

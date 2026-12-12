@@ -1,0 +1,24 @@
+---
+import BrandExample from '../BrandExample.astro';
+
+const { caption } = Astro.props;
+---
+
+<BrandExample caption={caption}>
+  <dl class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <dt class="text-title-md">LVBT mark</dt>
+      <dd class="mt-2 text-body-sm text-on-surface-variant">
+        Minimum digital size: <strong class="font-bold text-on-surface">40px</strong>. For print,
+        keep it at least <strong class="font-bold text-on-surface">0.45 in</strong> wide.
+      </dd>
+    </div>
+    <div>
+      <dt class="text-title-md">Wordmark</dt>
+      <dd class="mt-2 text-body-sm text-on-surface-variant">
+        Minimum digital width: <strong class="font-bold text-on-surface">180px</strong>. For print,
+        keep it at least <strong class="font-bold text-on-surface">1.6 in</strong> wide.
+      </dd>
+    </div>
+  </dl>
+</BrandExample>

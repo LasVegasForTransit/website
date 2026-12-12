@@ -1,0 +1,51 @@
+---
+title: Color
+label: Color
+summary: LVBT’s colors and where each one goes.
+order: 3
+intro:
+  - Color is often the first thing people recognize in LVBT material, and it points readers to the
+    action LVBT wants them to take.
+  - LVBT uses an off-white called Paper and a near-black called Ink for most of a design, and a
+    bright orange called Ember for the few things that need attention.
+keyRules:
+  - Use Paper and Ink for most of a design. Use Ember only for buttons and key points.
+  - Put Ink text on Ember, not white.
+  - For orange text, use Ember dark.
+---
+
+## Color pairs
+
+Each card shows a background color with the text color that is readable on it. Use these pairs
+instead of choosing a text color by eye. Select a card to copy its hex code.
+
+<ColorCards />
+
+Building for the website? The full list of color tokens, with light and dark values, is in the
+[design tokens reference](https://github.com/LasVegasForTransit/website/blob/main/docs/reference/design-tokens.md).
+
+## Color in practice
+
+Most of a design is Paper and Ink. Ember marks what readers should notice first.
+
+<ColorSamples>
+  <ColorSample tone="primary" title="Ember">
+    For the main button, an urgent fact, or the selected option.
+  </ColorSample>
+  <ColorSample tone="primary-container" title="Light orange">
+    For notes and callouts that need some color.
+  </ColorSample>
+  <ColorSample tone="surface" title="Orange text">
+    Use <span class="text-primary-ink">Ember dark</span> for orange words on a light background.
+  </ColorSample>
+</ColorSamples>
+
+<Guidance>
+  <Do title="Use the color pairs as shown">
+    Make most of the design Paper and Ink, add Ember where readers should look, and use the text
+    color listed on each card.
+  </Do>
+  <Dont title="Don’t fill the page with orange">
+    When everything is orange, nothing stands out. Never put orange text on an orange background.
+  </Dont>
+</Guidance>
