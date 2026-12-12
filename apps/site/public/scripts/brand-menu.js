@@ -62,9 +62,10 @@
       const svg = await (await fetch(copy.dataset.brandCopy)).text();
       await navigator.clipboard.writeText(svg);
       if (status) status.textContent = 'Logo SVG copied.';
-      copy.textContent = 'Copied';
+      const label = copy.querySelector('[data-brand-label]');
+      if (label) label.textContent = 'Copied';
       setTimeout(() => {
-        copy.textContent = 'Copy logo as SVG';
+        if (label) label.textContent = 'Copy logo as SVG';
         close(true);
       }, 900);
     } catch {

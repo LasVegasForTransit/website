@@ -77,9 +77,12 @@ void test('the full event lists offer one filter per kind of event', () => {
     'upcoming',
     now,
   );
-  assert.match(html, /data-event-filter="" aria-pressed="true">All events/);
-  assert.match(html, /data-event-filter="lvbt-meetings" aria-pressed="false">LVBT meetings/);
-  assert.match(html, /data-event-filter="socials" aria-pressed="false">Socials/);
+  assert.match(html, /data-event-filter="" aria-pressed="true"><svg[^]*?<\/svg>All events/);
+  assert.match(
+    html,
+    /data-event-filter="lvbt-meetings" aria-pressed="false"><svg[^]*?<\/svg>LVBT meetings/,
+  );
+  assert.match(html, /data-event-filter="socials" aria-pressed="false"><svg[^]*?<\/svg>Socials/);
   assert.match(html, /data-event-category="lvbt-meetings"/);
   const single = renderEventsListBody(
     [entry('a', 'LVBT General Member Meeting', '2026-12-14T02:00:00Z')],
