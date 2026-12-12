@@ -10,6 +10,7 @@ intro:
     one large element stands out.
 keyRules:
   - Put the main point first, then the details, then the action.
+  - Keep wide margins. Nothing important within 5% of the edge.
   - Left-align by default. Center only a short line, like a single stat.
   - Keep related items close together, and separate groups with more space.
   - 'Use one strong element per piece: a large headline, a large area of orange, or one photo.'
@@ -20,7 +21,8 @@ keyRules:
 **Start with the message.** Put the headline, fact, date, or ask at the top left, where readers look
 first. No decoration should be bigger than the message.
 
-**Read top to bottom.** Use columns only to compare things side by side.
+**Read top to bottom.** Use columns only to compare things side by side, or to set a secondary list
+beside the main message.
 
 **End with the action.** Put the button, link, or QR code last, right after the text it belongs to.
 
@@ -29,7 +31,51 @@ first. No decoration should be bigger than the message.
   width={780}
   height={720}
   alt="The top of the LVBT home page on a phone: a large headline with one orange word, a sentence of context, then a Get involved button and an About LVBT link."
-  caption="The LVBT home page: the message, one line of context, then the action."
+  caption="The LVBT home page on a phone: the message, one line of context, then the action."
+/>
+
+## Composition
+
+Every piece has one focal point: the thing a reader sees from across a room or in a fast scroll. It
+is usually the headline. Everything else is smaller, quieter, and arranged around it.
+
+- **One focal point.** Make the most important element clearly the largest. If two things compete,
+  shrink one.
+- **Big contrast in size.** Set the headline at least twice the size of the body text. Small
+  differences in size look like mistakes.
+- **One accent.** Use orange on one word, one number, or one button, not several.
+- **Leave space empty.** About a third of a piece should be empty background. Empty space is what
+  makes the focal point stand out.
+
+<Screenshot
+  wide
+  src="/brand/examples/home-desktop.webp"
+  width={1280}
+  height={640}
+  alt="The LVBT home page on a laptop: a very large headline on the left with one orange word, and a smaller Take part list on the right, separated by a thin line."
+  caption="The headline is the focal point. The Take part list is smaller and set to the side, so it supports the message instead of competing with it."
+/>
+
+## Grid and margins
+
+Line everything up on a few shared edges. Readers notice when a block sits slightly off, even if
+they cannot say why.
+
+- **Margins.** Keep text and logos at least 5% of the width away from every edge of a flyer, slide,
+  or graphic. On the website, the page edge is 20px on phones and grows to 48px on wide screens.
+- **One left edge.** Start headings, text, and buttons on the same left edge. Indent only lists.
+- **Columns.** Use one column on phones and on most graphics. Use two columns only when the second
+  one holds something secondary, like a list of events beside a headline.
+- **Line length.** Keep paragraphs to about 60–75 characters per line. Longer lines are hard to
+  follow. On the website, long text is capped at 68 characters.
+
+<Screenshot
+  src="/og-default.png"
+  width={1200}
+  height={630}
+  alt="LVBT’s link preview image: the LVBT mark on the left and the organization name and tagline on the right, on a near-black background with wide empty margins."
+  caption="LVBT’s link preview image. The mark and the name share a top edge, and the margins are wide on every side."
+  wide
 />
 
 ## Alignment
@@ -39,8 +85,6 @@ to read on flyers, slides, and social graphics.
 
 Center only one short line, such as a campaign slogan, a single number, or one button. Never center
 a paragraph.
-
-<AlignmentExample caption="Left-align by default. Center only one short line." />
 
 <Guidance>
   <Do title="Left-align and lead with the point">
@@ -53,26 +97,65 @@ a paragraph.
 
 ## Spacing
 
-Put related items close together and leave more space between groups. Leave large gaps between
-sections and small gaps between items in the same group.
+Space shows what belongs together. Put related items close together and leave more space between
+groups. Use a dividing line only when space alone does not separate two groups, and never put two
+lines in a row.
 
-Use a dividing line only when space alone does not separate two groups. Never put two lines in a
-row.
+### Spacing scale
 
-<SpacingExample caption="Large gaps between sections, small gaps within a group." />
+Use these steps instead of measuring by eye. Each step up separates a larger group. The token is the
+Tailwind spacing class used on the website.
 
-## Actions
+<BrandTable
+  data-brand-table="spacing"
+  stack={false}
+  columns={['Space', 'Token', 'Use it between']}
+  rows={[
+    ['4px', '1', 'An icon and its label'],
+    ['8px', '2', 'A heading and its date or label'],
+    ['16px', '4', 'Paragraphs, and items in a list'],
+    ['24px', '6', 'Cards in a grid'],
+    ['48px', '12', 'Groups inside a section'],
+    ['80px', '20', 'Sections of a page'],
+  ]}
+/>
 
-Put each button right after the text it belongs to, lined up with that text’s left edge. Center a
-button only under a centered line.
+### Spacing on printed and social pieces
+
+For flyers, slides, and graphics, base spacing on the size of the body text instead of pixels. Leave
+one line of space between paragraphs, two lines between groups, and four lines or more above a new
+section or the action.
 
 <Screenshot
   src="/brand/examples/home-take-part.webp"
   width={780}
   height={900}
-  alt="Two items from the LVBT home page, each with a heading, a short description, and a link right under the description."
-  caption="Each link sits right under the text it belongs to, on the same left edge."
+  alt="Two items from the LVBT home page, each with a date or heading, a short description, and a link right under the description."
+  caption="Inside each item the gaps are small. Between the two items the gap is larger, so each reads as one group."
 />
+
+## Formats
+
+Set up each piece at the right size from the start, so nothing important gets cropped.
+
+<BrandTable
+  data-brand-table="formats"
+  stack={false}
+  columns={['Format', 'Size', 'Keep clear']}
+  rows={[
+    ['Instagram post', '1080 × 1350 px', '64px on every side'],
+    ['Instagram story', '1080 × 1920 px', 'Top and bottom 250px'],
+    ['Link preview', '1200 × 630 px', '64px on every side'],
+    ['Slide', '1920 × 1080 px', '96px on every side'],
+    ['Flyer', '8.5 × 11 in', '0.5 in on every side'],
+  ]}
+/>
+
+## Actions
+
+Put each button right after the text it belongs to, lined up with that text’s left edge. Center a
+button only under a centered line. Give the action space above it, so it reads as the next step and
+not as part of the paragraph.
 
 ## Visual style
 
@@ -90,13 +173,17 @@ off-white or near-black, with one large headline, large area of orange, or photo
 
 ### Inspiration
 
-Two Instagram accounts LVBT design draws from.
+Two outlets LVBT design draws from. Follow the links to see their Instagram posts.
 
 <Inspirations>
   <Inspiration
     handle="@so.informed"
     role="Clean and structured"
     href="https://www.instagram.com/so.informed/"
+    image="/brand/examples/inspiration-so-informed.webp"
+    width={800}
+    height={970}
+    alt="A So Informed explainer: a plain headline, short bold labels such as The case and Background, and highlighted case names."
   >
     A news account that explains issues with well-organized text and little decoration.
   </Inspiration>
@@ -104,6 +191,10 @@ Two Instagram accounts LVBT design draws from.
     handle="@perfectunion"
     role="Bold and vibrant"
     href="https://www.instagram.com/perfectunion/"
+    image="/brand/examples/inspiration-perfect-union.webp"
+    width={1280}
+    height={950}
+    alt="The More Perfect Union website: a large serif headline beside a bold video thumbnail, and a full-width purple sign-up band in large condensed capitals."
   >
     More Perfect Union, a labor news outlet that uses large type and strong color on serious topics.
   </Inspiration>
