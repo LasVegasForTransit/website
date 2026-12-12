@@ -37,7 +37,7 @@ const { id, title, lede, headless = false } = Astro.props;
     {
       !headless && lede && (
         <div data-brand-section-intro>
-          <p data-readable class="text-body-lg max-w-xl text-pretty">
+          <p data-readable class="text-body-md max-w-2xl text-on-surface-variant text-pretty">
             {lede}
           </p>
           <slot name="intro-extra" />
