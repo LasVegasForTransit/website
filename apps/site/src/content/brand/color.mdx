@@ -1,51 +1,85 @@
 ---
 title: Color
 label: Color
-summary: LVBT’s colors and where each one goes.
+summary: LVBT’s color roles and where each one goes.
 order: 3
 intro:
-  - Color is often the first thing people recognize in LVBT material, and it points readers to the
-    action LVBT wants them to take.
-  - LVBT uses an off-white called Paper and a near-black called Ink for most of a design, and a
-    bright orange called Ember for the few things that need attention.
+  - LVBT talks to riders on a bus bench, officials in a hearing room, and neighbors scrolling past a
+    post. Color has to work in all three places. It makes LVBT recognizable at a glance, and it
+    points every reader to the one thing LVBT wants them to notice or do.
+  - The palette is small on purpose. An off-white surface and near-black text make materials easy to
+    read and cheap to print. One bright orange, the primary color, marks what matters. Because it
+    appears sparingly, readers learn that orange means “look here.”
+  - Each color has a role, such as primary or surface, instead of a name to memorize. Pick the role
+    for the job, and the right color follows on the website, in print, and in social graphics.
 keyRules:
-  - Use Paper and Ink for most of a design. Use Ember only for buttons and key points.
-  - Put Ink text on Ember, not white.
-  - For orange text, use Ember dark.
+  - Make most of a piece surface and on-surface. Use primary for one highlight.
+  - Put on-primary (near-black) text on primary, never white.
+  - For orange words or links on a light background, use primary text.
 ---
 
-## Color pairs
+## Color roles
 
-Each card shows a background color with the text color that is readable on it. Use these pairs
-instead of choosing a text color by eye. Select a card to copy its hex code.
-
-<ColorCards />
-
-Building for the website? The full list of color tokens, with light and dark values, is in the
+Each row is one role: the job a color does, the token used on the website, and the hex for design
+tools. Select a hex to copy it. Light and dark theme values for the website are in the
 [design tokens reference](https://github.com/LasVegasForTransit/website/blob/main/docs/reference/design-tokens.md).
 
-## Color in practice
+<ColorRoles />
 
-Most of a design is Paper and Ink. Ember marks what readers should notice first.
+## Color in use
 
-<ColorSamples>
-  <ColorSample tone="primary" title="Ember">
-    For the main button, an urgent fact, or the selected option.
-  </ColorSample>
-  <ColorSample tone="primary-container" title="Light orange">
-    For notes and callouts that need some color.
-  </ColorSample>
-  <ColorSample tone="surface" title="Orange text">
-    Use <span class="text-primary-ink">Ember dark</span> for orange words on a light background.
-  </ColorSample>
-</ColorSamples>
+These are real LVBT pages. Each one is mostly surface and on-surface, with primary on a small part
+of it.
+
+### One highlight in a headline
+
+<Screenshot
+  src="/brand/examples/color-home-hero.webp"
+  alt="The LVBT home page. A large near-black headline with the single word movement in orange, a near-black Get involved button, and a Take part list beside it."
+  caption="On the home page, primary marks one word. The button uses on-surface, so the orange word stays the only highlight."
+  width={1280}
+  height={620}
+  wide
+/>
+
+### Callouts, cards, and a dark band
+
+<Screenshot
+  src="/brand/examples/color-events.webp"
+  alt="The LVBT events page. A pale orange callout to subscribe in Google Calendar, a near-black band for the next event, and light event cards with small pale orange tags."
+  caption="Primary container sets off the calendar callout and the event tags. The slab gives the next event more weight than the cards below it."
+  width={1280}
+  height={850}
+  wide
+/>
+
+### A statement on the slab
+
+<Screenshot
+  src="/brand/examples/color-footer.webp"
+  alt="The LVBT website footer. An orange stripe across the top, a near-black band, the LVBT name in off-white and orange, and the line Zero miles of rail in orange."
+  caption="On the slab, primary carries the one phrase readers should remember: “Zero miles of rail.”"
+  width={1280}
+  height={660}
+  wide
+/>
+
+## Contrast
+
+Every pair in the color roles table meets the WCAG AA contrast ratio of 4.5:1 for body text. That
+matters for riders reading a flyer at a bus stop in full sun and for anyone with low vision.
+
+- Put body text only on surface, surface container, primary container, or slab.
+- Use primary as a fill or for large type. For small orange text, use primary text.
+- Never put orange text on an orange background.
 
 <Guidance>
-  <Do title="Use the color pairs as shown">
-    Make most of the design Paper and Ink, add Ember where readers should look, and use the text
-    color listed on each card.
+  <Do title="Give orange one job">
+    Pick the one thing readers should notice first, such as a key number, the date, or a single
+    word, and make only that primary.
   </Do>
   <Dont title="Don’t fill the page with orange">
-    When everything is orange, nothing stands out. Never put orange text on an orange background.
+    When everything is orange, nothing stands out, and the piece reads as an ad instead of
+    information.
   </Dont>
 </Guidance>

@@ -18,4 +18,6 @@ const styles = {
 };
 ---
 
-<HeadingLink as={as} id={id} label="" class={styles[as]}><slot /></HeadingLink>
+<HeadingLink as={as} {...id === undefined ? {} : { id }} label="" class={styles[as]}
+  ><slot /></HeadingLink
+>

@@ -1,0 +1,76 @@
+---
+import { colorRoleGroups } from '../../../lib/brand-guide';
+
+// Every color role as a real table at every width. The token sits under the
+// name, like the type scale, so three columns fit a phone. Selecting a hex
+// copies it.
+---
+
+<div data-brand-table="color-roles" class="min-w-0 max-w-4xl">
+  <table class="w-full border-collapse text-left">
+    <thead>
+      <tr class="border-b-2 border-on-surface">
+        <th scope="col" class="py-3 pr-4 text-title-sm">Role and token</th>
+        <th scope="col" class="py-3 pr-4 text-title-sm">Hex</th>
+        <th scope="col" class="hidden py-3 text-title-sm md:table-cell">Use it for</th>
+      </tr>
+    </thead>
+    {
+      colorRoleGroups.map((group) => (
+        <tbody>
+          <tr>
+            <th
+              scope="colgroup"
+              colspan="3"
+              class="pt-6 pb-2 text-label-lg text-on-surface-variant"
+            >
+              {group.label}
+            </th>
+          </tr>
+          {group.roles.map((role) => (
+            <tr class="border-b border-outline-variant/40 align-top">
+              <th scope="row" class="py-3 pr-4 font-normal md:w-64">
+                <span class="flex items-start gap-3">
+                  <span
+                    class="mt-0.5 size-8 shrink-0 border border-outline-variant/30"
+                    style={`background: ${role.hex}`}
+                    aria-hidden="true"
+                  />
+                  <span class="min-w-0">
+                    <span class="block text-title-sm text-on-surface">{role.name}</span>
+                    <code class="mt-1 block text-body-sm whitespace-nowrap text-on-surface-variant">
+                      {role.token}
+                    </code>
+                    <span class="mt-2 block text-body-sm text-on-surface md:hidden">
+                      {role.use}
+                    </span>
+                  </span>
+                </span>
+              </th>
+              <td class="py-3 pr-4">
+                <button
+                  type="button"
+                  data-brand-color={role.token}
+                  data-copy-color
+                  data-color={role.hex}
+                  data-color-text={role.name}
+                  aria-label={`Copy ${role.name} hex ${role.hex}`}
+                  class="body-link cursor-pointer text-body-md whitespace-nowrap tabular-nums"
+                >
+                  {role.hex}
+                </button>
+              </td>
+              <td class="hidden py-3 text-body-md text-on-surface md:table-cell">{role.use}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))
+    }
+  </table>
+  <p
+    data-brand-color-status
+    class="mt-3 min-h-[1.5rem] text-body-sm text-on-surface-variant"
+    aria-live="polite"
+  >
+  </p>
+</div>
