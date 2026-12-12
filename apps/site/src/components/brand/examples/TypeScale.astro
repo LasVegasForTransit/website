@@ -7,6 +7,6 @@ import BrandTable from '../BrandTable.astro';
 
 <BrandTable
   data-brand-table="type-scale"
-  columns={['Size', 'Token', 'Size range', 'Weight']}
+  columns={['Name', 'Token', 'Size', 'Weight']}
   rows={typeSamples.map((sample) => [sample.name, sample.token, sample.size, sample.weight])}
 />
