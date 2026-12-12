@@ -1,6 +1,11 @@
 ---
-import { principles } from '../../../lib/brand-guide';
-import { site } from '../../../lib/site';
+import {
+  brandAudiences,
+  brandFoundation,
+  designPrinciples,
+  principles,
+} from '../../../lib/brand-guide';
+import { brandPages } from '../../../lib/brand-pages';
 import { slugify } from '../../../lib/slugify';
 import HeadingLink from '../../HeadingLink.astro';
 import BrandSection from '../BrandSection.astro';
@@ -13,24 +18,62 @@ interface Props {
 const { headless = false } = Astro.props;
 const h3 = headless ? 'h2' : 'h3';
 const h4 = headless ? 'h3' : 'h4';
+const pageLabel = (href: string) => brandPages.find((page) => page.href === href)?.label ?? href;
 ---
 
 <BrandSection
   headless={headless}
   id="foundations"
-  title="Audiences and personality"
-  lede="Every LVBT piece speaks to officials and to the public at the same time."
+  title="Brand foundation"
+  lede="What LVBT is working toward, who it needs to reach, and the principles every brand decision follows."
 >
-  <div class="grid min-w-0 gap-8">
-    <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
-      Legislators, agency staff, and coalition partners need to see a credible organization. Riders,
-      neighbors, and new volunteers need material that is easy to read and act on.
-    </p>
-    <p data-readable class="text-body-md max-w-2xl text-on-surface-variant">
-      If this guide does not cover what you are making, email{' '}
-      <a class="body-link" href={`mailto:${site.email.partners}`}>{site.email.partners}</a> before you
-      publish it.
-    </p>
+  <div class="grid min-w-0 gap-12">
+    <div>
+      <HeadingLink
+        id="foundations-mission"
+        as={h3}
+        label="Mission and vision"
+        class="text-headline-sm scroll-mt-24"
+      />
+      <dl data-brand-foundation class="mt-5 grid max-w-3xl gap-4">
+        <div class="border-l-[6px] border-primary bg-surface-container py-4 pr-5 pl-5">
+          <dt class="text-label-lg text-on-surface-variant">Mission</dt>
+          <dd class="text-body-md mt-2 text-on-surface">{brandFoundation.mission}</dd>
+        </div>
+        <div class="border-l-[6px] border-primary bg-surface-container py-4 pr-5 pl-5">
+          <dt class="text-label-lg text-on-surface-variant">Vision</dt>
+          <dd class="text-body-md mt-2 text-on-surface">{brandFoundation.vision}</dd>
+        </div>
+      </dl>
+      <p data-readable class="mt-5 max-w-2xl text-body-md text-on-surface-variant">
+        The brand serves both. It makes LVBT credible enough to change decisions and clear enough
+        that anyone can join in.
+      </p>
+    </div>
+
+    <div>
+      <HeadingLink
+        id="foundations-audiences"
+        as={h3}
+        label="Audiences"
+        class="text-headline-sm scroll-mt-24"
+      />
+      <p data-readable class="mt-3 max-w-2xl text-body-md text-on-surface-variant">
+        Every LVBT piece has to work for both groups at once.
+      </p>
+      <div data-brand-audiences class="mt-5 grid max-w-4xl gap-4 md:grid-cols-2">
+        {
+          brandAudiences.map((audience) => (
+            <article class="border border-outline bg-surface-container p-5">
+              <p class="text-title-md text-on-surface">{audience.name}</p>
+              <p class="text-body-sm mt-1 text-on-surface-variant">{audience.who}</p>
+              <p class="text-body-md mt-3 text-on-surface">{audience.need}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+
     <div>
       <HeadingLink
         id="principles"
@@ -39,10 +82,10 @@ const h4 = headless ? 'h3' : 'h4';
         class="text-headline-sm scroll-mt-24"
       />
       <p data-readable class="mt-3 max-w-2xl text-body-md text-on-surface-variant">
-        LVBT should sound like Las Vegas residents who know the issues. Be optimistic, direct, and
-        respectful. Use humor when it helps people feel welcome, not at anyone's expense.
+        LVBT should come across as Las Vegas residents who know the issues: optimistic, direct, and
+        respectful.
       </p>
-      <div data-brand-principles class="mt-6 grid min-w-0 max-w-2xl gap-5">
+      <div data-brand-principles class="mt-6 grid min-w-0 max-w-2xl gap-6">
         {
           principles.map((principle) => (
             <article data-brand-principle>
@@ -52,13 +95,44 @@ const h4 = headless ? 'h3' : 'h4';
                 label={principle.title}
                 class="text-title-md scroll-mt-24"
               />
-              <p data-readable class="text-body-md mt-3 text-on-surface-variant">
+              <p data-readable class="text-body-md mt-2 text-on-surface-variant">
                 {principle.body}
               </p>
             </article>
           ))
         }
       </div>
+    </div>
+
+    <div>
+      <HeadingLink
+        id="foundations-design"
+        as={h3}
+        label="Design principles"
+        class="text-headline-sm scroll-mt-24"
+      />
+      <ol data-brand-design-principles class="mt-5 grid max-w-4xl gap-4 md:grid-cols-2">
+        {
+          designPrinciples.map((principle, index) => (
+            <li class="border-t-4 border-on-surface pt-4">
+              <p class="text-label-lg text-on-surface-variant">0{index + 1}</p>
+              <p class="text-title-md mt-1 text-on-surface">{principle.title}</p>
+              <p class="text-body-md mt-2 text-on-surface-variant">{principle.body}</p>
+              <p class="text-body-sm mt-3 text-on-surface-variant">
+                Applies to:{' '}
+                {principle.topics.map((href, i) => (
+                  <>
+                    {i > 0 && ', '}
+                    <a class="body-link" href={href}>
+                      {pageLabel(href)}
+                    </a>
+                  </>
+                ))}
+              </p>
+            </li>
+          ))
+        }
+      </ol>
     </div>
   </div>
 </BrandSection>

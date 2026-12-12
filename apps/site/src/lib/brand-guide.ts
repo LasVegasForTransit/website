@@ -68,22 +68,68 @@ export const boilerplate = [
   },
 ];
 
+/** Why LVBT exists and where it is headed. The brand serves both. */
+export const brandFoundation = {
+  mission:
+    'Las Vegans for Better Transit advocates for world-class public transportation and supportive land use policies in the Las Vegas metropolitan area through public education, community outreach, and coalition building.',
+  vision:
+    'A Las Vegas Valley where owning a car is optional: where families can walk to the grocery store and kids can get home without waiting for a ride.',
+};
+
+/** The two groups every LVBT piece has to reach, and what each needs from it. */
+export const brandAudiences = [
+  {
+    name: 'Decision-makers',
+    who: 'Legislators, county and city officials, RTC staff, and coalition partners.',
+    need: 'A credible organization with accurate facts and a clear ask.',
+  },
+  {
+    name: 'The public',
+    who: 'Riders, neighbors, students, workers, and new volunteers.',
+    need: 'Material that is easy to read, feels like it is for them, and makes the next step obvious.',
+  },
+];
+
 export const principles = [
   {
     title: 'Bold',
-    body: 'State the position and the ask clearly. Do not hedge on positions LVBT has already taken.',
+    body: 'LVBT states its position and its ask clearly. In design, that means one large headline or area of orange instead of many small ones.',
   },
   {
     title: 'Trustworthy',
-    body: 'Cite sources, use plain labels, and keep the structure consistent so readers know where each claim comes from and what to do next.',
+    body: 'LVBT cites sources and keeps its materials consistent, so decision-makers can rely on them. In design, that means a steady structure, plain labels, and no decoration that competes with the facts.',
   },
   {
     title: 'Approachable',
-    body: 'Write for riders, neighbors, students, workers, and first-time volunteers. Do not assume the reader already follows transit policy.',
+    body: 'LVBT writes for people who do not follow transit policy. In design, that means readable type, strong contrast, and plenty of space.',
   },
   {
     title: 'Fun',
-    body: 'Humor, color, and energy are welcome when they help people pay attention. Keep the facts and the ask accurate.',
+    body: 'Humor, color, and energy are welcome when they help people pay attention. The facts and the ask stay accurate.',
+  },
+];
+
+/** The rules every brand decision follows, and the topics where each one applies. */
+export const designPrinciples = [
+  {
+    title: 'Recognizable everywhere',
+    body: 'Many different people make LVBT material. Using the same logo, colors, type, and voice makes every piece add up to one organization that people know.',
+    topics: ['/brand/logos/', '/brand/color/', '/brand/typography/'],
+  },
+  {
+    title: 'Clear before clever',
+    body: 'Public education fails if people cannot follow it. Plain words, readable type, and strong contrast come before decoration.',
+    topics: ['/brand/voice/', '/brand/typography/', '/brand/color/'],
+  },
+  {
+    title: 'Built for action',
+    body: 'Every piece exists to get someone to do something: show up, testify, sign up, or share. Lead with the point and make the next step obvious.',
+    topics: ['/brand/layout/', '/brand/voice/'],
+  },
+  {
+    title: 'Easy for anyone to use',
+    body: 'A volunteer-run movement needs many hands. The typeface is free, the files are ready to download, and no one needs permission to use them.',
+    topics: ['/brand/logos/', '/brand/typography/'],
   },
 ];
 
@@ -169,8 +215,13 @@ export const brandSections = {
   },
   about: {
     id: 'foundations',
-    label: 'Audiences and personality',
-    children: [{ id: 'principles', label: 'Personality' }],
+    label: 'Brand foundation',
+    children: [
+      { id: 'foundations-mission', label: 'Mission and vision' },
+      { id: 'foundations-audiences', label: 'Audiences' },
+      { id: 'principles', label: 'Personality' },
+      { id: 'foundations-design', label: 'Design principles' },
+    ],
   },
   name: [
     { id: 'name-usage', label: 'Writing the name' },

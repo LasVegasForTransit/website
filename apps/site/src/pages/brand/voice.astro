@@ -1,20 +1,14 @@
 ---
+import NameUsage from '../../components/brand/sections/NameUsage.astro';
 import Voice from '../../components/brand/sections/Voice.astro';
 import BrandLayout from '../../layouts/BrandLayout.astro';
 import { brandPages } from '../../lib/brand-pages';
-import { voiceGuidelines } from '../../lib/brand-voice';
-import { slugify } from '../../lib/slugify';
+import { voiceSections } from '../../lib/brand-voice';
 
-const sections = [
-  ...voiceGuidelines.map((item) => ({
-    id: `voice-${slugify(item.title)}`,
-    label: item.title,
-  })),
-  { id: 'voice-words-to-use', label: 'Words to use' },
-];
 const page = brandPages.find((guidePage) => guidePage.href === '/brand/voice/')!;
 ---
 
-<BrandLayout page={page} sections={sections}>
+<BrandLayout page={page} sections={[...voiceSections, { id: 'name', label: 'Describing LVBT' }]}>
   <Voice headless />
+  <NameUsage />
 </BrandLayout>

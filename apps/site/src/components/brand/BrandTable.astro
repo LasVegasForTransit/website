@@ -1,0 +1,55 @@
+---
+/**
+ * A compact table for brand guidance. On narrow screens each row stacks into a block, and each
+ * cell shows its column name above the value so the row still reads on its own.
+ */
+interface Props {
+  columns: string[];
+  rows: string[][];
+  /** Accent the last column, for tables whose last column is the recommended wording. */
+  highlightLast?: boolean;
+  class?: string;
+  'data-brand-table'?: string;
+}
+
+const { columns, rows, highlightLast = false, class: className, ...rest } = Astro.props;
+const last = columns.length - 1;
+---
+
+<div class:list={['min-w-0', className]} {...rest}>
+  <table class="w-full border-collapse text-left text-body-md">
+    <thead class="max-md:sr-only">
+      <tr class="border-b-2 border-on-surface">
+        {
+          columns.map((column) => (
+            <th scope="col" class="py-3 pr-6 text-title-sm">
+              {column}
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr class="border-b border-outline-variant/40 align-top max-md:block max-md:py-4">
+            {row.map((cell, index) => (
+              <td
+                data-label={columns[index]}
+                class:list={[
+                  'py-3 pr-6 max-md:block max-md:py-1 max-md:pr-0',
+                  index > 0 &&
+                    'max-md:before:block max-md:before:text-label-md max-md:before:text-on-surface-variant max-md:before:content-[attr(data-label)]',
+                  index === 0 ? 'font-semibold text-on-surface' : 'text-on-surface-variant',
+                  highlightLast && index === last && 'text-on-surface',
+                ]}
+              >
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
