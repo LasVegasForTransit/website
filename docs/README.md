@@ -77,6 +77,7 @@ Choose the guide for the task you need to complete.
 - [Run a usability test](./guides/run-a-usability-test.md) — recruit testers, run a session, and
   record findings for a prototype
 - [Add an event](./guides/add-an-event.md)
+- [Feature a campaign on the home page](./guides/feature-a-campaign-on-the-home-page.md)
 - [Add a project](./guides/add-a-project.md)
 - [Add an initiative](./guides/add-an-initiative.md)
 - [Add press coverage](./guides/add-press-coverage.md) — add stories to `/press` from Notion

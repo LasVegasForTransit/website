@@ -258,7 +258,28 @@ const roles = defineCollection({
   }),
 });
 
+// Cards for the home page's "Take part" panel. showFrom and showUntil make a
+// card appear and expire on its own; see src/lib/featured.ts.
+const features = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/features' }),
+  schema: z
+    .object({
+      title: z.string(),
+      body: z.string(),
+      href: z.string(),
+      linkLabel: z.string(),
+      order: z.number().default(0),
+      showFrom: z.coerce.date().optional(),
+      showUntil: z.coerce.date().optional(),
+    })
+    .refine((data) => !data.showFrom || !data.showUntil || data.showUntil > data.showFrom, {
+      message: '`showUntil` must come after `showFrom`',
+      path: ['showUntil'],
+    }),
+});
+
 export const collections = {
+  features,
   docs,
   events,
   eventBodies,
