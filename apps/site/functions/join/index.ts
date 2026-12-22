@@ -1,16 +1,16 @@
 /// <reference types="@cloudflare/workers-types" />
 
 // /join: how to become a member, and how many roles and projects are open.
-import { publicOpenings } from '@lasvegasfortransit/platform-storage/openings';
 import { openingCount } from '../../platform/open-work-page';
 import { VOLUNTEER_LISTS } from '../../src/lib/volunteer-lists';
 import { builtPage, finish, showText, type JoinEnv } from './_page';
+import { readOpenings } from './_saved-listings';
 
-export const onRequestGet: PagesFunction<JoinEnv> = async ({ env, request }) => {
+export const onRequestGet: PagesFunction<JoinEnv> = async ({ env, request, waitUntil }) => {
   const page = await builtPage(env, request, '/join/');
   if (!env.PLATFORM_DB) return finish(page, 200);
   try {
-    const openings = await publicOpenings(env.PLATFORM_DB);
+    const openings = await readOpenings(env.PLATFORM_DB, { waitUntil });
     let rewriter = new HTMLRewriter();
     for (const { kind } of VOLUNTEER_LISTS)
       rewriter = rewriter.on(`[data-slot="count-${kind}"]`, showText(openingCount(kind, openings)));

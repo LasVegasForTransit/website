@@ -77,8 +77,7 @@ const SELECT = `SELECT o.*,c.name AS committee_name,
   FROM openings o LEFT JOIN committees c ON c.id=o.committee_id`;
 
 function opening(row: OpeningRow, today: string): Opening {
-  const past = row.closes_on !== null && row.closes_on < today;
-  return {
+  const read: Opening = {
     id: row.id,
     slug: row.slug,
     kind: row.kind,
@@ -89,10 +88,11 @@ function opening(row: OpeningRow, today: string): Opening {
     committeeName: row.committee_name,
     timeEstimate: row.time_estimate,
     workType: row.work_type,
-    status: row.status === 'open' && past ? 'closed' : row.status,
+    status: row.status,
     closesOn: row.closes_on,
     publishedAt: row.published_at,
   };
+  return openingOn(read, today);
 }
 function staffOpening(row: OpeningRow, today: string): StaffOpening {
   const leadNames = JSON.parse(row.lead_names) as string[];
@@ -105,6 +105,12 @@ function staffOpening(row: OpeningRow, today: string): StaffOpening {
     waitingApplications: row.waiting,
     revision: row.revision,
   };
+}
+
+/** A listing read earlier, as it stands on this day: its last day may have passed since. */
+export function openingOn(opening: Opening, today: string): Opening {
+  const past = opening.closesOn !== null && opening.closesOn < today;
+  return past && opening.status === 'open' ? { ...opening, status: 'closed' } : opening;
 }
 
 /** What the website lists: open and not past its last day. */

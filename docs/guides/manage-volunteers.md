@@ -74,6 +74,9 @@ It leaves the website after its last day. Change the date to keep it up, or sele
 website** to close it early. People who already applied still get a reply. Leads can post for their
 own teams.
 
+If the database is down, the website shows the last copy it saved, up to a week old. A change you
+just made may not show until the database is back, and nobody can apply until then.
+
 A project can have no team. Only an administrator can post one, and the contact has to be an
 administrator. When you accept someone onto it, the portal leaves **Team** at **No team** and they
 get their first task without joining one.
