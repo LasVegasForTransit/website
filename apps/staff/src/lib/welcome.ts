@@ -100,15 +100,3 @@ export function welcomeSource(source: string | null): string {
   };
   return (source ? labels[source] : null) ?? t('staff.welcome.otherSource');
 }
-export function welcomeInterestLabels(interests: readonly string[]): string {
-  const labels: Record<string, string> = {
-    events: t('join.interestEvents'),
-    meetings: t('join.interestMeetings'),
-    volunteering: t('join.interestVolunteering'),
-    news: t('join.interestNews'),
-  };
-  return interests
-    .map((interest) => labels[interest])
-    .filter(Boolean)
-    .join(', ');
-}

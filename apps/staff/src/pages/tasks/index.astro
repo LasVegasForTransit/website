@@ -1,0 +1,53 @@
+---
+// Every unfinished task on the actor's teams, the earliest due first.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { StaffTaskService } from '@lasvegasfortransit/platform-storage/volunteer-tasks';
+import StaffLayout from '../../layouts/StaffLayout.astro';
+import { taskDeadline, taskPerson } from '../../lib/tasks';
+import { toneClass } from '../../lib/volunteers';
+import { messageResponse } from '../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
+const tasks = await new StaffTaskService(staff.db).open(staff.actor);
+---
+
+<StaffLayout title={t('staff.tasks.title')} description={t('staff.tasks.description')}>
+  <a slot="breadcrumb" href="/" class="staff-back">{t('staff.outreach.back')}</a>
+  {
+    tasks.length > 0 ? (
+      <ul class="staff-welcome-list staff-volunteer-list" aria-label={t('staff.tasks.list')}>
+        {tasks.map((task) => {
+          const due = taskDeadline(task);
+          return (
+            <li class="staff-welcome-row">
+              <div>
+                <a href={`/tasks/${task.id}/`} class="staff-person-link">
+                  {task.title}
+                </a>
+                <p class="staff-volunteer-reason">{taskPerson(task)}</p>
+                {task.committeeName && <p class="staff-welcome-meta">{task.committeeName}</p>}
+              </div>
+              <p class:list={['staff-status', toneClass[due.tone]]}>{due.label}</p>
+              <div class="staff-welcome-action">
+                <a
+                  href={`/tasks/${task.id}/`}
+                  class="staff-secondary-button"
+                  aria-label={t('staff.volunteers.openProfileFor', { name: task.title })}
+                >
+                  {task.state === 'submitted'
+                    ? t('staff.volunteers.actions.confirm_task')
+                    : t('staff.volunteers.openProfile')}
+                </a>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      <div class="staff-empty">
+        <h2>{t('staff.tasks.empty')}</h2>
+        <p>{t('staff.tasks.emptyBody')}</p>
+      </div>
+    )
+  }
+</StaffLayout>

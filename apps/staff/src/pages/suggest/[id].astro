@@ -1,0 +1,108 @@
+---
+// Invite a welcomed member to a team. A lead sees their name, interests and hours, and the
+// invitation goes out by email, so no contact details are needed.
+import { formatDate, t } from '@lasvegasfortransit/platform-core/messages';
+import { hourSummary } from '@lasvegasfortransit/platform-storage/availability-hours';
+import { consumeFormToken, issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
+import { inviteToTeam, outreachFor } from '@lasvegasfortransit/platform-storage/staff-outreach';
+import StaffLayout from '../../layouts/StaffLayout.astro';
+import { field } from '../../lib/forms';
+import { messageResponse } from '../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
+const personId = Astro.params.id ?? '';
+const outreach = await outreachFor(staff.db, staff.actor, personId);
+if (!outreach) return messageResponse(t('staff.common.accessDenied'), 404);
+const name = outreach.name || t('staff.common.nameNotRecorded');
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (
+    !(await consumeFormToken(staff.db, staff.actor, {
+      action: `suggest:${personId}`,
+      token: field(form, 'token', 43),
+    }))
+  )
+    return messageResponse(t('staff.common.formExpired'), 409);
+  const outcome = await inviteToTeam(staff.db, staff.actor, {
+    personId,
+    teamId: field(form, 'team', 50),
+  });
+  if (outcome === 'forbidden') return messageResponse(t('staff.common.accessDenied'), 403);
+  return Astro.redirect(`/suggest/${personId}/?done=${outcome}`, 303);
+}
+const done = Astro.url.searchParams.get('done');
+const { interests, teams } = outreach;
+const free = hourSummary(interests.availableHours);
+const token = await issueFormToken(staff.db, staff.actor, `suggest:${personId}`);
+---
+
+<StaffLayout
+  title={t('staff.outreach.title', { name })}
+  description={t('staff.outreach.description')}
+>
+  <a slot="breadcrumb" href="/" class="staff-back">{t('staff.outreach.back')}</a>
+  {
+    (done === 'ok' || done === 'already') && (
+      <p role="status" class="staff-result-notice">
+        {done === 'ok' ? t('staff.outreach.sent') : t('staff.outreach.already')}
+      </p>
+    )
+  }
+  <dl class="staff-facts">
+    <div>
+      <dt>{t('staff.outreach.interested')}</dt>
+      <dd>
+        {interests.teams.map((team) => team.name).join(', ') || t('staff.outreach.noInterests')}
+      </dd>
+    </div>
+    {
+      free && (
+        <div>
+          <dt>{t('staff.outreach.free')}</dt>
+          <dd>{free}</dd>
+        </div>
+      )
+    }
+  </dl>
+  <section class="staff-section" aria-labelledby="teams-heading">
+    <h2 id="teams-heading">{t('staff.outreach.teams')}</h2>
+    {
+      teams.length > 0 ? (
+        <form method="post" action={`/suggest/${personId}/`}>
+          <input type="hidden" name="token" value={token} />
+          <ul class="staff-welcome-list">
+            {teams.map((team) => (
+              <li class="staff-choice-row">
+                <div>
+                  <p class="font-bold">{team.name}</p>
+                  {team.interested && (
+                    <p class="staff-welcome-meta">{t('staff.outreach.picked')}</p>
+                  )}
+                </div>
+                {team.invitedAt ? (
+                  <p class="staff-status staff-status-neutral">
+                    {t('staff.outreach.invited', { date: formatDate(new Date(team.invitedAt)) })}
+                  </p>
+                ) : (
+                  <button
+                    type="submit"
+                    name="team"
+                    value={team.id}
+                    class="staff-secondary-button press"
+                  >
+                    {t('staff.outreach.invite', { team: team.name })}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </form>
+      ) : (
+        <div class="staff-empty">
+          <h3>{t('staff.outreach.none')}</h3>
+          <p>{t('staff.outreach.noneBody')}</p>
+        </div>
+      )
+    }
+  </section>
+</StaffLayout>

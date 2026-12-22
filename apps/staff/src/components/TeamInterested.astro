@@ -1,0 +1,51 @@
+---
+// Members who picked this team and are not on it. Leads see names, not contact details.
+import { formatDate, t } from '@lasvegasfortransit/platform-core/messages';
+import { JourneyService } from '@lasvegasfortransit/platform-storage/volunteer-journeys';
+interface Props {
+  teamId: string;
+  teamName: string;
+}
+const { teamId, teamName } = Astro.props;
+const staff = Astro.locals.staff!;
+const people = await new JourneyService(staff.db).interestedIn(staff.actor, teamId);
+---
+
+<section class="staff-section" aria-labelledby="interested-heading">
+  <h2 id="interested-heading">{t('staff.team.interested', { team: teamName })}</h2>
+  <p class="staff-help">
+    {people.length > 0 ? t('staff.team.interestedBody') : t('staff.team.interestedNone')}
+  </p>
+  {
+    people.length > 0 && (
+      <ul class="staff-welcome-list mt-4">
+        {people.map((person) => (
+          <li class="staff-choice-row">
+            <div>
+              <p class="font-bold">{person.name || t('staff.common.nameNotRecorded')}</p>
+              {person.since && (
+                <p class="staff-welcome-meta">
+                  {t('staff.team.memberSince', { date: formatDate(new Date(person.since)) })}
+                </p>
+              )}
+            </div>
+            {person.applied ? (
+              <p class="staff-status">{t('staff.team.applied')}</p>
+            ) : (
+              <a
+                href={`/suggest/${person.personId}/`}
+                class="staff-secondary-button"
+                aria-label={t('staff.volunteers.actionFor', {
+                  action: t('staff.team.seeInvite'),
+                  name: person.name,
+                })}
+              >
+                {t('staff.team.seeInvite')}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</section>

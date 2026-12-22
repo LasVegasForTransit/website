@@ -8,11 +8,17 @@ import {
   availableRanges,
   hourLabel,
   type AvailableDay,
+  type DecisionOutcome,
   type StaffApplication,
 } from '@lasvegasfortransit/platform-storage/committee-applications';
 import type { StaffContext } from './context';
 import { field } from './forms';
 import { messageResponse } from './responses';
+import { readTask } from './task-form';
+import { deadline, dueDay, type Deadline } from './volunteers';
+
+/** What the accept form sends when someone joins a project that has no team. */
+export const NO_TEAM = 'none';
 
 /** Administrators and committee leads decide applications. */
 export function applicationsVisible(staff: StaffContext): boolean {
@@ -24,7 +30,8 @@ export function applicationsVisible(staff: StaffContext): boolean {
 
 export function applicantName(application: StaffApplication): string {
   return (
-    [application.givenName, application.familyName].filter(Boolean).join(' ') || 'Name not recorded'
+    [application.givenName, application.familyName].filter(Boolean).join(' ') ||
+    t('staff.common.nameNotRecorded')
   );
 }
 
@@ -65,19 +72,18 @@ export function applicationHours(
     }));
 }
 
-/** "Events Coordinator · Events Committee" for a role, or the team for an ask to join. */
+/** "Events Coordinator · Events Committee", the project alone without a team, or the team asked to join. */
 export function applicationTarget(application: StaffApplication): string {
-  const committee = application.committeeName ?? t('staff.applications.noCommittee');
-  return application.roleTitle
-    ? t('staff.applications.roleTarget', { role: application.roleTitle, committee })
-    : committee;
+  const { roleTitle: role, committeeName: committee } = application;
+  if (role && committee) return t('staff.applications.roleTarget', { role, committee });
+  return role ?? committee ?? t('staff.applications.noCommittee');
 }
 
-/** "Waiting 3 days", or "Sent today". */
-export function applicationWaiting(application: StaffApplication): string {
-  return application.waitingDays === 0
-    ? t('staff.applications.waitingToday')
-    : t('staff.applications.waitingFor', { count: application.waitingDays });
+/** When the reply is due, or that the applicant has a question to answer. */
+export function applicationDeadline(application: StaffApplication): Deadline {
+  return application.waitingOnApplicant
+    ? { label: t('staff.applications.waitingOnThem'), tone: 'neutral' }
+    : deadline(dueDay(application.replyBy));
 }
 
 /** "Nov 20" in Las Vegas time. */
@@ -99,18 +105,44 @@ export function applicationDecision(application: StaffApplication): string {
       ? t('staff.applications.accepted', { name: by })
       : application.state === 'declined'
         ? t('staff.applications.declined', { name: by })
-        : t('staff.applications.withdrawn');
+        : application.closedReason === 'left_lvbt'
+          ? t('staff.applications.closedLeft')
+          : t('staff.applications.withdrawn');
   return t('staff.applications.decidedOn', {
     decision,
     date: applicationDay(application.decidedAt),
   });
 }
 
+type ActionKind = 'accept' | 'ask' | 'decline';
+const INVALID: Record<ActionKind, string> = {
+  accept: t('staff.applications.invalid'),
+  ask: t('staff.applications.invalidQuestion'),
+  decline: t('staff.applications.invalidNote'),
+};
+
+async function decide(
+  form: FormData,
+  staff: StaffContext,
+  id: string,
+  kind: ActionKind,
+): Promise<DecisionOutcome> {
+  const service = new CommitteeApplicationService(staff.db);
+  const note = field(form, 'note', NOTE_LIMIT + 1);
+  if (kind === 'ask') return await service.ask(staff.actor, id, note);
+  const operationId = field(form, 'operation_id', 200) || ulid();
+  if (kind === 'decline') return await service.decline(staff.actor, id, { operationId, note });
+  const team = field(form, 'committee_id', 100);
+  const committeeId = team === NO_TEAM ? null : team;
+  const task = readTask(form);
+  return await service.accept(staff.actor, id, { committeeId, operationId, note, task });
+}
+
 export async function applicationAction(
   request: Request,
   staff: StaffContext,
   id: string,
-  kind: 'accept' | 'decline',
+  kind: ActionKind,
 ): Promise<Response> {
   const form = await request.formData();
   if (
@@ -120,20 +152,10 @@ export async function applicationAction(
     }))
   )
     return messageResponse(t('staff.applications.expired'), 409);
-  const service = new CommitteeApplicationService(staff.db);
-  const operationId = field(form, 'operation_id', 200) || ulid();
-  const note = field(form, 'note', NOTE_LIMIT + 1);
-  const outcome =
-    kind === 'accept'
-      ? await service.accept(staff.actor, id, {
-          committeeId: field(form, 'committee_id', 100),
-          operationId,
-          note,
-        })
-      : await service.decline(staff.actor, id, { operationId, note });
+  const outcome = await decide(form, staff, id, kind);
   if (outcome.kind === 'forbidden' || outcome.kind === 'not_found')
-    return messageResponse("You don't have access to this", 403);
-  if (outcome.kind === 'invalid') return messageResponse(t('staff.applications.invalid'), 400);
+    return messageResponse(t('staff.common.accessDenied'), 403);
+  if (outcome.kind === 'invalid') return messageResponse(INVALID[kind], 400);
   if (outcome.kind !== 'ok') return messageResponse(t('staff.applications.changed'), 409);
   return new Response(null, { status: 303, headers: { Location: `/applications/${id}/` } });
 }

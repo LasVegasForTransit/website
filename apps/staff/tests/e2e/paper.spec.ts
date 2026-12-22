@@ -1,3 +1,4 @@
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -205,11 +206,7 @@ try {
     .bind(new Date().toISOString(), fixture.inside.id)
     .run();
   const people = new PersonService(fixture.db);
-  await people.withdrawConsent(fixture.inside.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: '2026-10-03T13:00:00.000Z',
-  });
+  await endMembership(fixture.db, fixture.inside.id, new Date('2026-10-03T13:00:00.000Z'));
   await page.goto(`${ORIGIN}/paper/`);
   await page.getByLabel('Event or place on the sheet').fill('Earlier paper signup');
   await page.getByLabel('Date on the sheet').fill('2026-10-03');

@@ -1,0 +1,72 @@
+---
+// The top of a profile: the one thing that should happen next, who does it and by when. It
+// reads the same journey as the member's own account.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
+import type { Journey } from '@lasvegasfortransit/platform-storage/volunteer-journeys';
+import Button from '../../../site/src/components/app/Button.astro';
+import { stepDeadline, stepLine, stepLink, toneClass } from '../lib/volunteers';
+interface Props {
+  journey: Journey;
+}
+const { journey } = Astro.props;
+const staff = Astro.locals.staff!;
+const due = stepDeadline(journey);
+const link = stepLink(journey);
+const canCheckIn = journey.stage !== 'left' && journey.personId !== staff.actor.personId;
+const token = canCheckIn
+  ? await issueFormToken(staff.db, staff.actor, `check-in:${journey.personId}`)
+  : '';
+const checkingIn = journey.step === 'check_in' && due.tone === 'attention';
+const saved = Astro.url.searchParams.has('checked_in');
+---
+
+<section id="next-step" class="staff-next-step" aria-labelledby="next-step-heading">
+  <h2 id="next-step-heading">{t('staff.volunteers.nextStep')}</h2>
+  <p class="staff-next-step-line">{stepLine(journey)}</p>
+  <p class="staff-next-step-facts">
+    <span>{t(`staff.volunteers.stage.${journey.stage}`)}</span>
+    {journey.step && <span class:list={['staff-status', toneClass[due.tone]]}>{due.label}</span>}
+  </p>
+  {
+    saved && (
+      <p role="status" class="staff-help">
+        {t('staff.volunteers.checkInSaved')}
+      </p>
+    )
+  }
+  {
+    link && (
+      <a href={link.href} class="staff-action-link mt-4">
+        {link.label}
+      </a>
+    )
+  }
+  {
+    canCheckIn && (
+      <details class="staff-disclosure" open={checkingIn}>
+        <summary>{t('staff.volunteers.checkInHeading')}</summary>
+        <form method="post" action={`/people/${journey.personId}/`} class="staff-form">
+          <input type="hidden" name="token" value={token} />
+          <input type="hidden" name="action" value="check_in" />
+          <div>
+            <label for="check-in-note">{t('staff.volunteers.checkInNote')}</label>
+            <textarea
+              id="check-in-note"
+              name="note"
+              rows="3"
+              maxlength="2000"
+              aria-describedby="check-in-hint"
+            />
+            <p id="check-in-hint" class="staff-help">
+              {t('staff.volunteers.checkInHint')}
+            </p>
+          </div>
+          <Button variant={checkingIn ? 'primary' : 'secondary'}>
+            {t('staff.volunteers.checkInSave')}
+          </Button>
+        </form>
+      </details>
+    )
+  }
+</section>

@@ -168,7 +168,7 @@ async function signOutAndReenter(page: Page, view: { mode: string; theme: string
     await page.getByRole('button', { name: 'Continue with LVBT account' }).click();
   else await page.getByRole('link', { name: 'Sign in with Google' }).click();
   // The welcome screen belongs to the first sign-in; returning staff go straight in.
-  await page.waitForURL(`${ORIGIN}/people/`);
+  await page.waitForURL(`${ORIGIN}/`);
   assert.equal(await page.getByRole('heading', { name: 'Finish setting up' }).count(), 0);
 }
 async function journey(
@@ -290,7 +290,7 @@ async function journey(
     await page.getByRole('heading', { name: 'Set up staff access' }).waitFor();
     await capture(page, { mode, theme, width }, '05-initial-admin');
     await page.getByRole('button', { name: 'Set up staff access' }).click();
-    await page.waitForURL(`${ORIGIN}/people/`);
+    await page.waitForURL(`${ORIGIN}/`);
     await capture(page, { mode, theme, width }, '06-staff-home');
     const missing = await page.goto(`${ORIGIN}/missing-auth-fixture/`);
     assert.equal(missing?.status(), 404);

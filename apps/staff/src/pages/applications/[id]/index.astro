@@ -1,14 +1,18 @@
 ---
-// One application. The page shows what they sent, then Accept and Decline.
-// Each decision is its own step (?step=accept or ?step=decline) with only the
-// fields that decision needs, so the two are never on screen together.
+// One application: what they wrote, how to reach them, and three choices. Each choice is its own
+// step (?step=accept, ask or decline) with only the fields it needs.
 import StaffLayout from '../../../layouts/StaffLayout.astro';
 import Button from '../../../../../site/src/components/app/Button.astro';
-import { t } from '@lasvegasfortransit/platform-core/messages';
+import ContactFacts from '../../../components/ContactFacts.astro';
+import TaskFields from '../../../components/TaskFields.astro';
+import { formatDate, t } from '@lasvegasfortransit/platform-core/messages';
+import { formatDay } from '@lasvegasfortransit/platform-core/las-vegas-day';
 import { can } from '@lasvegasfortransit/platform-core/permissions';
 import { ulid } from '@lasvegasfortransit/platform-core/ids';
 import { issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
 import { listCommittees } from '@lasvegasfortransit/platform-storage/committee-views';
+import { publicOpening } from '@lasvegasfortransit/platform-storage/openings';
+import { teamDetails } from '@lasvegasfortransit/platform-storage/team-details';
 import {
   CommitteeApplicationService,
   NOTE_LIMIT,
@@ -16,196 +20,329 @@ import {
 import {
   applicantName,
   applicationDay,
+  applicationDeadline,
   applicationDecision,
   applicationTarget,
   applicationHours,
-  applicationWaiting,
   applicationsVisible,
+  NO_TEAM,
 } from '../../../lib/applications';
+import { toneClass } from '../../../lib/volunteers';
+import { fullProfileAllowed } from '../../../lib/welcome';
 import { messageResponse } from '../../../lib/responses';
+const STEPS = ['accept', 'ask', 'decline'] as const;
 const staff = Astro.locals.staff;
 if (!staff || !applicationsVisible(staff))
-  return messageResponse("You don't have access to this", 403);
+  return messageResponse(t('staff.common.accessDenied'), 403);
 const id = Astro.params.id ?? '';
-const application = await new CommitteeApplicationService(staff.db).entry(staff.actor, id);
-if (!application) return messageResponse("You don't have access to this", 404);
+const service = new CommitteeApplicationService(staff.db);
+const application = await service.entry(staff.actor, id);
+if (!application) return messageResponse(t('staff.common.accessDenied'), 404);
 const waiting = application.state === 'submitted';
 const requested = Astro.url.searchParams.get('step');
-const step = waiting && (requested === 'accept' || requested === 'decline') ? requested : null;
+const step = waiting ? (STEPS.find((entry) => entry === requested) ?? null) : null;
 const name = applicantName(application);
-const hours = applicationHours(application);
+const first = application.givenName ?? name;
 const here = `/applications/${id}/`;
-// A lead accepts onto the team applied to. An administrator can choose any
-// team, and must choose one when the role has none yet.
+const due = applicationDeadline(application);
+const messages = step === null || step === 'ask' ? await service.messages(id) : [];
+const hours = applicationHours(application);
+const profileAllowed = await fullProfileAllowed(
+  staff.db,
+  staff.actor.personId,
+  application.personId,
+);
+
+// Accepting starts with the team they join. A lead accepts onto the team applied to; an
+// administrator can pick another, or no team when the work has none.
 const teams =
   step === 'accept'
-    ? (await listCommittees(staff.db, staff.actor)).filter((committee) =>
-        can(staff.actor, 'committee.assign', { committeeId: committee.id }),
+    ? (await listCommittees(staff.db, staff.actor)).filter(
+        (committee) =>
+          committee.acceptingMembers &&
+          can(staff.actor, 'committee.assign', { committeeId: committee.id }),
       )
     : [];
-const appliedTeam = teams.find((committee) => committee.id === application.committeeId);
-const chooseTeam = step === 'accept' && (staff.actor.staffAdmin || !appliedTeam);
+const teamParam = Astro.url.searchParams.get('team');
+const team = teams.find((committee) => committee.id === (teamParam ?? application.committeeId));
+const listing =
+  step === 'accept' && !application.committeeId && application.roleSlug
+    ? await publicOpening(staff.db, application.roleSlug)
+    : null;
+const mayHaveNoTeam = step === 'accept' && !application.committeeId;
+const noTeam =
+  mayHaveNoTeam && (teamParam === NO_TEAM || (teamParam === null && listing?.kind === 'project'));
+const details = team ? await teamDetails(staff.db, team.id) : null;
+const viewer = team
+  ? await staff.db
+      .prepare('SELECT given_name,family_name,email FROM people WHERE id=?')
+      .bind(staff.actor.personId)
+      .first<{ given_name: string | null; family_name: string | null; email: string | null }>()
+  : null;
 const token = step
   ? await issueFormToken(staff.db, staff.actor, `application:${step}:${id}`)
   : null;
+const titles = {
+  accept: t('staff.applications.acceptHeading', { name }),
+  ask: t('staff.applications.askHeading', { name: first }),
+  decline: t('staff.applications.declineHeading', { name }),
+};
 ---
 
-<StaffLayout title={name}>
+<StaffLayout title={step ? titles[step] : name}>
   <a slot="breadcrumb" href={step ? here : '/applications/'} class="staff-back">
     {step ? t('staff.applications.backToApplication') : t('staff.applications.back')}
   </a>
   <div slot="heading-meta" class="staff-member-meta">
     <span>{applicationTarget(application)}</span>
     {
-      !waiting && (
+      waiting ? (
+        <span class:list={['staff-status', toneClass[due.tone]]}>{due.label}</span>
+      ) : (
         <span>
           {t('staff.applications.sent', { date: applicationDay(application.submittedAt) })}
         </span>
       )
     }
-    {
-      waiting && (
-        <span class={application.overdue ? 'text-primary-ink' : undefined}>
-          {applicationWaiting(application)}
-          {application.overdue && ` · ${t('staff.applications.overdue')}`}
-        </span>
-      )
-    }
   </div>
-  <div class="space-y-8">
-    <section class="staff-application-answers" aria-labelledby="why-heading">
-      <h2 id="why-heading" class="font-bold">{t('staff.applications.why')}</h2>
-      <p>{application.note || t('staff.applications.noNote')}</p>
-      <h2 class="font-bold">{t('staff.applications.availability')}</h2>
-      {
-        hours.length > 0 && (
-          <dl class="staff-application-hours">
-            {hours.map((line) => (
+  {
+    step === null && (
+      <div class="staff-two-columns">
+        <div class="staff-application-answers">
+          {!waiting && (
+            <div class="staff-next-step">
+              <p class="font-bold">{applicationDecision(application)}</p>
+              {application.state === 'accepted' && (
+                <p class="staff-help">
+                  {application.endedAt
+                    ? t('staff.applications.ended', { date: applicationDay(application.endedAt) })
+                    : t('staff.applications.toldAccepted')}
+                </p>
+              )}
+              {application.state === 'declined' && (
+                <p class="staff-help">{t('staff.applications.toldDeclined')}</p>
+              )}
+              {application.decisionNote && <p class="mt-2">“{application.decisionNote}”</p>}
+            </div>
+          )}
+          <h2>{t('staff.applications.why')}</h2>
+          <p>{application.note || t('staff.applications.noNote')}</p>
+          <h2>{t('staff.applications.availability')}</h2>
+          {hours.length > 0 && (
+            <dl class="staff-application-hours">
+              {hours.map((line) => (
+                <div>
+                  <dt>{line.day}</dt>
+                  <dd>
+                    {line.free}
+                    {line.ifNeeded && (
+                      <span class="staff-application-if-needed">
+                        {t('staff.applications.ifNeeded', { hours: line.ifNeeded })}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {application.availability && (
+            <>
+              <h3 class="staff-application-subhead">{t('staff.applications.scheduleNote')}</h3>
+              <p>{application.availability}</p>
+            </>
+          )}
+          {!hours.length && !application.availability && <p>{t('staff.applications.noTimes')}</p>}
+          {messages.length > 0 && (
+            <>
+              <h2>{t('staff.applications.conversation')}</h2>
+              <ol class="staff-conversation">
+                {messages.map((message) => (
+                  <li class:list={[!message.fromApplicant && 'staff-conversation-staff']}>
+                    <p class="staff-welcome-meta">
+                      {message.fromApplicant ? name : (message.authorName ?? '')},{' '}
+                      {formatDate(new Date(message.sentAt))}
+                    </p>
+                    <p>{message.body}</p>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+          {waiting && (
+            <div class="staff-application-actions">
+              <a href={`${here}?step=accept`} class="staff-action-link">
+                {t('staff.applications.accept')}
+              </a>
+              <a href={`${here}?step=ask`} class="staff-secondary-button">
+                {t('staff.applications.ask')}
+              </a>
+              <a href={`${here}?step=decline`} class="staff-secondary-button">
+                {t('staff.applications.decline')}
+              </a>
+            </div>
+          )}
+        </div>
+        <section aria-labelledby="contact-heading" class="staff-section">
+          <h2 id="contact-heading">{t('staff.applications.contact')}</h2>
+          <ContactFacts
+            email={application.email}
+            phone={application.phone}
+            mayCall={application.mayCall}
+            interests={application.interests}
+          />
+          {profileAllowed && (
+            <a href={`/people/${application.personId}/`} class="staff-secondary-button mt-5">
+              {t('staff.applications.openProfile')}
+            </a>
+          )}
+        </section>
+      </div>
+    )
+  }
+  {
+    step === 'accept' && !team && !noTeam && (
+      <form method="get" action={here} class="staff-form staff-narrow">
+        <input type="hidden" name="step" value="accept" />
+        <div>
+          <label for="team">{t('staff.applications.committeeLabel')}</label>
+          <select id="team" name="team" required aria-describedby="team-hint">
+            <option value="">{t('staff.applications.chooseTeam')}</option>
+            {mayHaveNoTeam && <option value={NO_TEAM}>{t('staff.applications.noTeam')}</option>}
+            {teams.map((committee) => (
+              <option value={committee.id}>{committee.name}</option>
+            ))}
+          </select>
+          <p id="team-hint" class="staff-help">
+            {t('staff.applications.pickTeamFirst')}
+          </p>
+        </div>
+        <Button>{t('staff.applications.changeTeam')}</Button>
+      </form>
+    )
+  }
+  {
+    step === 'accept' && (team || noTeam) && (
+      <form method="post" action={`${here}accept/`} class="staff-form staff-narrow">
+        <input type="hidden" name="token" value={token} />
+        <input type="hidden" name="operation_id" value={ulid()} />
+        <input type="hidden" name="committee_id" value={team?.id ?? NO_TEAM} />
+        <dl class="staff-facts">
+          <div>
+            <dt>{t('staff.applications.committeeLabel')}</dt>
+            <dd>
+              {team?.name ?? t('staff.applications.noTeam')}{' '}
+              {(teams.length > 1 || noTeam) && (
+                <a href={`${here}?step=accept&team=`} class="staff-person-link">
+                  {t('staff.applications.chooseTeam')}
+                </a>
+              )}
+            </dd>
+          </div>
+        </dl>
+        <TaskFields label={t('staff.applications.taskLabel')} />
+        <div>
+          <label for="note">{t('staff.applications.welcomeLabel')}</label>
+          <textarea
+            id="note"
+            name="note"
+            rows="4"
+            maxlength={NOTE_LIMIT}
+            aria-describedby="note-hint"
+          />
+          <p id="note-hint" class="staff-help">
+            {t('staff.applications.welcomeHint')}
+          </p>
+        </div>
+        <section class="staff-section" aria-labelledby="also-heading">
+          <h2 id="also-heading">{t('staff.applications.alsoGets')}</h2>
+          <dl class="staff-facts">
+            <div>
+              <dt>{t('staff.applications.alsoYou')}</dt>
+              <dd>
+                {[viewer?.given_name, viewer?.family_name].filter(Boolean).join(' ')}
+                <span class="staff-facts-note">{viewer?.email}</span>
+              </dd>
+            </div>
+            {team && (
               <div>
-                <dt>{line.day}</dt>
+                <dt>{t('staff.applications.alsoMeeting')}</dt>
                 <dd>
-                  {line.free}
-                  {line.ifNeeded && (
-                    <span class="staff-application-if-needed">
-                      {t('staff.applications.ifNeeded', { hours: line.ifNeeded })}
-                    </span>
+                  {details?.nextMeetingOn ? (
+                    <>
+                      {formatDay(details.nextMeetingOn)}
+                      <span class="staff-facts-note">{details.nextMeetingDetails}</span>
+                    </>
+                  ) : (
+                    <a href={`/committees/${team.id}/#meeting`}>
+                      {t('staff.applications.alsoNoMeeting')}
+                    </a>
                   )}
                 </dd>
               </div>
-            ))}
-          </dl>
-        )
-      }
-      {
-        application.availability && (
-          <>
-            <h3 class="staff-application-subhead">{t('staff.applications.scheduleNote')}</h3>
-            <p>{application.availability}</p>
-          </>
-        )
-      }
-      {!hours.length && !application.availability && <p>{t('staff.applications.noTimes')}</p>}
-      {
-        waiting && !step && (
-          <div class="staff-application-actions">
-            <a href={`${here}?step=accept`} class="staff-action-link">
-              {t('staff.applications.accept')}
-            </a>
-            <a href={`${here}?step=decline`} class="staff-secondary-button">
-              {t('staff.applications.decline')}
-            </a>
-          </div>
-        )
-      }
-    </section>
-    {
-      !waiting && (
-        <section class="staff-empty">
-          <h2>{applicationDecision(application)}</h2>
-          {application.decisionNote && <p>“{application.decisionNote}”</p>}
-        </section>
-      )
-    }
-    {
-      step === 'accept' && (
-        <section class="staff-application-step" aria-labelledby="step-heading">
-          <h2 id="step-heading">{t('staff.applications.acceptHeading', { name })}</h2>
-          <p>
-            {chooseTeam
-              ? t('staff.applications.acceptChooseTeam')
-              : t('staff.applications.acceptOnto', { committee: appliedTeam?.name ?? '' })}
-          </p>
-          <form method="post" action={`${here}accept/`} class="staff-form">
-            <input type="hidden" name="token" value={token} />
-            <input type="hidden" name="operation_id" value={ulid()} />
-            {chooseTeam ? (
-              <div>
-                <label for="committee_id">{t('staff.applications.committeeLabel')}</label>
-                <select id="committee_id" name="committee_id" required>
-                  {!appliedTeam && <option value="">{t('staff.applications.chooseTeam')}</option>}
-                  {teams.map((committee) => (
-                    <option value={committee.id} selected={committee.id === appliedTeam?.id}>
-                      {committee.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <input type="hidden" name="committee_id" value={appliedTeam?.id} />
             )}
-            <div>
-              <label for="welcome">{t('staff.applications.welcomeLabel')}</label>
-              <textarea
-                id="welcome"
-                name="note"
-                rows="5"
-                maxlength={NOTE_LIMIT}
-                aria-describedby="welcome-hint"
-              />
-              <p id="welcome-hint" class="staff-help">
-                {t('staff.applications.welcomeHint')}
-              </p>
-            </div>
-            <div class="staff-application-actions">
-              <Button>{t('staff.applications.confirmAccept')}</Button>
-              <a href={here} class="staff-secondary-button">
-                {t('staff.applications.cancel')}
-              </a>
-            </div>
-          </form>
+          </dl>
         </section>
-      )
-    }
-    {
-      step === 'decline' && (
-        <section class="staff-application-step" aria-labelledby="step-heading">
-          <h2 id="step-heading">{t('staff.applications.declineHeading', { name })}</h2>
-          <p>{t('staff.applications.declineBody')}</p>
-          <form method="post" action={`${here}decline/`} class="staff-form">
-            <input type="hidden" name="token" value={token} />
-            <input type="hidden" name="operation_id" value={ulid()} />
-            <div>
-              <label for="decline-note">{t('staff.applications.declineLabel')}</label>
-              <textarea
-                id="decline-note"
-                name="note"
-                rows="5"
-                maxlength={NOTE_LIMIT}
-                aria-describedby="decline-hint"
-              />
-              <p id="decline-hint" class="staff-help">
-                {t('staff.applications.declineHint')}
-              </p>
-            </div>
-            <div class="staff-application-actions">
-              <Button variant="destructive">{t('staff.applications.confirmDecline')}</Button>
-              <a href={here} class="staff-secondary-button">
-                {t('staff.applications.cancel')}
-              </a>
-            </div>
-          </form>
-        </section>
-      )
-    }
-  </div>
+        <div class="staff-application-actions">
+          <Button>{t('staff.applications.confirmAccept')}</Button>
+          <a href={here} class="staff-secondary-button">
+            {t('staff.applications.cancel')}
+          </a>
+        </div>
+      </form>
+    )
+  }
+  {
+    step === 'ask' && (
+      <form method="post" action={`${here}ask/`} class="staff-form staff-narrow">
+        <input type="hidden" name="token" value={token} />
+        <div>
+          <label for="note">{t('staff.applications.askLabel')}</label>
+          <textarea
+            id="note"
+            name="note"
+            rows="5"
+            required
+            maxlength={NOTE_LIMIT}
+            aria-describedby="note-hint"
+          />
+          <p id="note-hint" class="staff-help">
+            {t('staff.applications.askHint')}
+          </p>
+        </div>
+        <div class="staff-application-actions">
+          <Button>{t('staff.applications.confirmAsk')}</Button>
+          <a href={here} class="staff-secondary-button">
+            {t('staff.applications.cancel')}
+          </a>
+        </div>
+      </form>
+    )
+  }
+  {
+    step === 'decline' && (
+      <form method="post" action={`${here}decline/`} class="staff-form staff-narrow">
+        <input type="hidden" name="token" value={token} />
+        <input type="hidden" name="operation_id" value={ulid()} />
+        <div>
+          <label for="note">{t('staff.applications.declineLabel')}</label>
+          <textarea
+            id="note"
+            name="note"
+            rows="5"
+            maxlength={NOTE_LIMIT}
+            aria-describedby="note-hint"
+          />
+          <p id="note-hint" class="staff-help">
+            {t('staff.applications.declineHint')}
+          </p>
+        </div>
+        <div class="staff-application-actions">
+          <Button variant="destructive">{t('staff.applications.confirmDecline')}</Button>
+          <a href={here} class="staff-secondary-button">
+            {t('staff.applications.cancel')}
+          </a>
+        </div>
+      </form>
+    )
+  }
 </StaffLayout>

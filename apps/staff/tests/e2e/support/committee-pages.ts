@@ -8,15 +8,15 @@ async function save(page: Page) {
     page.waitForResponse(
       (item) => item.request().method() === 'POST' && item.url().includes('/committees/'),
     ),
-    page.getByRole('button', { name: 'Save committee', exact: true }).click(),
+    page.getByRole('button', { name: 'Save team', exact: true }).click(),
   ]);
   await page.waitForLoadState('load');
   return response;
 }
 export async function exerciseCommitteePages(page: Page, fixture: Fixture) {
-  assert.equal(await page.getByRole('link', { name: 'Teams and groups', exact: true }).count(), 1);
-  await page.getByRole('link', { name: 'Teams and groups', exact: true }).click();
-  const list = page.getByRole('list', { name: 'Teams and groups', exact: true });
+  assert.equal(await page.getByRole('link', { name: 'Teams', exact: true }).count(), 1);
+  await page.getByRole('link', { name: 'Teams', exact: true }).click();
+  const list = page.getByRole('list', { name: 'Teams', exact: true });
   assert.equal(await list.locator('li').count(), 9);
   await page.screenshot({
     path: `${fixture.root}/test-results/staff/committees-desktop.png`,
@@ -29,12 +29,12 @@ export async function exerciseCommitteePages(page: Page, fixture: Fixture) {
   });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await list.getByRole('link', { name: 'Events Committee', exact: true }).click();
-  const roster = page.getByRole('list', { name: 'Current committee members', exact: true });
+  const roster = page.getByRole('list', { name: 'Current team members', exact: true });
   // count() doesn't wait, so let the committee page load before reading its roster.
   await roster.waitFor();
   assert.equal(await roster.locator('li').count(), 2);
   assert.ok((await roster.textContent())?.includes('Leon Staff'));
-  await page.getByRole('link', { name: 'Edit committee', exact: true }).click();
+  await page.getByRole('link', { name: 'Edit team', exact: true }).click();
   const stale = await page.context().newPage();
   try {
     await stale.goto(page.url());
@@ -45,10 +45,7 @@ export async function exerciseCommitteePages(page: Page, fixture: Fixture) {
     await page
       .getByLabel('Google group email', { exact: true })
       .fill('events@lasvegasfortransit.org');
-    assert.equal(
-      await page.getByLabel('Committee Discord role', { exact: true }).isDisabled(),
-      true,
-    );
+    assert.equal(await page.getByLabel('Team Discord role', { exact: true }).isDisabled(), true);
     assert.equal(
       await page.getByLabel('Lead Discord role (optional)', { exact: true }).isDisabled(),
       true,
@@ -76,10 +73,7 @@ export async function exerciseCommitteePages(page: Page, fixture: Fixture) {
       await stale.getByLabel('Description', { exact: true }).inputValue(),
       'Old tab must not overwrite.',
     );
-    assert.equal(
-      await stale.getByRole('button', { name: 'Save committee', exact: true }).count(),
-      0,
-    );
+    assert.equal(await stale.getByRole('button', { name: 'Save team', exact: true }).count(), 0);
     await page.screenshot({
       path: `${fixture.root}/test-results/staff/committee-mobile.png`,
       fullPage: true,
@@ -92,7 +86,7 @@ export async function exerciseCommitteePages(page: Page, fixture: Fixture) {
     });
     await page.goto(`${ORIGIN}/people/${fixture.welcomePerson.id}/`);
     assert.equal(
-      await page.getByLabel('Committee', { exact: true }).locator('option[value="events"]').count(),
+      await page.getByLabel('Team', { exact: true }).locator('option[value="events"]').count(),
       0,
     );
     await page.goto(`${ORIGIN}/committees/events/settings/`);
@@ -102,7 +96,7 @@ export async function exerciseCommitteePages(page: Page, fixture: Fixture) {
     await page.getByText('Recent changes', { exact: true }).click();
     const settingsChange = page
       .locator('.staff-account-history-list > li')
-      .filter({ hasText: 'Committee settings updated' })
+      .filter({ hasText: 'Team settings updated' })
       .first();
     assert.equal(await settingsChange.getByText('Member', { exact: true }).count(), 0);
     assert.equal(await settingsChange.getByText('Events Committee', { exact: true }).count(), 1);
@@ -112,10 +106,10 @@ export async function exerciseCommitteePages(page: Page, fixture: Fixture) {
 }
 export async function exerciseLeadCommitteePages(page: Page) {
   await page.goto(`${ORIGIN}/committees/`);
-  const list = page.getByRole('list', { name: 'Teams and groups', exact: true });
+  const list = page.getByRole('list', { name: 'Teams', exact: true });
   assert.equal(await list.locator('li').count(), 1);
   await list.getByRole('link', { name: 'Events Committee', exact: true }).click();
-  assert.equal(await page.getByRole('link', { name: 'Edit committee', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('link', { name: 'Edit team', exact: true }).count(), 0);
   assert.equal((await page.goto(`${ORIGIN}/committees/advocacy/`))?.status(), 404);
   assert.equal((await page.goto(`${ORIGIN}/committees/events/settings/`))?.status(), 404);
 }

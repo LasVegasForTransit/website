@@ -108,7 +108,8 @@ try {
         .bind(fixture.inside.id)
         .first<{ membership_status: string }>()
     )?.membership_status,
-    'former_member',
+    'member',
+    'a newsletter unsubscribe does not end membership',
   );
   await page.getByRole('link', { name: 'Review unmatched subscription', exact: true }).click();
   assert.ok((await page.locator('body').innerText()).includes('unknown-rider@example.invalid'));

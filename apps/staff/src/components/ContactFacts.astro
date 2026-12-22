@@ -1,0 +1,43 @@
+---
+// How to reach a volunteer, and whether they agreed to calls. Used wherever a lead may see it.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { formatPhone } from '@lasvegasfortransit/platform-core/join-form';
+interface Props {
+  email: string | null;
+  phone: string | null;
+  mayCall: boolean;
+  /** Names of the teams they are interested in. */
+  interests?: readonly string[];
+}
+const { email, phone, mayCall, interests } = Astro.props;
+---
+
+<dl class="staff-facts">
+  <div>
+    <dt>{t('staff.common.email')}</dt>
+    <dd>
+      {email ? <a href={`mailto:${email}`}>{email}</a> : t('staff.applications.notGiven')}
+    </dd>
+  </div>
+  <div>
+    <dt>{t('staff.common.phone')}</dt>
+    <dd>
+      {phone ? <a href={`tel:${phone}`}>{formatPhone(phone)}</a> : t('staff.applications.notGiven')}
+      {
+        phone && (
+          <span class="staff-facts-note">
+            {mayCall ? t('staff.applications.phoneOk') : t('staff.applications.phoneNo')}
+          </span>
+        )
+      }
+    </dd>
+  </div>
+  {
+    interests && (
+      <div>
+        <dt>{t('staff.applications.interested')}</dt>
+        <dd>{interests.join(', ') || t('staff.applications.noInterests')}</dd>
+      </div>
+    )
+  }
+</dl>

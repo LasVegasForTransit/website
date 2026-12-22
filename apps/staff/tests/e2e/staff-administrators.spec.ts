@@ -1,3 +1,4 @@
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 import assert from 'node:assert/strict';
 import { chromium, type Page } from '@playwright/test';
 import { PersonService } from '@lasvegasfortransit/platform-storage/person-service';
@@ -266,11 +267,7 @@ try {
     .prepare('INSERT INTO staff_administrators VALUES(?,?,?)')
     .bind(fixture.reviewPerson.id, fixture.admin.person.id, new Date().toISOString())
     .run();
-  await people.withdrawConsent(fixture.reviewPerson.id, {
-    scope: 'newsletter',
-    source: 'fixture',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(fixture.db, fixture.reviewPerson.id);
   assert.equal(
     (await people.getExactPerson(fixture.reviewPerson.id))?.membership_status,
     'former_member',

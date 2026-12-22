@@ -1,0 +1,61 @@
+---
+// Volunteer roles or projects, with a search. Projects are grouped by kind of work.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { OpeningService } from '@lasvegasfortransit/platform-storage/openings';
+import OpeningTable from '../../../components/OpeningTable.astro';
+import OpeningViews from '../../../components/OpeningViews.astro';
+import StaffLayout from '../../../layouts/StaffLayout.astro';
+import { OPENING_VIEWS, openingMatches, openingSection, sectionKind } from '../../../lib/openings';
+import { messageResponse } from '../../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
+const kind = sectionKind(Astro.params.section);
+if (!kind) return messageResponse(t('staff.common.accessDenied'), 404);
+const entries = (await new OpeningService(staff.db).list(staff.actor)).filter(
+  (entry) => entry.kind === kind,
+);
+const view = OPENING_VIEWS.find((tab) => tab === Astro.url.searchParams.get('view')) ?? 'open';
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
+const listed = entries.filter((entry) => entry.status === view && openingMatches(entry, query));
+---
+
+<StaffLayout
+  title={t(`staff.openings.title.${kind}`)}
+  description={t(`staff.openings.description.${kind}`)}
+>
+  <a slot="heading-meta" href={`${openingSection(kind)}new/`} class="staff-action-link">
+    {t(`staff.openings.add.${kind}`)}
+  </a>
+  <OpeningViews kind={kind} current={view} entries={entries} />
+  {
+    entries.length > 0 && (
+      <form method="get" action={openingSection(kind)} role="search" class="staff-opening-search">
+        {view !== 'open' && <input type="hidden" name="view" value={view} />}
+        <label for="q">{t(`staff.openings.search.${kind}`)}</label>
+        <div>
+          <input id="q" name="q" type="search" maxlength="100" value={query} />
+          <button type="submit" class="staff-secondary-button">
+            {t('staff.openings.searchButton')}
+          </button>
+        </div>
+      </form>
+    )
+  }
+  {
+    listed.length > 0 ? (
+      <OpeningTable kind={kind} entries={listed} />
+    ) : query ? (
+      <div class="staff-empty">
+        <h2>{t('staff.openings.noMatch', { query })}</h2>
+        <p>
+          <a href={`${openingSection(kind)}?view=${view}`}>{t('staff.openings.showAll')}</a>
+        </p>
+      </div>
+    ) : (
+      <div class="staff-empty">
+        <h2>{t(`staff.openings.empty.${view}`)}</h2>
+        {view === 'open' && <p>{t(`staff.openings.emptyBody.${kind}`)}</p>}
+      </div>
+    )
+  }
+</StaffLayout>

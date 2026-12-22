@@ -1,0 +1,77 @@
+---
+// One listing: edit it, put it on the website, or take it off.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
+import { OpeningService } from '@lasvegasfortransit/platform-storage/openings';
+import OpeningForm from '../../../components/OpeningForm.astro';
+import StaffLayout from '../../../layouts/StaffLayout.astro';
+import {
+  openingHref,
+  openingSection,
+  openingStatus,
+  PUBLIC_ORIGIN,
+  submitOpening,
+  type OpeningFeedback,
+} from '../../../lib/openings';
+import { toneClass } from '../../../lib/volunteers';
+import { messageResponse } from '../../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
+const id = Astro.params.id ?? '';
+const current = await new OpeningService(staff.db).entry(staff.actor, id);
+if (!current) return messageResponse(t('staff.common.accessDenied'), 404);
+// The address says which kind it is, so an old or mistyped one goes to the right place.
+if (Astro.url.pathname !== openingHref(current)) return Astro.redirect(openingHref(current), 308);
+let feedback: OpeningFeedback | undefined;
+if (Astro.request.method === 'POST') {
+  const result = await submitOpening(Astro.request, staff, current.kind, current);
+  if (result instanceof Response) return result;
+  feedback = result;
+  Astro.response.status = result.fields.length > 0 ? 400 : 409;
+}
+const status = openingStatus(current);
+const done = Astro.url.searchParams.get('done');
+const notice =
+  done === 'published' && current.status === 'open'
+    ? t('staff.openings.published')
+    : done === 'closed' && current.status === 'closed'
+      ? t('staff.openings.closedNow')
+      : done === 'saved'
+        ? t('staff.openings.saved')
+        : null;
+const closeToken =
+  current.status === 'open' ? await issueFormToken(staff.db, staff.actor, `opening:${id}`) : null;
+---
+
+<StaffLayout title={current.title}>
+  <a slot="breadcrumb" href={openingSection(current.kind)} class="staff-back"
+    >← {t(`staff.openings.title.${current.kind}`)}</a
+  >
+  <div slot="heading-meta" class="staff-member-meta">
+    <span class:list={['staff-status', toneClass[status.tone]]}>{status.label}</span>
+    {
+      current.status === 'open' && (
+        <a href={`${PUBLIC_ORIGIN}/join/${current.slug}/`}>{t('staff.openings.see')}</a>
+      )
+    }
+  </div>
+  {
+    notice && (
+      <p role="status" class="staff-result-notice">
+        {notice}
+      </p>
+    )
+  }
+  <OpeningForm kind={current.kind} current={current} feedback={feedback} />
+  {
+    closeToken && (
+      <form method="post" action={openingHref(current)} class="staff-section">
+        <input type="hidden" name="token" value={closeToken} />
+        <button type="submit" name="action" value="close" class="staff-secondary-button press">
+          {t('staff.openings.close')}
+        </button>
+        <p class="staff-help">{t('staff.openings.closeHint')}</p>
+      </form>
+    )
+  }
+</StaffLayout>

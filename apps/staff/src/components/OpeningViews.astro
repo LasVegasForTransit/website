@@ -1,0 +1,30 @@
+---
+// The tabs above a list of roles or projects.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import type { OpeningKind, StaffOpening } from '@lasvegasfortransit/platform-storage/openings';
+import { OPENING_VIEWS, openingSection, type OpeningView } from '../lib/openings';
+interface Props {
+  kind: OpeningKind;
+  current: OpeningView;
+  entries: readonly StaffOpening[];
+}
+const { kind, current, entries } = Astro.props;
+const section = openingSection(kind);
+const views = OPENING_VIEWS.map((view) => ({
+  view,
+  href: view === 'open' ? section : `${section}?view=${view}`,
+  label: t(`staff.openings.view.${view}`, {
+    count: entries.filter((entry) => entry.status === view).length,
+  }),
+}));
+---
+
+<nav class="staff-access-views staff-opening-views" aria-label={t(`staff.openings.title.${kind}`)}>
+  {
+    views.map((entry) => (
+      <a href={entry.href} aria-current={entry.view === current ? 'page' : undefined}>
+        {entry.label}
+      </a>
+    ))
+  }
+</nav>

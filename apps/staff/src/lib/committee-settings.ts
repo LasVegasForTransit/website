@@ -9,16 +9,9 @@ import {
 } from '@lasvegasfortransit/platform-storage/committee-views';
 import { saveDiscordCommitteeSettings } from './discord-role-settings';
 import { consumeFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
-import type { Interest } from '@lasvegasfortransit/platform-core/join-form';
 import type { StaffContext } from './context';
 import { field } from './forms';
 import { messageResponse } from './responses';
-export const INTEREST_LABELS = {
-  events: 'Events',
-  meetings: 'Meetings',
-  volunteering: 'Volunteering',
-  news: 'News and updates',
-};
 export interface SettingsFeedback {
   input: CommitteeSettingsInput;
   message: string;
@@ -39,7 +32,7 @@ function settingsInput(form: FormData, current: CommitteeSettings): CommitteeSet
     discordLeadRoleId: form.has('discord_lead_role_id')
       ? field(form, 'discord_lead_role_id', 21) || null
       : current.discordLeadRoleId,
-    interestIds: form.getAll('interests') as Interest[],
+    interestIds: current.interestIds,
     expectedVersion: Number(field(form, 'expected_version', 20)),
     operationId: field(form, 'operation_id', 201),
   };
@@ -63,7 +56,7 @@ export async function submitSettings(
     }))
   )
     return messageResponse(
-      'This form expired or was already submitted. Reload the committee and try again.',
+      'This form expired or was already submitted. Reload the team and try again.',
       409,
     );
   const current = (await getCommitteeView(staff.db, staff.actor, committeeId))?.committee;
@@ -73,8 +66,7 @@ export async function submitSettings(
   const invalid = {
     input,
     status: 400,
-    message:
-      'Check the committee details, choose the welcome interests from the list, and use an LVBT group email.',
+    message: 'Check the team details and use an LVBT group email.',
   };
   if (!['yes', 'no'].includes(accepting) || !normalizeSettings(input)) return invalid;
   const rolesChanged = connectionsChanged(input, current);

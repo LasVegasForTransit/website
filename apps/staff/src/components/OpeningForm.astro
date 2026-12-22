@@ -1,0 +1,213 @@
+---
+// The form for one role or project, new or existing. Each kind asks only for what it needs.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { addDays, lasVegasDay } from '@lasvegasfortransit/platform-core/las-vegas-day';
+import { listCommittees } from '@lasvegasfortransit/platform-storage/committee-views';
+import { issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
+import {
+  OPENING_LIMITS,
+  OpeningService,
+  type OpeningKind,
+  type StaffOpening,
+} from '@lasvegasfortransit/platform-storage/openings';
+import { WORK_TYPES } from '@lasvegasfortransit/platform-core/work-types';
+import Button from '../../../site/src/components/app/Button.astro';
+import { openingHref, openingSection, type OpeningFeedback } from '../lib/openings';
+interface Props {
+  kind: OpeningKind;
+  current: StaffOpening | null;
+  feedback?: OpeningFeedback;
+}
+const { kind, current, feedback } = Astro.props;
+const staff = Astro.locals.staff!;
+const teams = (await listCommittees(staff.db, staff.actor)).filter((team) => team.id !== 'board');
+const owners = await new OpeningService(staff.db).owners();
+const values = feedback?.input ?? {
+  title: current?.title ?? '',
+  summary: current?.summary ?? '',
+  body: current?.body ?? '',
+  committeeId: current?.committeeId ?? (teams.length === 1 ? teams[0]?.id : ''),
+  ownerId: current?.ownerId ?? '',
+  timeEstimate: current?.timeEstimate ?? '',
+  workType: current?.workType ?? '',
+  closesOn: current
+    ? (current.closesOn ?? '')
+    : kind === 'role'
+      ? ''
+      : addDays(lasVegasDay(new Date()), 30),
+};
+const token = await issueFormToken(
+  staff.db,
+  staff.actor,
+  `opening:${current?.id ?? `new-${kind}`}`,
+);
+const wrong = (name: string) =>
+  feedback?.fields.some((field) => field === name) ? 'true' : undefined;
+const noTeamHint = kind === 'project' && staff.actor.staffAdmin;
+const open = current?.status === 'open';
+---
+
+{
+  feedback && (
+    <p role="alert" class="staff-error">
+      {feedback.message}
+    </p>
+  )
+}
+<form
+  method="post"
+  action={current ? openingHref(current) : `${openingSection(kind)}new/`}
+  class="staff-form staff-editor staff-opening-form"
+>
+  <input type="hidden" name="token" value={token} />
+  {current && <input type="hidden" name="revision" value={current.revision} />}
+  <div>
+    <label for="title">{t(`staff.openings.one.${kind}`)}</label>
+    <input
+      id="title"
+      name="title"
+      required
+      maxlength={OPENING_LIMITS.title}
+      value={values.title}
+      aria-invalid={wrong('title')}
+    />
+  </div>
+  <div>
+    <label for="summary">{t('staff.openings.summary')}</label>
+    <textarea
+      id="summary"
+      name="summary"
+      rows="3"
+      maxlength={OPENING_LIMITS.summary}
+      aria-invalid={wrong('summary')}
+      aria-describedby="summary-hint">{values.summary}</textarea
+    >
+    <p id="summary-hint" class="staff-help">{t(`staff.openings.summaryHint.${kind}`)}</p>
+  </div>
+  {
+    kind === 'project' && (
+      <div>
+        <label for="work_type">{t('staff.openings.workType')}</label>
+        <select
+          id="work_type"
+          name="work_type"
+          aria-invalid={wrong('workType')}
+          aria-describedby="work-type-hint"
+        >
+          <option value="">{t('staff.openings.chooseWorkType')}</option>
+          {WORK_TYPES.map((type) => (
+            <option value={type} selected={type === values.workType}>
+              {t(`openWork.workType.${type}`)}
+            </option>
+          ))}
+        </select>
+        <p id="work-type-hint" class="staff-help">
+          {t('staff.openings.workTypeHint')}
+        </p>
+      </div>
+    )
+  }
+  <div class="staff-editor-fields">
+    <div>
+      <label for="time_estimate">{t(`staff.openings.time.${kind}`)}</label>
+      <input
+        id="time_estimate"
+        name="time_estimate"
+        maxlength={OPENING_LIMITS.timeEstimate}
+        value={values.timeEstimate}
+        aria-invalid={wrong('timeEstimate')}
+        aria-describedby="time-hint"
+      />
+      <p id="time-hint" class="staff-help">{t(`staff.openings.timeHint.${kind}`)}</p>
+    </div>
+    <div>
+      <label for="closes_on">{t(`staff.openings.closes.${kind}`)}</label>
+      <input
+        id="closes_on"
+        name="closes_on"
+        type="date"
+        min={lasVegasDay(new Date())}
+        value={values.closesOn}
+        aria-invalid={wrong('closesOn')}
+        aria-describedby="closes-hint"
+      />
+      <p id="closes-hint" class="staff-help">{t(`staff.openings.closesHint.${kind}`)}</p>
+    </div>
+  </div>
+  <div class="staff-editor-fields">
+    <div>
+      <label for="committee_id">{t('staff.openings.team')}</label>
+      <select
+        id="committee_id"
+        name="committee_id"
+        aria-invalid={wrong('committeeId')}
+        aria-describedby={noTeamHint ? 'team-hint' : undefined}
+      >
+        {staff.actor.staffAdmin && <option value="">{t('staff.openings.noTeam')}</option>}
+        {
+          teams.map((team) => (
+            <option value={team.id} selected={team.id === values.committeeId}>
+              {team.name}
+            </option>
+          ))
+        }
+      </select>
+      {
+        noTeamHint && (
+          <p id="team-hint" class="staff-help">
+            {t('staff.openings.noTeamHint')}
+          </p>
+        )
+      }
+    </div>
+    <div>
+      <label for="owner_id">{t('staff.openings.contact')}</label>
+      <select
+        id="owner_id"
+        name="owner_id"
+        aria-invalid={wrong('ownerId')}
+        aria-describedby="owner-hint"
+      >
+        <option value="">{t('staff.openings.ownerTeamLeads')}</option>
+        {
+          owners.map((owner) => (
+            <option value={owner.personId} selected={owner.personId === values.ownerId}>
+              {owner.teams ? `${owner.name} (${owner.teams})` : owner.name}
+            </option>
+          ))
+        }
+      </select>
+      <p id="owner-hint" class="staff-help">{t('staff.openings.ownerHint')}</p>
+    </div>
+  </div>
+  <div>
+    <label for="body">{t('staff.openings.body')}</label>
+    <textarea
+      id="body"
+      name="body"
+      rows={values.body ? 16 : 6}
+      maxlength={OPENING_LIMITS.body}
+      aria-invalid={wrong('body')}
+      aria-describedby="body-hint">{values.body}</textarea
+    >
+    <p id="body-hint" class="staff-help">{t('staff.openings.bodyHint')}</p>
+  </div>
+  <div class="staff-application-actions">
+    <Button name="action" value="publish">
+      {
+        open
+          ? t('staff.openings.publishAgain')
+          : current?.status === 'closed'
+            ? t('staff.openings.reopen')
+            : t('staff.openings.publish')
+      }
+    </Button>
+    {
+      !open && (
+        <Button name="action" value="draft" variant="secondary">
+          {t('staff.openings.saveDraft')}
+        </Button>
+      )
+    }
+  </div>
+</form>

@@ -39,7 +39,7 @@ export async function exerciseRosterUtility(page: Page, fixture: Fixture) {
     'each member row should line up with the labeled roster columns',
   );
   const assignAction = row.getByRole('link', {
-    name: 'Add Utility Member to a committee',
+    name: 'Add Utility Member to a team',
     exact: true,
   });
   const initialActionStyle = await assignAction.evaluate((element) => {
@@ -64,28 +64,28 @@ export async function exerciseRosterUtility(page: Page, fixture: Fixture) {
   assert.equal(page.url(), search);
   await assignAction.click();
   assert.equal(new URL(page.url()).hash, '#committees-heading');
-  await page.getByLabel('Committee', { exact: true }).selectOption('events');
+  await page.getByLabel('Team', { exact: true }).selectOption('events');
   const [assigned] = await Promise.all([
     page.waitForResponse(
       (response) => response.request().method() === 'POST' && response.url().includes('/people/'),
     ),
-    page.getByRole('button', { name: 'Add to committee', exact: true }).click(),
+    page.getByRole('button', { name: 'Add to team', exact: true }).click(),
   ]);
   assert.equal(assigned.status(), 303);
   assert.equal(assigned.headers().location, '/people/?q=utility%40example.invalid#main');
   await page.waitForURL(`${search}#main`);
   await row.getByText('Events Committee', { exact: true }).waitFor();
   const addAnother = row.getByRole('link', {
-    name: 'Add another committee for Utility Member',
+    name: 'Add another team for Utility Member',
     exact: true,
   });
   await addAnother.click();
-  await page.getByLabel('Committee', { exact: true }).selectOption('advocacy');
+  await page.getByLabel('Team', { exact: true }).selectOption('advocacy');
   const [addedAgain] = await Promise.all([
     page.waitForResponse(
       (response) => response.request().method() === 'POST' && response.url().includes('/people/'),
     ),
-    page.getByRole('button', { name: 'Add to committee', exact: true }).click(),
+    page.getByRole('button', { name: 'Add to team', exact: true }).click(),
   ]);
   assert.equal(addedAgain.status(), 303);
   await page.waitForURL(`${search}#main`);
@@ -96,7 +96,7 @@ export async function exerciseRosterUtility(page: Page, fixture: Fixture) {
   assert.equal(
     await row
       .getByRole('link', {
-        name: 'Add Utility Member to a committee',
+        name: 'Add Utility Member to a team',
         exact: true,
       })
       .count(),

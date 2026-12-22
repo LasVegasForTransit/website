@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import type { Browser, Page } from '@playwright/test';
+import { PersonService } from '@lasvegasfortransit/platform-storage/person-service';
 import { exerciseWelcomeHandoff } from './welcome-handoff';
 import { ORIGIN, type startRuntime } from '../../support/runtime';
 type Fixture = Awaited<ReturnType<typeof startRuntime>>;
@@ -66,6 +67,10 @@ async function releaseAndReclaim(page: Page, fixture: Fixture, path: string) {
 export async function exerciseWelcome(browser: Browser, fixture: Fixture) {
   const admin = await welcomeBrowser(browser, fixture, 'admin');
   const lead = await welcomeBrowser(browser, fixture, 'lead');
+  // Members who ticked "Coming to events" when they joined are interested in this team.
+  await fixture.db
+    .prepare(`UPDATE committees SET interest_ids='["events"]' WHERE id='events'`)
+    .run();
   try {
     await lead.page.goto(`${ORIGIN}/welcome/`);
     await lead.page.getByRole('link', { name: 'New Member', exact: true }).waitFor();
@@ -75,7 +80,7 @@ export async function exerciseWelcome(browser: Browser, fixture: Fixture) {
     await queueRow
       .getByText('Joined through LVBT signup form · Joined today', { exact: true })
       .waitFor();
-    await queueRow.getByText('Interested in: Coming to events', { exact: true }).waitFor();
+    await queueRow.getByText('Interested in: Events Committee', { exact: true }).waitFor();
     assert.equal((await lead.page.content()).includes('welcome-fixture@example.invalid'), false);
     assert.equal(
       await lead.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -104,6 +109,19 @@ export async function exerciseWelcome(browser: Browser, fixture: Fixture) {
     const winner = claimant.actor_id === fixture.admin.person.id ? admin : lead;
     const loser = winner === admin ? lead : admin;
     await winner.page.getByRole('heading', { name: 'Contact details' }).waitFor();
+    assert.equal(
+      await winner.page.getByRole('link', { name: 'Send text message', exact: true }).count(),
+      0,
+      'nobody is texted without permission',
+    );
+    await new PersonService(fixture.db).recordConsent(fixture.welcomePerson.id, {
+      scope: 'volunteer_contact',
+      source: 'account',
+      method: 'checkbox',
+      wordingVersion: 'fixture',
+      givenAt: new Date().toISOString(),
+    });
+    await winner.page.reload();
     assert.match(
       (await winner.page
         .getByRole('link', { name: 'Send text message', exact: true })

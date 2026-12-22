@@ -1,0 +1,62 @@
+---
+// Emails about volunteering that did not go out. Sending again puts them back in the queue, and
+// the middleware sends the queue after every change.
+import { formatDate, t } from '@lasvegasfortransit/platform-core/messages';
+import { consumeFormToken, issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
+import { failedNotices, retryNotices } from '@lasvegasfortransit/platform-storage/member-notices';
+import Button from '../../../../site/src/components/app/Button.astro';
+import StaffLayout from '../../layouts/StaffLayout.astro';
+import { field } from '../../lib/forms';
+import { messageResponse } from '../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff?.actor.staffAdmin) return messageResponse(t('staff.common.accessDenied'), 403);
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (
+    !(await consumeFormToken(staff.db, staff.actor, {
+      action: 'emails:retry',
+      token: field(form, 'token', 43),
+    }))
+  )
+    return messageResponse(t('staff.common.formExpired'), 409);
+  await retryNotices(staff.db, staff.actor);
+  return Astro.redirect('/emails/', 303);
+}
+const failed = await failedNotices(staff.db, staff.actor);
+const token = failed.length > 0 ? await issueFormToken(staff.db, staff.actor, 'emails:retry') : '';
+---
+
+<StaffLayout title={t('staff.emails.title')} description={t('staff.emails.description')}>
+  <a slot="breadcrumb" href="/" class="staff-back">{t('staff.outreach.back')}</a>
+  {
+    failed.length > 0 ? (
+      <>
+        <form method="post" action="/emails/">
+          <input type="hidden" name="token" value={token} />
+          <Button>{t('staff.emails.sendAgain')}</Button>
+        </form>
+        <ul class="staff-welcome-list staff-volunteer-list" aria-label={t('staff.emails.title')}>
+          {failed.map((notice) => (
+            <li class="staff-welcome-row">
+              <div>
+                <p class="staff-volunteer-reason">{t(`staff.emails.kind.${notice.kind}`)}</p>
+                <p class="staff-welcome-meta">
+                  {t('staff.emails.to', { name: notice.recipientName })}
+                </p>
+              </div>
+              <p class:list={['staff-status', !notice.retrying && 'staff-status-attention']}>
+                {notice.retrying ? t('staff.emails.retrying') : t('staff.emails.failed')}
+              </p>
+              <p class="staff-welcome-action">{formatDate(new Date(notice.createdAt))}</p>
+            </li>
+          ))}
+        </ul>
+      </>
+    ) : (
+      <div class="staff-empty">
+        <h2>{t('staff.emails.empty')}</h2>
+        <p>{t('staff.emails.emptyBody')}</p>
+      </div>
+    )
+  }
+</StaffLayout>

@@ -145,7 +145,7 @@ export async function exerciseGoogleGroupActions(
   const amina = page
     .locator('.staff-google-people-list > li')
     .filter({ has: page.getByRole('link', { name: 'Amina Staff', exact: true }) });
-  await submit(page, amina.getByRole('button', { name: 'Add to committee', exact: true }));
+  await submit(page, amina.getByRole('button', { name: 'Add to team', exact: true }));
   const added = await fixture.db
     .prepare(
       "SELECT assigned_by FROM committee_assignments WHERE person_id=? AND committee_id='events' AND ended_at IS NULL",

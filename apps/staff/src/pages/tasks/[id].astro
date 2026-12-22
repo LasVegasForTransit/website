@@ -1,0 +1,167 @@
+---
+// One task. A lead confirms finished work, or sets a new date.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { formatDay } from '@lasvegasfortransit/platform-core/las-vegas-day';
+import { consumeFormToken, issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
+import { StaffTaskService } from '@lasvegasfortransit/platform-storage/volunteer-tasks';
+import Button from '../../../../site/src/components/app/Button.astro';
+import StaffLayout from '../../layouts/StaffLayout.astro';
+import { field } from '../../lib/forms';
+import { taskDays } from '../../lib/task-form';
+import { taskDeadline, taskPerson } from '../../lib/tasks';
+import { toneClass } from '../../lib/volunteers';
+import { fullProfileAllowed } from '../../lib/welcome';
+import { messageResponse } from '../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
+const id = Astro.params.id ?? '';
+const service = new StaffTaskService(staff.db);
+const task = await service.entry(staff.actor, id);
+if (!task) return messageResponse(t('staff.common.accessDenied'), 404);
+let invalid = false;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (
+    !(await consumeFormToken(staff.db, staff.actor, {
+      action: `task:${id}`,
+      token: field(form, 'token', 43),
+    }))
+  )
+    return messageResponse(t('staff.common.formExpired'), 409);
+  const due = field(form, 'due_on', 10);
+  const confirming = field(form, 'action', 10) === 'confirm';
+  const days = taskDays();
+  invalid = !confirming && (due < days.min || due > days.max);
+  if (invalid) Astro.response.status = 400;
+  else {
+    const saved = confirming
+      ? await service.confirm(staff.actor, id)
+      : await service.changeDue(staff.actor, id, due);
+    return saved
+      ? Astro.redirect(`/tasks/${id}/`, 303)
+      : messageResponse(t('staff.tasks.changed'), 409);
+  }
+}
+const open = task.state === 'assigned' || task.state === 'submitted';
+const finished = task.state === 'submitted';
+const due = taskDeadline(task);
+const days = taskDays();
+const profileAllowed = await fullProfileAllowed(staff.db, staff.actor.personId, task.personId);
+const token = open ? await issueFormToken(staff.db, staff.actor, `task:${id}`) : '';
+---
+
+<StaffLayout title={task.title}>
+  <a slot="breadcrumb" href="/tasks/" class="staff-back">{t('staff.tasks.back')}</a>
+  <div slot="heading-meta" class="staff-member-meta">
+    <span class:list={['staff-status', toneClass[due.tone]]}>{due.label}</span>
+  </div>
+  {
+    invalid && (
+      <p role="alert" class="staff-error">
+        {t('staff.tasks.invalid')}
+      </p>
+    )
+  }
+  <div class="staff-two-columns">
+    <div class="staff-application-answers">
+      {
+        task.submittedAt && (
+          <>
+            <h2>{t('staff.tasks.theySaid')}</h2>
+            <p>{task.submitNote || t('staff.tasks.noNote')}</p>
+          </>
+        )
+      }
+      {
+        task.details && (
+          <>
+            <h2>{t('staff.tasks.details')}</h2>
+            <p>{task.details}</p>
+          </>
+        )
+      }
+      {
+        open && (
+          <form method="post" action={`/tasks/${id}/`} class="staff-form">
+            <input type="hidden" name="token" value={token} />
+            <input type="hidden" name="action" value="confirm" />
+            <div>
+              <Button variant={finished ? 'primary' : 'secondary'}>
+                {t('staff.tasks.confirm')}
+              </Button>
+              <p class="staff-help">{t('staff.tasks.confirmHint')}</p>
+            </div>
+          </form>
+        )
+      }
+      {
+        open && (
+          <details class="staff-disclosure" open={invalid}>
+            <summary>{finished ? t('staff.tasks.sendBack') : t('staff.tasks.changeDue')}</summary>
+            <form method="post" action={`/tasks/${id}/`} class="staff-form">
+              <input type="hidden" name="token" value={token} />
+              <div class="staff-date-field">
+                <label for="due_on">{t('staff.tasks.newDue')}</label>
+                <input
+                  id="due_on"
+                  name="due_on"
+                  type="date"
+                  required
+                  min={days.min}
+                  max={days.max}
+                  value={days.usual}
+                  aria-describedby="due-hint"
+                />
+                <p id="due-hint" class="staff-help">
+                  {t('staff.tasks.sendBackHint')}
+                </p>
+              </div>
+              <Button variant="secondary">{t('staff.tasks.saveDue')}</Button>
+            </form>
+          </details>
+        )
+      }
+    </div>
+    <dl class="staff-facts">
+      <div>
+        <dt>{t('staff.tasks.who')}</dt>
+        <dd>
+          {
+            profileAllowed ? (
+              <a href={`/people/${task.personId}/`}>{taskPerson(task)}</a>
+            ) : (
+              taskPerson(task)
+            )
+          }
+          {
+            task.email && (
+              <a href={`mailto:${task.email}`} class="staff-facts-note">
+                {task.email}
+              </a>
+            )
+          }
+        </dd>
+      </div>
+      {
+        task.committeeName && (
+          <div>
+            <dt>{t('staff.tasks.team')}</dt>
+            <dd>{task.committeeName}</dd>
+          </div>
+        )
+      }
+      <div>
+        <dt>{t('staff.tasks.dueOn')}</dt>
+        <dd>{formatDay(task.dueOn)}</dd>
+      </div>
+      {
+        task.state === 'done' && task.confirmedByName && (
+          <div>
+            <dt>{t('staff.tasks.done')}</dt>
+            <dd>{t('staff.tasks.confirmedBy', { name: task.confirmedByName })}</dd>
+          </div>
+        )
+      }
+    </dl>
+  </div>
+</StaffLayout>

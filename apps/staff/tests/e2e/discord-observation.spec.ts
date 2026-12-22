@@ -1,3 +1,4 @@
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 import assert from 'node:assert/strict';
 import { PersonService } from '@lasvegasfortransit/platform-storage/person-service';
 import { enqueueOperation } from '@lasvegasfortransit/platform-storage/outbox';
@@ -116,11 +117,7 @@ try {
   const granted = await profile('/access/?view=all');
   assert.equal(granted.includes('Discord access granted'), true);
   assert.equal(granted.includes('Automatic Discord update'), false);
-  await people.withdrawConsent(personId, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(fixture.db, personId);
   const changed = await profile();
   assert.equal(changed.includes('Former member'), true);
   assert.equal(

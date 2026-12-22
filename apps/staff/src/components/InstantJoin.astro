@@ -1,0 +1,26 @@
+---
+// Administrators can let members join a team without waiting for a reply, for 60 days.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { formatDay } from '@lasvegasfortransit/platform-core/las-vegas-day';
+import type { TeamDetails } from '@lasvegasfortransit/platform-storage/team-details';
+interface Props {
+  team: TeamDetails;
+  token: string;
+}
+const { team, token } = Astro.props;
+const until = team.instantJoinUntil;
+---
+
+<section id="instant" class="staff-section" aria-labelledby="instant-heading">
+  <h2 id="instant-heading">{t('staff.team.instant')}</h2>
+  <p class="staff-help">
+    {until ? t('staff.team.instantOn', { date: formatDay(until) }) : t('staff.team.instantOff')}
+  </p>
+  <form method="post" action={`/committees/${team.id}/#instant`} class="mt-4">
+    <input type="hidden" name="token" value={token} />
+    <input type="hidden" name="action" value={until ? 'instant_stop' : 'instant_start'} />
+    <button type="submit" class="staff-secondary-button press">
+      {until ? t('staff.team.instantStop') : t('staff.team.instantStart')}
+    </button>
+  </form>
+</section>

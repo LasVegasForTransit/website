@@ -1,3 +1,4 @@
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, type Browser, type Page } from '@playwright/test';
@@ -230,11 +231,7 @@ try {
     page.keyboard.press('Enter'),
   ]);
   assert.equal(new URL(page.url()).pathname, `/people/${person.id}/edit/`);
-  await people.withdrawConsent(fixture.admin.person.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(fixture.db, fixture.admin.person.id);
   const revokedCounts = await counts();
   const denied = await post(fixture.admin, submitted);
   assert.equal(denied.status, 403, 'a withdrawn session cannot replay its POST after signing in');

@@ -216,7 +216,7 @@ void test('every route requires Access and volunteers can reach only the paper t
   const routes = (await pageRoutes()).sort();
   assert.ok(routes.length > 0);
   const middleware = await readFile(new URL('../src/middleware.ts', import.meta.url), 'utf8');
-  assert.match(middleware, /staffMiddleware\(request, env, \{ locals, next \}\)/);
+  assert.match(middleware, /staffMiddleware\(request, env, \{ locals, next, waitUntil \}\)/);
   const { db, env, headers, staffMiddleware } = await fixture({ staffAdmin: false });
   for (const path of routes) {
     for (const method of ['GET', 'POST'] as const) {

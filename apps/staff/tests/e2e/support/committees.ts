@@ -16,23 +16,23 @@ export async function exerciseCommittees(page: Page, fixture: Fixture) {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(new URL('/people/', page.url()).href);
   await page.locator('.staff-search-filters > summary').click();
-  await page.getByLabel('Committee', { exact: true }).selectOption('unassigned');
+  await page.getByLabel('Team', { exact: true }).selectOption('unassigned');
   await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
-  await page.getByRole('heading', { name: 'Members without a committee', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Members without a team', exact: true }).waitFor();
   await page.getByLabel('Name or email').fill('New');
   await Promise.all([
     page.waitForURL((url) => url.searchParams.get('committee') === 'unassigned'),
     page.getByRole('button', { name: 'Search', exact: true }).click(),
   ]);
   await page.getByRole('link', { name: 'New Member', exact: true }).click();
-  await page.getByRole('heading', { name: 'Teams and groups', exact: true }).waitFor();
-  await page.getByLabel('Committee', { exact: true }).selectOption('events');
-  await submit(page, 'Add to committee');
+  await page.getByRole('heading', { name: 'Teams', exact: true }).waitFor();
+  await page.getByLabel('Team', { exact: true }).selectOption('events');
+  await submit(page, 'Add to team');
   const current = page.locator('.staff-current-assignments');
   assert.ok((await current.textContent())?.includes('Events Committee'));
   assert.equal((await current.textContent())?.includes('Account update queued'), false);
   assert.equal(
-    await page.getByLabel('Committee', { exact: true }).locator('option[value="events"]').count(),
+    await page.getByLabel('Team', { exact: true }).locator('option[value="events"]').count(),
     0,
   );
   const profileUrl = page.url();
@@ -46,7 +46,7 @@ export async function exerciseCommittees(page: Page, fixture: Fixture) {
     await page.getByLabel('Access for Events Committee', { exact: true }).inputValue(),
     'lead',
   );
-  assert.equal((await current.innerText()).includes('Committee lead'), false);
+  assert.equal((await current.innerText()).includes('Team lead'), false);
   assert.equal(await page.locator('.staff-assignment-form select[name=role]').count(), 0);
   await page.screenshot({
     path: `${fixture.root}/test-results/staff/person-desktop.png`,
@@ -63,9 +63,9 @@ export async function exerciseCommittees(page: Page, fixture: Fixture) {
   await page
     .getByLabel('Reason for leaving Events Committee', { exact: true })
     .selectOption('stepped_back');
-  await submit(page, 'Remove from committee');
+  await submit(page, 'Remove from team');
   assert.equal(await current.locator('li').count(), 0);
-  await page.getByText('Past committees', { exact: true }).click();
+  await page.getByText('Past teams', { exact: true }).click();
   assert.ok(
     (await page.locator('.staff-past-assignments').textContent())?.includes('Stepped back'),
   );

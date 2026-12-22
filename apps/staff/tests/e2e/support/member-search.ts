@@ -1,3 +1,4 @@
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 import assert from 'node:assert/strict';
 import type { Page } from '@playwright/test';
 import { PersonService } from '@lasvegasfortransit/platform-storage/person-service';
@@ -15,11 +16,7 @@ export async function exerciseMemberSearch(page: Page, fixture: Fixture) {
       wordingVersion: 'fixture',
     },
   });
-  await people.withdrawConsent(person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(fixture.db, person.id);
   await page.goto(`${ORIGIN}/people/`);
   assert.equal(await page.locator('.staff-roster-status').count(), 0);
   assert.equal(await page.getByRole('link', { name: 'Search Former', exact: true }).count(), 0);
@@ -32,7 +29,7 @@ export async function exerciseMemberSearch(page: Page, fixture: Fixture) {
   await row.getByRole('link', { name: 'Search Former', exact: true }).waitFor();
   assert.equal(await row.getByText('Former member', { exact: true }).count(), 1);
   assert.equal(
-    await row.getByRole('link', { name: 'Add Search Former to a committee', exact: true }).count(),
+    await row.getByRole('link', { name: 'Add Search Former to a team', exact: true }).count(),
     0,
   );
   const filters = page.locator('.staff-search-filters');

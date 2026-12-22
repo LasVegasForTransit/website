@@ -45,6 +45,7 @@ const LABELS: Record<string, string> = {
   created_by_platform: t('staff.labels.created_by_platform'),
   subscribed: t('staff.labels.subscribed'),
   unsubscribed: t('staff.labels.unsubscribed'),
+  task_finished: t('staff.labels.task_finished'),
   joined: t('staff.labels.joined'),
   form_response: t('staff.labels.form_response'),
   welcomed: t('staff.labels.welcomed'),

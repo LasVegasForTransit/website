@@ -83,12 +83,17 @@ const releaseToken = contact
                       <a href={`tel:${encodeURIComponent(contact.phone)}`}>
                         {formatPhone(contact.phone)}
                       </a>
-                      <a
-                        href={`sms:${encodeURIComponent(contact.phone)}`}
-                        class="staff-action-link"
-                      >
-                        {t('staff.welcome.textAction')}
-                      </a>
+                      {contact.mayCall && (
+                        <a
+                          href={`sms:${encodeURIComponent(contact.phone)}`}
+                          class="staff-action-link"
+                        >
+                          {t('staff.welcome.textAction')}
+                        </a>
+                      )}
+                      <span class="staff-facts-note">
+                        {contact.mayCall ? t('staff.welcome.mayCall') : t('staff.welcome.noCalls')}
+                      </span>
                     </>
                   ) : (
                     'Not provided'
@@ -158,8 +163,8 @@ const releaseToken = contact
       <section class="staff-welcome-start">
         <h2>Give them a personal welcome</h2>
         <p>
-          Take this welcome to see their contact details and help them find a committee. Follow up
-          within seven days.
+          Take this welcome to see their contact details and help them find a team. Follow up within
+          seven days.
         </p>
         <form method="post" action={`/welcome/${personId}/claim/`}>
           <input type="hidden" name="token" value={token} />
