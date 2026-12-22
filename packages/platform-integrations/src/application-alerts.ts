@@ -14,6 +14,7 @@ import {
   type Role,
 } from './discord-channels';
 import { DiscordHttp } from './discord-http';
+import type { DiscordAlertBody } from './discord-work-http-types';
 import {
   discordId,
   DiscordApiFailure,
@@ -23,16 +24,8 @@ import {
   type DiscordOptions,
 } from './discord-types';
 import { STAFF_ORIGIN } from './member-notices';
-import { taskMarkdown, type DiscordTaskComponent } from './notion-task-cards';
+import { taskMarkdown } from './notion-task-cards';
 
-export interface DiscordAlertBody {
-  flags: number;
-  /** Only the chosen person or role can be pinged, whatever the text says. */
-  allowed_mentions: { parse: never[]; users?: string[]; roles?: string[] };
-  components: DiscordTaskComponent[];
-  nonce?: string;
-  enforce_nonce?: true;
-}
 export type AlertMention = { userId: string } | { roleId: string } | null;
 
 const SEND_MESSAGES = 1n << 11n;
@@ -143,7 +136,9 @@ export class DiscordAlertClient {
         .map((c) => ({ id: c.id, name: c.name, category: category(c)?.name ?? null })),
       roles: roles
         .filter((r) => r.id !== this.configuration.guildId && !r.managed && r.name)
-        .filter((r) => r.mentionable || channels.some((c) => this.may(c, bot, MENTION_ANY_ROLE)))
+        .filter(
+          (r) => r.mentionable === true || channels.some((c) => this.may(c, bot, MENTION_ANY_ROLE)),
+        )
         .map((r) => ({ id: r.id, name: r.name ?? '' }))
         .sort((a, b) => a.name.localeCompare(b.name))
         .slice(0, 200),

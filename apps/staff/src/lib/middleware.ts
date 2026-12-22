@@ -10,6 +10,24 @@ import {
   staffAuthMode,
   staffOriginAllowed,
 } from '@lasvegasfortransit/platform-integrations/staff-auth-config';
+/** A form sent from another website. */
+function postedFromElsewhere(request: Request): boolean {
+  return request.method === 'POST' && request.headers.get('Origin') !== new URL(request.url).origin;
+}
+
+/**
+ * A saved change can queue emails. They go out after the page answers, and the jobs worker
+ * retries any that fail.
+ */
+function sendQueuedEmails(
+  request: Request,
+  response: Response,
+  env: Parameters<typeof sendMemberNotices>[0],
+  waitUntil?: (work: Promise<unknown>) => void,
+): void {
+  if (request.method === 'POST' && response.status === 303) waitUntil?.(sendMemberNotices(env));
+}
+
 export async function staffMiddleware(
   request: Request,
   env: Partial<StaffEnv>,
@@ -39,8 +57,7 @@ export async function staffMiddleware(
     if (mode === 'cloudflare-access' && !access)
       return messageResponse(t('staff.common.accessDenied'), 403);
     context.locals.access = access ?? undefined;
-    if (request.method === 'POST' && request.headers.get('Origin') !== new URL(request.url).origin)
-      return messageResponse(t('staff.common.reload'), 403);
+    if (postedFromElsewhere(request)) return messageResponse(t('staff.common.reload'), 403);
     if (!/^\/sign-in(?:\/|$)/.test(new URL(request.url).pathname)) {
       const staff = await resolveStaffContext(request, platform, access ?? undefined);
       if (staff instanceof Response) return privateResponse(staff);
@@ -48,10 +65,7 @@ export async function staffMiddleware(
     }
 
     const response = await context.next();
-    // A saved change can queue emails. They go out after the page answers, and the jobs worker
-    // retries any that fail.
-    if (request.method === 'POST' && response.status === 303)
-      context.waitUntil?.(sendMemberNotices(platform));
+    sendQueuedEmails(request, response, platform, context.waitUntil);
     return privateResponse(
       recoverStaffResponse(response),
       new URL(request.url).pathname,

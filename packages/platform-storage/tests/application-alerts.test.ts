@@ -31,8 +31,8 @@ async function fixture() {
     target: Parameters<typeof applications.submit>[1] = EVENTS,
   ) => {
     const outcome = await applications.submit(await f.member(name), target, blank, NOW);
-    assert.equal(outcome.kind, 'ok');
-    return outcome.kind === 'ok' ? outcome.id : '';
+    assert.ok(outcome.kind === 'ok');
+    return outcome.id;
   };
   const connectDiscord = (personId: string, account: string) =>
     f.db.raw
@@ -107,8 +107,9 @@ void test('a person can be pinged while they are an administrator with Discord c
   assert.equal((await alertSettings(f.db))?.pingDiscordId, '333333333333333333');
   f.db.raw.prepare('DELETE FROM identities WHERE external_id=?').run('333333333333333333');
   const settings = await alertSettings(f.db);
-  assert.equal(settings?.pingName, 'Admin');
-  assert.equal(settings?.pingDiscordId, null);
+  assert.ok(settings);
+  assert.equal(settings.pingName, 'Admin');
+  assert.equal(settings.pingDiscordId, null);
 });
 
 void test('a failed alert is tried five times, then shown until someone sends it again', async () => {

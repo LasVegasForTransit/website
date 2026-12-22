@@ -59,6 +59,17 @@ export interface CurrentMembershipRoll {
   revokedAt: string | null;
 }
 
+/** Version 3: joining counts until the person leaves, and joining again after that counts too. */
+function keptStatus(
+  joined: readonly { givenAt?: string }[],
+  roll: CurrentMembershipRoll | undefined,
+  leftAt: string | null,
+): MembershipStatus {
+  if (leftAt === null)
+    return joined.length > 0 || roll?.entitled || roll?.revokedAt ? 'member' : 'not_member';
+  return joined.some((consent) => (consent.givenAt ?? '') > leftAt) ? 'member' : 'former_member';
+}
+
 /** `leftAt` is when the person last left LVBT, or null. Only version 3 reads it. */
 export function membershipStatus(
   consents: readonly (ConsentState & { givenAt?: string })[],
@@ -68,12 +79,7 @@ export function membershipStatus(
 ): MembershipStatus {
   const joined = consents.filter((consent) => consent.scope === rule.member_if.active_consent);
   if (joined.some((consent) => consent.withdrawnAt === null)) return 'member';
-  if (rule.member_if.kept_after_unsubscribing) {
-    const kept = (since: string | undefined) => leftAt === null || (since ?? '') > leftAt;
-    if (joined.some((consent) => kept(consent.givenAt))) return 'member';
-    if (leftAt !== null) return 'former_member';
-    return roll && (roll.entitled || roll.revokedAt) ? 'member' : 'not_member';
-  }
+  if (rule.member_if.kept_after_unsubscribing) return keptStatus(joined, roll, leftAt);
   if (joined.length > 0 || (rule.former_member_if.withdrawn_roll && roll?.revokedAt))
     return 'former_member';
   return rule.member_if.current_roll && roll?.entitled ? 'member' : 'not_member';

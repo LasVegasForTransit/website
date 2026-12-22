@@ -42,6 +42,14 @@ export const onRequestGet: PagesFunction<JoinEnv> = async ({ env, request }) => 
   return finish(rewriter.transform(page), 200);
 };
 
+const RESULT = {
+  removed: () => t('remove.removed'),
+  unsubscribed: () => t('remove.done'),
+  unavailable: () => t('remove.unavailable'),
+  invalid: () => t('remove.invalid'),
+};
+const ONE_CLICK_STATUS = { unsubscribed: 200, unavailable: 503, invalid: 400 };
+
 export const onRequestPost: PagesFunction<JoinEnv> = async ({ env, request }) => {
   const form = await request.formData().catch(() => new FormData());
   const oneClick = form.get('List-Unsubscribe') === 'One-Click';
@@ -51,26 +59,14 @@ export const onRequestPost: PagesFunction<JoinEnv> = async ({ env, request }) =>
     if (!platform || typeof token !== 'string' || !token)
       return new Response(null, { status: 400 });
     const outcome = await unsubscribe(platform, token);
-    return new Response(null, {
-      status: outcome === 'unsubscribed' ? 200 : outcome === 'unavailable' ? 503 : 400,
-    });
+    return new Response(null, { status: ONE_CLICK_STATUS[outcome] });
   }
   if (!platform || typeof token !== 'string' || !token) {
     return result(env, request, t('remove.invalid'));
   }
-  const outcome =
+  const outcome: keyof typeof RESULT =
     form.get('action') === 'remove'
       ? await removeEmail(platform, token)
       : await unsubscribe(platform, token);
-  return result(
-    env,
-    request,
-    outcome === 'removed'
-      ? t('remove.removed')
-      : outcome === 'unsubscribed'
-        ? t('remove.done')
-        : outcome === 'unavailable'
-          ? t('remove.unavailable')
-          : t('remove.invalid'),
-  );
+  return result(env, request, RESULT[outcome]());
 };

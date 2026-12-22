@@ -68,7 +68,8 @@ try {
   assert.equal(await found.count(), 0);
   // An address with the wrong kind goes to the right page. An unknown kind does not exist.
   const [role] = addresses;
-  assert.ok(role?.startsWith('/openings/roles/'));
+  assert.ok(role);
+  assert.ok(role.startsWith('/openings/roles/'));
   await page.goto(`${ORIGIN}${role.replace('/roles/', '/projects/')}`);
   assert.equal(new URL(page.url()).pathname, role);
   for (const unknown of ['everything', 'tasks'])

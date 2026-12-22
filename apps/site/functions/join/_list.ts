@@ -2,7 +2,6 @@
 
 // /join/roles and /join/projects: one kind each, from the listings staff edit in the staff portal.
 // ?q= searches the projects.
-import type { Db } from '@lasvegasfortransit/platform-storage/db';
 import { publicOpenings, type OpeningKind } from '@lasvegasfortransit/platform-storage/openings';
 import { showHtml } from '../../platform/html';
 import { openingList } from '../../platform/open-work-page';
@@ -15,7 +14,7 @@ export function listPage(kind: OpeningKind): PagesFunction<JoinEnv> {
     const page = await builtPage(env, request, listPath(kind));
     if (!env.PLATFORM_DB) return finish(page, 200);
     try {
-      const openings = await publicOpenings(env.PLATFORM_DB as unknown as Db);
+      const openings = await publicOpenings(env.PLATFORM_DB);
       const query =
         kind === 'project'
           ? (new URL(request.url).searchParams.get('q') ?? '').trim().slice(0, 100)

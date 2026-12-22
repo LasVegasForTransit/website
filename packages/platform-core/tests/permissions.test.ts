@@ -96,7 +96,10 @@ void test('welcome interest access never grants full person access', async () =>
   const interested = { personId: 'new-member', committeeIds: ['events'] };
   for (const permission of ['welcome.view', 'welcome.claim', 'welcome.complete'] as const) {
     assert.equal(can(lead, permission, interested), true);
-    const member = { ...lead, committees: [{ ...lead.committees[0]!, role: 'member' as const }] };
+    const member = {
+      ...lead,
+      committees: lead.committees.map((team) => ({ ...team, role: 'member' as const })),
+    };
     assert.equal(can(member, permission, interested), false);
     assert.equal(can(lead, permission, { ...interested, committeeIds: ['media'] }), false);
     assert.equal(can({ ...lead, committees: [] }, permission, interested), false);

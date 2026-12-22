@@ -19,7 +19,7 @@ interface Sent {
 function outbox(status = 200) {
   const sent: Sent[] = [];
   const fetcher: typeof fetch = (_url, init) => {
-    sent.push(JSON.parse(String(init?.body)) as Sent);
+    sent.push(JSON.parse(init?.body as string) as Sent);
     return Promise.resolve(new Response('{}', { status }));
   };
   return { sent, fetcher };
@@ -95,7 +95,9 @@ void test('the overdue email says what each volunteer is waiting for', async () 
   await sendMemberNotices(env, { now: NOW, fetcher });
   await queueOverdueSummaries(f.db, later(10), '2026-12-20');
   await sendMemberNotices(env, { now: later(10), fetcher });
-  const summary = sent.find((email) => email.subject.includes('overdue') && /Ben/.test(email.text));
+  const summary = sent.find(
+    (email) => email.subject.includes('overdue') && email.text.includes('Ben'),
+  );
   assert.match(summary?.text ?? '', /Applied for Events Committee, due .+: Ana/);
   assert.match(summary?.text ?? '', /New member, needs a welcome, due .+: Ben/);
   f.db.raw.close();

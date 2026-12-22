@@ -80,8 +80,7 @@ export async function saveNextMeeting(
 export async function setInstantJoin(
   db: Db,
   actor: Actor,
-  committeeId: string,
-  on: boolean,
+  { committeeId, on }: { committeeId: string; on: boolean },
   now = new Date(),
 ): Promise<boolean> {
   const stamp = now.toISOString();

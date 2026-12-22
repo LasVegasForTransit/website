@@ -117,16 +117,17 @@ export async function readJoinStep(secret: string, request: Request): Promise<Jo
   if (!match?.[1]) return null;
   const payload = await verifyToken(secret, match[1], 'join_step');
   if (!payload) return null;
+  const { givenName, email, address, interests, referral, opening } = payload.data ?? {};
   return {
     personId: payload.subject,
-    givenName: payload.data?.givenName ?? '',
-    email: payload.data?.email ?? '',
-    address: payload.data?.address ?? 'none',
-    interests: (payload.data?.interests ?? '')
+    givenName: givenName ?? '',
+    email: email ?? '',
+    address: address ?? 'none',
+    interests: (interests ?? '')
       .split(',')
       .filter((interest): interest is Interest => INTERESTS.includes(interest as Interest)),
-    referral: validReferral(payload.data?.referral ?? null),
-    opening: validOpening(payload.data?.opening ?? null),
+    referral: validReferral(referral ?? null),
+    opening: validOpening(opening ?? null),
   };
 }
 

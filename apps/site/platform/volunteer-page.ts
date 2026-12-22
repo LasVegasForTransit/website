@@ -21,7 +21,8 @@ const ROW_LINK = `${linkClass} inline-flex min-h-11 items-center`;
 export const STAFF_PORTAL = 'https://staff.lasvegasfortransit.org/';
 
 const when = (iso: string) => formatDate(new Date(iso));
-export const contactName = (contact: Contact | null) => contact?.name || t('volunteer.someone');
+export const contactName = (contact: Contact | null | undefined) =>
+  (contact?.name ?? '') || t('volunteer.someone');
 
 /** "Questions? Leon Park, Events lead: leon@…" */
 export function contactLine(contact: Contact | null, teamName: string | null): Html | null {
@@ -41,91 +42,94 @@ interface Next {
   strong?: string;
   action?: { href: string; label: string };
 }
+type Step = NonNullable<Volunteering['journey']['step']>;
+interface StepFacts {
+  data: Volunteering;
+  /** Who to ask, by name. */
+  name: string;
+  /** The day a reply is due, in words. */
+  by: string | null;
+  /** The role, project or team they applied for. */
+  title: string;
+  taskTitle: string;
+}
+const SEE_WORK = () => ({ href: '/join/#team', label: t('volunteer.next.seeWork') });
+
+const NEXT: Record<Step, (facts: StepFacts) => Next> = {
+  answer_question: ({ data, name, title }) => ({
+    title: t('volunteer.next.questionTitle', { contact: name }),
+    body: data.question ? `“${data.question.body}”` : '',
+    strong: t('volunteer.next.questionBody', { title }),
+    action: {
+      href: `/account/applications/?id=${data.journey.applicationId}`,
+      label: t('volunteer.next.answer'),
+    },
+  }),
+  reply_application: ({ name, title, by }) => ({
+    title: t('volunteer.next.waitingTitle', { contact: name }),
+    body: t('volunteer.next.waitingBody', { title, date: by ?? '' }),
+  }),
+  finish_task: ({ data: { journey, task }, taskTitle }) => ({
+    title: taskTitle,
+    body: (task?.details ?? '') || t('volunteer.next.taskBody'),
+    ...(journey.stepDueOn && {
+      strong: t('volunteer.finishBy', { date: formatDay(journey.stepDueOn) }),
+    }),
+    action: {
+      href: `/account/tasks/?id=${journey.taskId}`,
+      label: t('volunteer.next.openTask'),
+    },
+  }),
+  confirm_task: ({ name, taskTitle, by }) => ({
+    title: t('volunteer.next.checkingTitle', { contact: name }),
+    body: t('volunteer.next.checkingBody', { title: taskTitle, date: by ?? '' }),
+  }),
+  first_task: ({ name, by }) => ({
+    title: t('volunteer.next.firstTitle', { contact: name }),
+    body: by ? t('volunteer.next.firstBody', { date: by }) : t('volunteer.next.firstBodyNoDate'),
+  }),
+  next_task: ({ data, name }) => ({
+    title: t('volunteer.next.nextTitle', { contact: name }),
+    body: t('volunteer.next.againBody', { count: data.journey.tasksDone }),
+  }),
+  check_in: ({ data }) => ({
+    title: t('volunteer.next.againTitle'),
+    body: t('volunteer.next.againBody', { count: data.journey.tasksDone }),
+    action: SEE_WORK(),
+  }),
+  suggest_team: () => ({
+    title: t('volunteer.next.suggestTitle'),
+    body: t('volunteer.next.suggestBody'),
+    action: SEE_WORK(),
+  }),
+  welcome: ({ by }) => ({
+    title: t('volunteer.next.welcomeTitle'),
+    body: by
+      ? t('volunteer.next.welcomeBody', { date: by })
+      : t('volunteer.next.welcomeBodyNoDate'),
+    action: SEE_WORK(),
+  }),
+};
+
 /** What the member should do or expect next, in words. */
 export function nextStep(data: Volunteering): Next {
   const { journey, contact, task } = data;
-  const by = journey.stepDueAt ? when(journey.stepDueAt) : null;
-  const name = contactName(contact);
-  const seeWork = { href: '/join/#team', label: t('volunteer.next.seeWork') };
+  if (journey.step === null)
+    return {
+      title: data.waiting
+        ? t('volunteer.next.leadTitle', { count: data.waiting })
+        : t('volunteer.next.leadClear'),
+      body: t('volunteer.next.leadBody'),
+      action: { href: STAFF_PORTAL, label: t('volunteer.next.leadAction') },
+    };
   const application = data.applications.find((entry) => entry.id === journey.applicationId);
-  const title = application?.roleTitle ?? application?.committeeName ?? '';
-  const openTask = (label: string) => ({ href: `/account/tasks/?id=${journey.taskId}`, label });
-  switch (journey.step) {
-    case 'answer_question':
-      return {
-        title: t('volunteer.next.questionTitle', { contact: name }),
-        body: data.question ? `“${data.question.body}”` : '',
-        strong: t('volunteer.next.questionBody', { title }),
-        action: {
-          href: `/account/applications/?id=${journey.applicationId}`,
-          label: t('volunteer.next.answer'),
-        },
-      };
-    case 'reply_application':
-      return {
-        title: t('volunteer.next.waitingTitle', { contact: name }),
-        body: t('volunteer.next.waitingBody', { title, date: by ?? '' }),
-      };
-    case 'finish_task':
-      return {
-        title: task?.title ?? journey.taskTitle ?? '',
-        body: task?.details || t('volunteer.next.taskBody'),
-        ...(journey.stepDueOn
-          ? {
-              strong: t('volunteer.finishBy', { date: formatDay(journey.stepDueOn) }),
-            }
-          : {}),
-        action: openTask(t('volunteer.next.openTask')),
-      };
-    case 'confirm_task':
-      return {
-        title: t('volunteer.next.checkingTitle', { contact: name }),
-        body: t('volunteer.next.checkingBody', {
-          title: task?.title ?? journey.taskTitle ?? '',
-          date: by ?? '',
-        }),
-      };
-    case 'first_task':
-      return {
-        title: t('volunteer.next.firstTitle', { contact: name }),
-        body: by
-          ? t('volunteer.next.firstBody', { date: by })
-          : t('volunteer.next.firstBodyNoDate'),
-      };
-    case 'next_task':
-      return {
-        title: t('volunteer.next.nextTitle', { contact: name }),
-        body: t('volunteer.next.againBody', { count: journey.tasksDone }),
-      };
-    case 'check_in':
-      return {
-        title: t('volunteer.next.againTitle'),
-        body: t('volunteer.next.againBody', { count: journey.tasksDone }),
-        action: seeWork,
-      };
-    case 'suggest_team':
-      return {
-        title: t('volunteer.next.suggestTitle'),
-        body: t('volunteer.next.suggestBody'),
-        action: seeWork,
-      };
-    case 'welcome':
-      return {
-        title: t('volunteer.next.welcomeTitle'),
-        body: by
-          ? t('volunteer.next.welcomeBody', { date: by })
-          : t('volunteer.next.welcomeBodyNoDate'),
-        action: seeWork,
-      };
-    case null:
-      return {
-        title: data.waiting
-          ? t('volunteer.next.leadTitle', { count: data.waiting })
-          : t('volunteer.next.leadClear'),
-        body: t('volunteer.next.leadBody'),
-        action: { href: STAFF_PORTAL, label: t('volunteer.next.leadAction') },
-      };
-  }
+  return NEXT[journey.step]({
+    data,
+    name: contactName(contact),
+    by: journey.stepDueAt ? when(journey.stepDueAt) : null,
+    title: application?.roleTitle ?? application?.committeeName ?? '',
+    taskTitle: task?.title ?? journey.taskTitle ?? '',
+  });
 }
 
 const CARD = 'bg-primary-container p-6 text-on-primary-container md:p-8';

@@ -303,8 +303,14 @@ void test('a team that tries instant joining takes people right away, then stops
   const f = await volunteers();
   const ana = await f.member('Ana');
   assert.equal(await joinTeamNow(f.db, ana, 'events', NOW), 'closed');
-  assert.equal(await setInstantJoin(f.db, f.leadActor, 'events', true, NOW), false);
-  assert.equal(await setInstantJoin(f.db, f.adminActor, 'events', true, NOW), true);
+  assert.equal(
+    await setInstantJoin(f.db, f.leadActor, { committeeId: 'events', on: true }, NOW),
+    false,
+  );
+  assert.equal(
+    await setInstantJoin(f.db, f.adminActor, { committeeId: 'events', on: true }, NOW),
+    true,
+  );
   assert.equal(await joinTeamNow(f.db, ana, 'events', NOW), 'joined');
   assert.equal(await joinTeamNow(f.db, ana, 'events', NOW), 'already');
   assert.deepEqual(await at(f, ana), ['on_team', 'first_task', '2026-12-13']);

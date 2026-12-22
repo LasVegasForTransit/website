@@ -165,25 +165,32 @@ export type SaveOutcome =
   | { kind: 'invalid'; fields: OpeningField[] }
   | { kind: 'forbidden' | 'conflict' | 'not_found' };
 
+const TEXT_FIELDS = ['title', 'summary', 'body', 'timeEstimate'] as const;
+
+/** What a listing needs before it goes on the website. */
+function publishProblems(input: OpeningInput, today: string): OpeningField[] {
+  const project = input.kind !== 'role';
+  const missing: [OpeningField, boolean][] = [
+    ['summary', !input.summary.trim()],
+    ['timeEstimate', !input.timeEstimate.trim()],
+    ['workType', project && !input.workType],
+    // Someone has to answer the person who offers to help.
+    ['committeeId', !input.committeeId && !input.ownerId],
+    ['closesOn', input.closesOn ? input.closesOn < today : project],
+  ];
+  return missing.filter(([, problem]) => problem).map(([field]) => field);
+}
+
 /** What stops this listing being saved, or published. */
 export function openingProblems(input: OpeningInput, today: string): OpeningField[] {
   const problems = new Set<OpeningField>();
-  const tooLong = (field: 'title' | 'summary' | 'body' | 'timeEstimate') =>
-    input[field].trim().length > OPENING_LIMITS[field];
   if (!OPENING_KINDS.includes(input.kind as OpeningKind)) problems.add('kind');
-  for (const field of ['title', 'summary', 'body', 'timeEstimate'] as const)
-    if (tooLong(field)) problems.add(field);
+  for (const field of TEXT_FIELDS)
+    if (input[field].trim().length > OPENING_LIMITS[field]) problems.add(field);
   if (!input.title.trim()) problems.add('title');
   if (input.workType && !isWorkType(input.workType)) problems.add('workType');
   if (input.closesOn && !isDay(input.closesOn)) problems.add('closesOn');
-  if (input.publish) {
-    if (!input.summary.trim()) problems.add('summary');
-    if (!input.timeEstimate.trim()) problems.add('timeEstimate');
-    if (input.kind === 'project' && !input.workType) problems.add('workType');
-    // Someone has to answer the person who offers to help.
-    if (!input.committeeId && !input.ownerId) problems.add('committeeId');
-    if (input.closesOn ? input.closesOn < today : input.kind !== 'role') problems.add('closesOn');
-  }
+  if (input.publish) for (const field of publishProblems(input, today)) problems.add(field);
   return [...problems];
 }
 
@@ -224,6 +231,23 @@ const MAY_EDIT = `EXISTS(SELECT 1 FROM people s WHERE s.id=? AND s.deleted_at IS
   (EXISTS(SELECT 1 FROM staff_administrators WHERE person_id=s.id) OR
    EXISTS(SELECT 1 FROM committee_assignments l WHERE l.person_id=s.id AND l.committee_id=? AND l.role='lead' AND l.ended_at IS NULL)))`;
 const MAY_EDIT_ROW = MAY_EDIT.replace('l.committee_id=?', 'l.committee_id=openings.committee_id');
+
+/** The columns a form sets, from `kind` to `closes_on`. */
+function savedValues(input: OpeningInput): SqlValue[] {
+  const status: OpeningStatus = input.publish ? 'open' : 'draft';
+  return [
+    input.kind,
+    input.title.trim(),
+    input.summary.trim(),
+    input.body.trim(),
+    input.committeeId || null,
+    input.ownerId || null,
+    input.timeEstimate.trim(),
+    input.workType || null,
+    status,
+    input.closesOn || null,
+  ];
+}
 
 export class OpeningService {
   constructor(private readonly db: Db) {}
@@ -290,59 +314,28 @@ export class OpeningService {
     return `${base}-${count}`;
   }
 
+  private async problems(input: OpeningInput, today: string): Promise<OpeningField[]> {
+    const problems = new Set(openingProblems(input, today));
+    if (await this.ownerProblem(input)) problems.add('ownerId');
+    const team = input.committeeId
+      ? await this.db
+          .prepare('SELECT 1 AS ok FROM committees WHERE id=?')
+          .bind(input.committeeId)
+          .first()
+      : true;
+    if (!team) problems.add('committeeId');
+    return [...problems];
+  }
+
   async save(actor: Actor, input: OpeningInput, now = new Date()): Promise<SaveOutcome> {
-    const today = lasVegasDay(now);
-    const problems = openingProblems(input, today);
-    if (await this.ownerProblem(input)) problems.push('ownerId');
-    if (
-      input.committeeId &&
-      !(await this.db
-        .prepare('SELECT 1 AS ok FROM committees WHERE id=?')
-        .bind(input.committeeId)
-        .first())
-    )
-      problems.push('committeeId');
-    if (problems.length > 0) return { kind: 'invalid', fields: [...new Set(problems)] };
-    const stamp = now.toISOString();
-    const status: OpeningStatus = input.publish ? 'open' : 'draft';
-    const values: SqlValue[] = [
-      input.kind,
-      input.title.trim(),
-      input.summary.trim(),
-      input.body.trim(),
-      input.committeeId || null,
-      input.ownerId || null,
-      input.timeEstimate.trim(),
-      input.workType || null,
-      status,
-      input.closesOn || null,
-    ];
-    if (!input.id) {
-      const id = ulid();
-      const slug = await this.freeSlug(input.title);
-      const saved = await this.db
-        .prepare(
-          `INSERT INTO openings(id,slug,kind,title,summary,body,committee_id,owner_id,time_estimate,work_type,status,closes_on,published_at,created_by,created_at,updated_at)
-           SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${MAY_EDIT} ON CONFLICT(slug) DO NOTHING`,
-        )
-        .bind(
-          id,
-          slug,
-          ...values,
-          input.publish ? stamp : null,
-          actor.personId,
-          stamp,
-          stamp,
-          actor.personId,
-          input.committeeId || null,
-        )
-        .run();
-      return saved.meta.changes > 0 ? { kind: 'ok', id, slug } : { kind: 'forbidden' };
-    }
+    const fields = await this.problems(input, lasVegasDay(now));
+    if (fields.length > 0) return { kind: 'invalid', fields };
+    if (!input.id) return await this.add(actor, input, now);
     const current = await this.entry(actor, input.id, now);
     if (!current) return { kind: 'not_found' };
     // The kind stays: people may already have applied for it.
     if (current.kind !== input.kind) return { kind: 'invalid', fields: ['kind'] };
+    const stamp = now.toISOString();
     const saved = await this.db
       .prepare(
         `UPDATE openings SET kind=?,title=?,summary=?,body=?,committee_id=?,owner_id=?,time_estimate=?,work_type=?,status=?,closes_on=?,
@@ -350,7 +343,7 @@ export class OpeningService {
          WHERE id=? AND revision=? AND ${MAY_EDIT_ROW} AND ${MAY_EDIT}`,
       )
       .bind(
-        ...values,
+        ...savedValues(input),
         input.publish ? 1 : 0,
         stamp,
         stamp,
@@ -364,6 +357,30 @@ export class OpeningService {
     return saved.meta.changes > 0
       ? { kind: 'ok', id: input.id, slug: current.slug }
       : { kind: 'conflict' };
+  }
+
+  private async add(actor: Actor, input: OpeningInput, now: Date): Promise<SaveOutcome> {
+    const id = ulid();
+    const stamp = now.toISOString();
+    const slug = await this.freeSlug(input.title);
+    const saved = await this.db
+      .prepare(
+        `INSERT INTO openings(id,slug,kind,title,summary,body,committee_id,owner_id,time_estimate,work_type,status,closes_on,published_at,created_by,created_at,updated_at)
+         SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${MAY_EDIT} ON CONFLICT(slug) DO NOTHING`,
+      )
+      .bind(
+        id,
+        slug,
+        ...savedValues(input),
+        input.publish ? stamp : null,
+        actor.personId,
+        stamp,
+        stamp,
+        actor.personId,
+        input.committeeId || null,
+      )
+      .run();
+    return saved.meta.changes > 0 ? { kind: 'ok', id, slug } : { kind: 'forbidden' };
   }
 
   /** Take it off the website. People who already applied still get an answer. */
