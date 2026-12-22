@@ -1,8 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 
 // /join/<slug>: one role or project from the listings staff edit.
-import type { Db } from '@lasvegasfortransit/platform-storage/db';
-import { publicOpening } from '@lasvegasfortransit/platform-storage/openings';
+import { publicOpening, type Opening } from '@lasvegasfortransit/platform-storage/openings';
 import { t } from '@lasvegasfortransit/platform-core/messages';
 import { readCookie, SIGNED_IN_COOKIE } from '@lasvegasfortransit/platform-core/web-auth';
 import { showHtml } from '../../platform/html';
@@ -20,11 +19,30 @@ import { site } from '../../src/lib/site';
 import { jobPostingSchema } from '../../src/lib/structured-data';
 import { builtPage, finish, show, showText, type JoinEnv } from './_page';
 
+/** A role's listing for job search sites. */
+function jobPostingScript(opening: Opening, url: string): string {
+  const schema = jobPostingSchema(
+    {
+      data: {
+        title: opening.title,
+        summary: opening.summary,
+        bodyHtml: openingMarkdown(opening.body).text,
+        commitment: opening.timeEstimate,
+        team: opening.committeeName ?? undefined,
+        datePosted: new Date(opening.publishedAt ?? Date.now()),
+        validThrough: opening.closesOn ?? undefined,
+      },
+    },
+    url,
+  );
+  // "<" could end the script early, so it is written as an escape.
+  const json = JSON.stringify(schema).replaceAll('<', String.raw`\u003c`);
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
 export const onRequestGet: PagesFunction<JoinEnv, 'opening'> = async ({ env, request, params }) => {
   const slug = String(params.opening);
-  const opening = env.PLATFORM_DB
-    ? await publicOpening(env.PLATFORM_DB as unknown as Db, slug)
-    : null;
+  const opening = env.PLATFORM_DB ? await publicOpening(env.PLATFORM_DB, slug) : null;
   if (!opening) return finish(await builtPage(env, request, '/404.html'), 404);
   const template = await builtPage(env, request, '/join/opening/');
   const url = canonicalUrl(paths.role(slug));
@@ -79,25 +97,10 @@ export const onRequestGet: PagesFunction<JoinEnv, 'opening'> = async ({ env, req
     .on('[data-slot="steps-section"]', show())
     .on('[data-slot="steps"]', showHtml(openingSteps()));
   if (opening.kind === 'role') {
-    const schema = jobPostingSchema(
-      {
-        data: {
-          title: opening.title,
-          summary: opening.summary,
-          bodyHtml: openingMarkdown(opening.body).text,
-          commitment: opening.timeEstimate,
-          team: opening.committeeName ?? undefined,
-          datePosted: new Date(opening.publishedAt ?? Date.now()),
-          validThrough: opening.closesOn ?? undefined,
-        },
-      },
-      url,
-    );
-    // "<" could end the script early, so it is written as an escape.
-    const json = JSON.stringify(schema).replaceAll('<', String.raw`\u003c`);
+    const script = jobPostingScript(opening, url);
     rewriter = rewriter.on('head', {
       element(element) {
-        element.append(`<script type="application/ld+json">${json}</script>`, { html: true });
+        element.append(script, { html: true });
       },
     });
   }

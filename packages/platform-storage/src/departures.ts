@@ -133,6 +133,55 @@ export async function leaveTeam(
   return Boolean(ended);
 }
 
+/** End every email and contact permission. */
+function endConsents(
+  db: Db,
+  input: {
+    personId: string;
+    stamp: string;
+    id: string;
+    when: { sql: string; values: SqlValue[] };
+  },
+): Statement[] {
+  const { personId, stamp, id, when } = input;
+  return [
+    db
+      .prepare(
+        `INSERT INTO engagement_events(id,person_id,type,occurred_at,source,reference,created_at)
+         SELECT ? || ':' || c.id,c.person_id,'unsubscribed',?,'account',c.id,? FROM consent_records c
+         WHERE c.person_id=? AND c.scope='newsletter' AND c.withdrawn_at IS NULL AND ${when.sql} ON CONFLICT DO NOTHING`,
+      )
+      .bind(id, stamp, stamp, personId, ...when.values),
+    ...['newsletter', 'event_reminders', 'volunteer_contact'].map((scope) =>
+      db
+        .prepare(
+          `INSERT INTO consent_withdrawals(id,person_id,origin_person_id,scope,source,withdrawn_at,recorded_at)
+           SELECT ?,?,?,?,'account',?,? WHERE ${when.sql}
+             AND (?='newsletter' OR EXISTS(SELECT 1 FROM consent_records WHERE person_id=? AND scope=? AND withdrawn_at IS NULL))
+           ON CONFLICT(origin_person_id,scope,source,withdrawn_at) DO NOTHING`,
+        )
+        .bind(
+          ulid(),
+          personId,
+          personId,
+          scope,
+          stamp,
+          stamp,
+          ...when.values,
+          scope,
+          personId,
+          scope,
+        ),
+    ),
+    db
+      .prepare(
+        `UPDATE consent_records SET withdrawn_at=?,withdrawn_source='account',updated_at=?
+         WHERE person_id=? AND withdrawn_at IS NULL AND ${when.sql}`,
+      )
+      .bind(stamp, stamp, personId, ...when.values),
+  ];
+}
+
 /**
  * Leave LVBT: membership, teams, organization roles, staff access, waiting applications and
  * every email or contact permission end together, or nothing does. The account itself stays,
@@ -170,29 +219,7 @@ export async function leaveLvbt(db: Db, personId: string, now = new Date()): Pro
          SELECT ?,?,'left_lvbt',?,'account',?,? WHERE ${left}`,
       )
       .bind(ulid(), personId, stamp, id, stamp, ...guard),
-    db
-      .prepare(
-        `INSERT INTO engagement_events(id,person_id,type,occurred_at,source,reference,created_at)
-         SELECT ? || ':' || c.id,c.person_id,'unsubscribed',?,'account',c.id,? FROM consent_records c
-         WHERE c.person_id=? AND c.scope='newsletter' AND c.withdrawn_at IS NULL AND ${left} ON CONFLICT DO NOTHING`,
-      )
-      .bind(id, stamp, stamp, personId, ...guard),
-    ...['newsletter', 'event_reminders', 'volunteer_contact'].map((scope) =>
-      db
-        .prepare(
-          `INSERT INTO consent_withdrawals(id,person_id,origin_person_id,scope,source,withdrawn_at,recorded_at)
-           SELECT ?,?,?,?,'account',?,? WHERE ${left}
-             AND (?='newsletter' OR EXISTS(SELECT 1 FROM consent_records WHERE person_id=? AND scope=? AND withdrawn_at IS NULL))
-           ON CONFLICT(origin_person_id,scope,source,withdrawn_at) DO NOTHING`,
-        )
-        .bind(ulid(), personId, personId, scope, stamp, stamp, ...guard, scope, personId, scope),
-    ),
-    db
-      .prepare(
-        `UPDATE consent_records SET withdrawn_at=?,withdrawn_source='account',updated_at=?
-         WHERE person_id=? AND withdrawn_at IS NULL AND ${left}`,
-      )
-      .bind(stamp, stamp, personId, ...guard),
+    ...endConsents(db, { personId, stamp, id, when: { sql: left, values: guard } }),
     ...endOwnTeams(db, {
       personId,
       stamp,

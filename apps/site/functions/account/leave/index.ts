@@ -8,6 +8,7 @@ import { responsibleFor } from '@lasvegasfortransit/platform-storage/member-noti
 import { buttonClass } from '../../../src/components/app/styles';
 import { accountView } from '../../../platform/account';
 import { html, showHtml } from '../../../platform/html';
+import { contactName } from '../../../platform/volunteer-page';
 import { redirect } from '../../join/_page';
 import type { SignInPagesEnv } from '../../sign-in/_shared';
 import { accountPage, signedIn } from '../_account';
@@ -52,7 +53,7 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
     const lead = team.contacts.find((contact) => contact.personId !== signed.person.id);
     return row(
       t('volunteer.leave.team', { team: team.name }),
-      t('volunteer.leave.teamBody', { lead: lead?.name || t('volunteer.someone') }),
+      t('volunteer.leave.teamBody', { lead: contactName(lead) }),
       html`<a href="/account/leave/team/?team=${team.committeeId}" class="${buttonClass.secondary}"
         >${t('volunteer.leave.confirmTeam')}<span class="sr-only">: ${team.name}</span></a
       >`,

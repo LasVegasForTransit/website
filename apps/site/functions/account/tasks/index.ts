@@ -7,6 +7,7 @@ import { formatDate, t } from '@lasvegasfortransit/platform-core/messages';
 import { responsibleFor } from '@lasvegasfortransit/platform-storage/member-notices';
 import { MemberTaskService } from '@lasvegasfortransit/platform-storage/volunteer-tasks';
 import { emailLink, html, showHtml } from '../../../platform/html';
+import { contactName } from '../../../platform/volunteer-page';
 import { redirect, show, showText } from '../../join/_page';
 import { setValue, type SignInPagesEnv } from '../../sign-in/_shared';
 import { accountPage, backToAccount, field, formOf, sendNotices, signedIn } from '../_account';
@@ -21,7 +22,7 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
   const contact = (await responsibleFor(db, task.committeeId, task.contactId)).find(
     (person) => person.personId !== signed.person.id,
   );
-  const name = contact?.name || t('volunteer.someone');
+  const name = contactName(contact);
   const facts = [
     { label: t('volunteer.taskPage.due'), value: html`${formatDay(task.dueOn)}` },
     ...(task.committeeName

@@ -37,15 +37,15 @@ void test('turning off the newsletter keeps membership, the join date, teams and
   const applications = new CommitteeApplicationService(f.db);
   const sent = await applications.submit(f.survivor.id, role, blank);
   assert.ok(sent.kind === 'ok');
-  const since = (await f.people.getPerson(f.survivor.id, { withCounts: true }))?.counts
-    ?.member_since;
+  const memberSince = async () => {
+    const person = await f.people.getPerson(f.survivor.id, { withCounts: true });
+    return person?.counts.member_since;
+  };
+  const since = await memberSince();
   assert.ok(since);
   await unsubscribe(f, f.survivor.id);
   assert.equal(await status(f, f.survivor.id), 'member');
-  assert.equal(
-    (await f.people.getPerson(f.survivor.id, { withCounts: true }))?.counts?.member_since,
-    since,
-  );
+  assert.equal(await memberSince(), since);
   const accepted = await applications.accept(f.actor, sent.id, {
     committeeId: '',
     operationId: 'accept-after-newsletter',

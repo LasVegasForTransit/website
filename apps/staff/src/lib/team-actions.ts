@@ -36,7 +36,10 @@ export async function submitTeamAction(
   }
   if (
     (action === 'instant_start' || action === 'instant_stop') &&
-    (await setInstantJoin(staff.db, staff.actor, teamId, action === 'instant_start'))
+    (await setInstantJoin(staff.db, staff.actor, {
+      committeeId: teamId,
+      on: action === 'instant_start',
+    }))
   )
     return back('instant');
   return messageResponse(t('staff.common.accessDenied'), 403);

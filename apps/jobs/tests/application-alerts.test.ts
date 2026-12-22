@@ -145,7 +145,7 @@ async function fixture() {
       env,
       { fetch: fetcher },
     );
-    return (await response.json()) as { kind?: string; channels?: unknown; roles?: unknown };
+    return response.json<{ kind?: string; channels?: unknown; roles?: unknown }>();
   };
   const apply = async (name: string) => {
     const outcome = await new CommitteeApplicationService(db).submit(
@@ -153,8 +153,8 @@ async function fixture() {
       { committeeId: 'events', roleSlug: 'events-coordinator', roleTitle: 'Events *Coordinator*' },
       { note: 'My private note', availability: '' },
     );
-    assert.equal(outcome.kind, 'ok');
-    return outcome.kind === 'ok' ? outcome.id : '';
+    assert.ok(outcome.kind === 'ok');
+    return outcome.id;
   };
   const send = (at?: Date) => sendApplicationAlerts(env, { fetch: fetcher, ...(at ? { at } : {}) });
   return { db, president, add, server, ask, apply, send, env };

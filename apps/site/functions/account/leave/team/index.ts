@@ -5,6 +5,7 @@ import { t } from '@lasvegasfortransit/platform-core/messages';
 import { leaveTeam, leavingSummary } from '@lasvegasfortransit/platform-storage/departures';
 import { responsibleFor } from '@lasvegasfortransit/platform-storage/member-notices';
 import { html, showHtml } from '../../../../platform/html';
+import { contactName } from '../../../../platform/volunteer-page';
 import { redirect, showText } from '../../../join/_page';
 import { setValue, type SignInPagesEnv } from '../../../sign-in/_shared';
 import { accountPage, backToAccount, field, formOf, sendNotices, signedIn } from '../../_account';
@@ -24,7 +25,7 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
   const effects = [
     team.role === 'lead'
       ? t('volunteer.leave.teamLeadBody')
-      : t('volunteer.leave.teamBody', { lead: lead?.name || t('volunteer.someone') }),
+      : t('volunteer.leave.teamBody', { lead: contactName(lead) }),
     t('volunteer.leave.teamBodyDiscord'),
   ];
   return accountPage(env, request, '/account/leave/team/', {

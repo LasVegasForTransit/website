@@ -2,7 +2,7 @@
 // save adds a row and the newest counts, so merging duplicate records keeps the latest choice.
 import { ulid } from '@lasvegasfortransit/platform-core/ids';
 import { AVAILABLE_SLOTS, isHourSlot } from './availability-hours';
-import type { Db, SqlValue, Statement } from './db';
+import type { Db } from './db';
 
 export interface MemberPreferences {
   teamIds: string[];
@@ -51,20 +51,19 @@ export async function memberInterests(db: Db, personId: string): Promise<MemberI
   };
 }
 
-/** Save, on its own or in another change's batch. Unknown teams and hours are left out. */
-export function savePreferences(
+/** Unknown teams and hours are left out. */
+export async function updatePreferences(
   db: Db,
   personId: string,
   input: MemberPreferences,
-  stamp: string,
-  when: { sql: string; values: SqlValue[] } = { sql: '1', values: [] },
-): Statement {
+  now = new Date(),
+): Promise<void> {
   const hours = hourLists(input.availableHours, input.ifNeededHours);
-  return db
+  await db
     .prepare(
       `INSERT INTO member_preferences(id,person_id,team_ids,available_hours,if_needed_hours,availability,saved_at)
        SELECT ?,p.id,(SELECT json_group_array(id) FROM (SELECT id FROM committees WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id)),?,?,?,?
-       FROM people p WHERE p.id=? AND p.deleted_at IS NULL AND ${when.sql}`,
+       FROM people p WHERE p.id=? AND p.deleted_at IS NULL`,
     )
     .bind(
       ulid(),
@@ -72,18 +71,10 @@ export function savePreferences(
       hours.available,
       hours.ifNeeded,
       input.availability.trim().slice(0, NOTE_LIMIT),
-      stamp,
+      now.toISOString(),
       personId,
-      ...when.values,
-    );
-}
-export async function updatePreferences(
-  db: Db,
-  personId: string,
-  input: MemberPreferences,
-  now = new Date(),
-): Promise<void> {
-  await savePreferences(db, personId, input, now.toISOString()).run();
+    )
+    .run();
 }
 
 /** Teams a member can choose as an interest, by name. */

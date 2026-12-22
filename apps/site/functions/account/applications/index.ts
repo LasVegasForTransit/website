@@ -10,7 +10,7 @@ import {
 import { applicationContact } from '../../../platform/account-home';
 import { applicationTitle, stepper } from '../../../platform/get-involved-page';
 import { Html, html, showHtml } from '../../../platform/html';
-import { contactLine } from '../../../platform/volunteer-page';
+import { contactName, contactLine } from '../../../platform/volunteer-page';
 import { show, showText } from '../../join/_page';
 import { setValue, type SignInPagesEnv } from '../../sign-in/_shared';
 import {
@@ -59,8 +59,7 @@ async function page(
     application.state !== 'withdrawn' &&
     html`<li class="border-l-4 border-primary pl-5">
       <p class="text-sm font-bold">
-        ${contact?.name || t('volunteer.someone')},
-        ${sent(application.decidedAt ?? application.submittedAt)}
+        ${contactName(contact)}, ${sent(application.decidedAt ?? application.submittedAt)}
       </p>
       <p class="mt-2 whitespace-pre-line [overflow-wrap:anywhere]">${application.decisionNote}</p>
     </li>`

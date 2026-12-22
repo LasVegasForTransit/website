@@ -48,8 +48,9 @@ void test('one-click unsubscribe turns off the newsletter and keeps the membersh
   );
   assert.equal((await invoke()).status, 200);
   const member = await people.getPerson(person.id);
-  assert.equal(member?.membership_status, 'member');
-  assert.equal(member?.email, 'one-click@example.org');
+  assert.ok(member);
+  assert.equal(member.membership_status, 'member');
+  assert.equal(member.email, 'one-click@example.org');
   const consent = db.raw
     .prepare('SELECT withdrawn_at, withdrawn_source FROM consent_records WHERE person_id=?')
     .get(person.id);

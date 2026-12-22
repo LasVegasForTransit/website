@@ -6,6 +6,7 @@ import { leaveLvbt, leavingSummary } from '@lasvegasfortransit/platform-storage/
 import { responsibleFor } from '@lasvegasfortransit/platform-storage/member-notices';
 import { accountView } from '../../../../platform/account';
 import { html, showHtml } from '../../../../platform/html';
+import { contactName } from '../../../../platform/volunteer-page';
 import { redirect, show } from '../../../join/_page';
 import type { SignInPagesEnv } from '../../../sign-in/_shared';
 import { accountPage, backToAccount, sendNotices, signedIn } from '../../_account';
@@ -30,7 +31,7 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
         ? t('volunteer.leave.lvbtTeamLead', { team: team.name })
         : t('volunteer.leave.lvbtTeam', {
             team: team.name,
-            lead: lead?.name || t('volunteer.someone'),
+            lead: contactName(lead),
           });
     }),
   );

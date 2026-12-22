@@ -1,6 +1,5 @@
 import type { DiscordTaskMessage } from './notion-task-cards';
-import type { DiscordAlertBody } from './application-alerts';
-import type { DiscordWorkBody } from './discord-work-http-types';
+import type { DiscordAlertBody, DiscordWorkBody } from './discord-work-http-types';
 import {
   DiscordApiFailure,
   object,

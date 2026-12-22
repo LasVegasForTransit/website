@@ -10,6 +10,7 @@ import {
   readJoinForm,
   validOpening,
   validReferral,
+  type JoinInput,
 } from '@lasvegasfortransit/platform-core/join-form';
 import { processJoin, type JoinOutcome } from '../../../platform/join';
 import { t } from '@lasvegasfortransit/platform-core/messages';
@@ -44,16 +45,18 @@ async function renderForm(
   return renderJoinForm(env, request, { ...state, opening, teams, path: FORM_PATH }, status);
 }
 
+interface JoinContext {
+  env: JoinEnv & SignInPagesEnv;
+  request: Request;
+  waitUntil: (promise: Promise<unknown>) => void;
+}
+
 /**
- * Someone who picked a role or task goes on to it. Their email needs confirming first, so send
+ * Someone who picked a role or project goes on to it. Their email needs confirming first, so send
  * the sign-in code now. Null when that isn't possible; the welcome page then links to it.
  */
 async function continueToOpening(
-  context: {
-    env: JoinEnv & SignInPagesEnv;
-    request: Request;
-    waitUntil: (promise: Promise<unknown>) => void;
-  },
+  context: JoinContext,
   email: string,
   opening: Opening,
 ): Promise<Response | null> {
@@ -100,6 +103,29 @@ export const onRequestGet: PagesFunction<JoinEnv> = async ({ env, request }) =>
     200,
   );
 
+/** They joined. Go on to the role or project they picked, or to the welcome page. */
+async function welcome(
+  context: JoinContext,
+  input: JoinInput,
+  outcome: Extract<JoinOutcome, { kind: 'joined' }>,
+): Promise<Response> {
+  const opening = await pickedOpening(context.env, input.opening);
+  const continued = opening ? await continueToOpening(context, outcome.email, opening) : null;
+  if (continued) return continued;
+  const secret = platformEnv(context.env)?.LVBT_LINK_SIGNING_SECRET ?? '';
+  const cookie = await joinStepCookie(secret, {
+    personId: outcome.personId,
+    givenName: outcome.givenName,
+    email: outcome.email,
+    address: outcome.address,
+    interests: input.interests,
+    referral: input.referral,
+    opening: opening?.slug ?? null,
+  });
+  const next = outcome.needsRegion && !opening ? '/join/member/region/' : '/join/member/welcome/';
+  return redirect(next, { 'Set-Cookie': cookie });
+}
+
 export const onRequestPost: PagesFunction<JoinEnv & SignInPagesEnv> = async (context) => {
   const { env, request } = context;
   let form: FormData;
@@ -127,22 +153,7 @@ export const onRequestPost: PagesFunction<JoinEnv & SignInPagesEnv> = async (con
       return renderForm(env, request, { formToken, input, errors: outcome.errors }, 400);
     case 'unavailable':
       return renderForm(env, request, { formToken, input, notice: t('join.unavailable') }, 503);
-    case 'joined': {
-      const opening = await pickedOpening(env, input.opening);
-      const continued = opening ? await continueToOpening(context, outcome.email, opening) : null;
-      if (continued) return continued;
-      const cookie = await joinStepCookie(platform?.LVBT_LINK_SIGNING_SECRET ?? '', {
-        personId: outcome.personId,
-        givenName: outcome.givenName,
-        email: outcome.email,
-        address: outcome.address,
-        interests: input.interests,
-        referral: input.referral,
-        opening: opening?.slug ?? null,
-      });
-      const next =
-        outcome.needsRegion && !opening ? '/join/member/region/' : '/join/member/welcome/';
-      return redirect(next, { 'Set-Cookie': cookie });
-    }
+    case 'joined':
+      return welcome(context, input, outcome);
   }
 };

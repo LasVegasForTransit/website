@@ -290,7 +290,7 @@ export class StaffTaskService {
           ],
         },
       }),
-      this.audit(actor, 'volunteer_task.give', input.personId, id, stamp),
+      this.audit(actor, 'volunteer_task.give', { personId: input.personId, taskId: id, stamp }),
       notifyMember(this.db, input.personId, {
         kind: 'task_given',
         taskId: id,
@@ -305,9 +305,7 @@ export class StaffTaskService {
   private audit(
     actor: Actor,
     action: string,
-    personId: string,
-    taskId: string,
-    stamp: string,
+    { personId, taskId, stamp }: { personId: string; taskId: string; stamp: string },
   ): Statement {
     return this.db
       .prepare(
@@ -356,7 +354,11 @@ export class StaffTaskService {
           stamp,
           ...done.values,
         ),
-      this.audit(actor, 'volunteer_task.confirm', current.personId, id, stamp),
+      this.audit(actor, 'volunteer_task.confirm', {
+        personId: current.personId,
+        taskId: id,
+        stamp,
+      }),
       notifyMember(this.db, current.personId, {
         kind: 'task_confirmed',
         taskId: id,
@@ -380,7 +382,11 @@ export class StaffTaskService {
           `UPDATE volunteer_tasks SET due_on=?,state='assigned',updated_at=? WHERE id=? AND state IN ('assigned','submitted') AND ${MAY_LEAD}`,
         )
         .bind(dueOn, stamp, id, actor.personId, current.committeeId),
-      this.audit(actor, 'volunteer_task.change_due', current.personId, id, stamp),
+      this.audit(actor, 'volunteer_task.change_due', {
+        personId: current.personId,
+        taskId: id,
+        stamp,
+      }),
       notifyMember(this.db, current.personId, {
         kind: 'task_given',
         taskId: id,

@@ -247,22 +247,23 @@ function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** Why they got the email, and who to ask. */
+function closingNote({ contact }: NoticeDetails, staff: boolean | undefined): string {
+  if (staff) return t('notices.staffNote');
+  const { name, email } = contact ?? {};
+  const questions = name && email ? [t('notices.questions', { name, email })] : [];
+  return [...questions, t('notices.service')].join(' ');
+}
+
 /** The finished email for one notice. */
 export function memberNoticeEmail(details: NoticeDetails): Email {
   const draft = DRAFTS[details.notice.kind]({
     details,
     name: details.aboutName || t('notices.someone'),
-    contact: details.contact?.name || t('notices.theLead'),
+    contact: (details.contact?.name ?? '') || t('notices.theLead'),
     team: details.team?.name ?? t('notices.theTeam'),
     title: details.application?.title ?? '',
   });
-  const { name, email } = details.contact ?? {};
-  const note = draft.staff
-    ? t('notices.staffNote')
-    : [
-        ...(name && email ? [t('notices.questions', { name, email })] : []),
-        t('notices.service'),
-      ].join(' ');
   const content: TransactionalEmail = {
     heading: draft.heading,
     body: [
@@ -273,7 +274,7 @@ export function memberNoticeEmail(details: NoticeDetails): Email {
     ],
     ...(draft.facts ? { facts: draft.facts } : {}),
     ...(draft.action ? { action: draft.action } : {}),
-    note,
+    note: closingNote(details, draft.staff),
   };
   return {
     to: details.to.email,

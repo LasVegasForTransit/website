@@ -1,6 +1,6 @@
 // The text of a listing: paragraphs, "## " headings, "- " lists, **bold** and
 // [links](https://…). Anything else is shown as it was typed, never as markup.
-import { Html, html } from './html';
+import { html, type Html } from './html';
 
 const LINK_CLASS = 'font-bold underline underline-offset-4 decoration-2 decoration-primary';
 const INLINE = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https:\/\/[^\s)]+|\/[^\s)]*)\)/g;

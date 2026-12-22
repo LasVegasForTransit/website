@@ -99,6 +99,11 @@ export async function saveAlertSettings(
           )
           .bind(stamp, actor.personId),
       ];
+  const saved = settings && {
+    channelId: settings.channelId,
+    pingPersonId: settings.pingPersonId,
+    pingRoleId: settings.pingRole?.id ?? null,
+  };
   const audit = db
     .prepare(
       `INSERT INTO staff_audits(id,actor_id,action,target_id,details,occurred_at) SELECT ?,?,'application_alerts.save','application-alerts',?,? WHERE ${STAFF_ADMIN_SCOPE}`,
@@ -106,11 +111,7 @@ export async function saveAlertSettings(
     .bind(
       ulid(),
       actor.personId,
-      JSON.stringify({
-        channelId: settings?.channelId ?? null,
-        pingPersonId: settings?.pingPersonId ?? null,
-        pingRoleId: settings?.pingRole?.id ?? null,
-      }),
+      JSON.stringify(saved ?? { channelId: null, pingPersonId: null, pingRoleId: null }),
       stamp,
       actor.personId,
     );
