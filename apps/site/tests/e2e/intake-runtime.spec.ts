@@ -64,6 +64,9 @@ function form(email: string, responseId: string, answer = 'Yes') {
 try {
   const db = await simulator.getD1Database('PLATFORM_DB');
   await db.prepare('SELECT 1 AS ready').first();
+  const unread = await simulator.dispatchFetch(`${origin}/join/any-role/`);
+  assert.equal(unread.status, 503);
+  assert.match(await unread.text(), /This page didn’t load/, 'a database failure gets a real page');
   const files = await readdir(data, { recursive: true });
   const file = files.find((name) => name.includes('d1') && name.endsWith('.sqlite'));
   assert.ok(file);

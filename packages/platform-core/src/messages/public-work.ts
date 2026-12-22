@@ -36,6 +36,8 @@ export const publicWork = {
   },
   others: 'Other ways to help',
   unavailable: 'We couldn’t load the list just now. Refresh the page, or email us and we’ll help.',
+  notLoaded: 'This page didn’t load',
+  notLoadedBody: 'Refresh the page. If it still doesn’t load, email us:',
   time: { role: 'Hours', project: 'Time and length' },
   team: 'Team',
   closes: 'Apply by',

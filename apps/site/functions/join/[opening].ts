@@ -4,7 +4,7 @@
 import { publicOpening, type Opening } from '@lasvegasfortransit/platform-storage/openings';
 import { t } from '@lasvegasfortransit/platform-core/messages';
 import { readCookie, SIGNED_IN_COOKIE } from '@lasvegasfortransit/platform-core/web-auth';
-import { showHtml } from '../../platform/html';
+import { emailLink, html, showHtml } from '../../platform/html';
 import {
   openingActions,
   openNowLink,
@@ -40,9 +40,29 @@ function jobPostingScript(opening: Opening, url: string): string {
   return `<script type="application/ld+json">${json}</script>`;
 }
 
+/** The page's own frame with a way to reach us, when the listing can't be read. */
+function notLoaded(template: Response): Response {
+  return finish(
+    new HTMLRewriter()
+      .on('[data-slot="title"]', showText(t('openWork.notLoaded')))
+      .on(
+        '[data-slot="summary"]',
+        showHtml(html`${t('openWork.notLoadedBody')} ${emailLink(site.email.general)}`),
+      )
+      .transform(template),
+    503,
+  );
+}
+
 export const onRequestGet: PagesFunction<JoinEnv, 'opening'> = async ({ env, request, params }) => {
   const slug = String(params.opening);
-  const opening = env.PLATFORM_DB ? await publicOpening(env.PLATFORM_DB, slug) : null;
+  let opening: Opening | null = null;
+  try {
+    opening = env.PLATFORM_DB ? await publicOpening(env.PLATFORM_DB, slug) : null;
+  } catch (error) {
+    console.error('join: the listing could not be read', error instanceof Error ? error.name : '');
+    return notLoaded(await builtPage(env, request, '/join/opening/'));
+  }
   if (!opening) return finish(await builtPage(env, request, '/404.html'), 404);
   const template = await builtPage(env, request, '/join/opening/');
   const url = canonicalUrl(paths.role(slug));
