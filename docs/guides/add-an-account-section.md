@@ -40,8 +40,23 @@ const section = {
 
 This example assumes a `Preferences.astro` component and a catalog entry for its navigation label.
 The registration creates both the section and its navigation link. You do not edit the account
-page's layout. Use a unique, short anchor and position. Membership occupies 10, details 20, the
-mailing list 30, Discord 60, and personal data 90. New sections normally go between 30 and 90.
+page's layout. Use a unique, short anchor and position:
+
+| Section                       | Position |
+| ----------------------------- | -------- |
+| Membership and next step      | 10       |
+| Your team                     | 11       |
+| Applications                  | 12       |
+| Finished tasks                | 13       |
+| Ways to help                  | 14       |
+| Interests                     | 16       |
+| Contact, including newsletter | 18       |
+| Details                       | 20       |
+| Discord                       | 60       |
+| Data                          | 90       |
+| Leave                         | 95       |
+
+New sections normally go between 20 and 90.
 
 For an optional section, set `slot` to a unique name. Its section and navigation link start hidden.
 The request handler reveals both `[data-slot="name"]` and `[data-slot="name-nav"]` only when the
