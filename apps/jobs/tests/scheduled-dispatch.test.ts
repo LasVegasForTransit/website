@@ -217,7 +217,7 @@ void test('missing control telemetry stops before acknowledging a group or runni
     missingControlPattern: /AS pending/,
   });
   await assert.rejects(f.run(), /Missing scheduled database usage metadata/);
-  assert.deepEqual(f.visits, ['records', 'profiles']);
+  assert.deepEqual(f.visits, ['records', 'overdue_summaries', 'profiles']);
   assert.equal(
     f.database.raw
       .prepare("SELECT configuration FROM scheduled_work_signals WHERE name='profiles'")
@@ -331,4 +331,50 @@ void test('missing task usage retains the reservation and stops unaccounted work
   const f = fixture('task_scan', undefined, { taskCheckins: true });
   await assert.rejects(f.run(), /Scheduled database work deferred/);
   assert.equal(f.visits.includes('task_operation'), false);
+});
+
+const QUEUED_EMAIL = `INSERT INTO member_notices(id,kind,person_id,next_attempt_at,created_at,updated_at,dedupe_key)
+  VALUES('email','application_received','dispatch-person','2026-10-19T19:59:00.000Z','2026-10-19','2026-10-19','email')`;
+void test('a volunteer email that is due is sent, and only when this worker can send email', async () => {
+  for (const emailKey of [true, false]) {
+    const f = fixture(undefined, undefined, { emailKey, idleAccounts: true });
+    f.database.raw.exec(QUEUED_EMAIL);
+    await f.run();
+    assert.equal(f.visits.includes('member_notices'), emailKey);
+  }
+});
+void test('a volunteer email that is not due yet does not wake the worker', async () => {
+  const f = fixture(undefined, undefined, { emailKey: true, idleAccounts: true });
+  f.database.raw.exec(QUEUED_EMAIL.replace('19:59', '20:01'));
+  await f.run();
+  assert.equal(f.visits.includes('member_notices'), false);
+});
+void test('late-reply summaries are queued with hourly work from 8 AM in Las Vegas', async (t) => {
+  for (const [time, expected] of [
+    ['2026-10-19T14:00:00Z', false],
+    ['2026-10-19T15:00:00Z', true],
+    ['2026-10-19T15:01:00Z', false],
+  ] as const) {
+    t.mock.method(Date, 'now', () => Date.parse(time));
+    const f = fixture(undefined, undefined, {
+      scheduledTime: Date.parse(time),
+      idleAccounts: true,
+    });
+    await f.run();
+    assert.equal(f.visits.includes('overdue_summaries'), expected, time);
+  }
+});
+void test('a Discord alert that is due wakes the worker, and one that is not due does not', async () => {
+  for (const [minute, expected] of [
+    ['19:59', true],
+    ['20:01', false],
+  ] as const) {
+    const f = fixture(undefined, undefined, { idleAccounts: true });
+    f.database.raw.exec(
+      `INSERT INTO application_alerts(application_id,next_attempt_at,created_at,updated_at)
+       VALUES('alert','2026-10-19T${minute}:00.000Z','2026-10-19','2026-10-19')`,
+    );
+    await f.run();
+    assert.equal(f.visits.includes('application_alerts'), expected);
+  }
 });

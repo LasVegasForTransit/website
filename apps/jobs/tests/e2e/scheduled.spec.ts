@@ -1,3 +1,4 @@
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 import {
   assertBudgetMissing,
   assertBudgetUsage,
@@ -306,11 +307,7 @@ try {
     )?.generation,
     1,
   );
-  await people.withdrawConsent(person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(db, person.id);
   await worker.scheduled({ cron: '* * * * *' });
   assert.deepEqual(
     [...roles],

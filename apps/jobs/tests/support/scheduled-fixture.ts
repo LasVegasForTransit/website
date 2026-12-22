@@ -20,6 +20,7 @@ export function fixture(
     missingControlPattern?: RegExp;
     taskCheckins?: boolean;
     failedTaskOutcome?: boolean;
+    emailKey?: boolean;
   } = {},
 ) {
   const native = memoryDb();
@@ -88,6 +89,9 @@ export function fixture(
       TaskCheckinEscalation: step('task_escalation', { kind: 'progress' }),
       TaskCheckinRefresh: step('task_refresh', { kind: 'progress' }),
       TaskCheckinDigest: step('task_digest', { kind: 'progress' }),
+      MemberNotices: step('member_notices', {}),
+      ApplicationAlerts: step('application_alerts', {}),
+      OverdueSummaries: step('overdue_summaries', {}),
       StaffMaintenance: step('records', {}),
       ProfileMaintenance: step('profiles', {}),
       InactiveProfileMaintenance: step('inactive_profiles', {}),
@@ -123,6 +127,7 @@ export function fixture(
   const env = {
     PLATFORM_DB: database,
     LVBT_DEPLOYMENT_ENV: 'preview',
+    ...(options.emailKey ? { LVBT_RESEND_API_KEY: 'fixture-only' } : {}),
     LVBT_TASK_CHECKINS_ENABLED: options.taskCheckins ? 'true' : 'false',
     LVBT_NOTION_TASK_SOURCE_ID: '10000000-0000-4000-8000-000000000001',
     LVBT_NOTION_TASK_PRODUCTION_SOURCE_ID: '20000000-0000-4000-8000-000000000002',

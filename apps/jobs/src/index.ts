@@ -11,11 +11,13 @@ export {
 import type { TaskCheckinWorkerEnv } from '@lasvegasfortransit/platform-integrations/notion-task-runtime';
 import type { DiscordRuntimeEnv } from '@lasvegasfortransit/platform-integrations/discord-runtime';
 import type { BeehiivRuntimeEnv } from '@lasvegasfortransit/platform-integrations/beehiiv-runtime';
+import type { MemberNoticeEnv } from './member-notice-schedule';
 import { handleNewsletterEventRequest } from './newsletter-event';
 import { handleNewsletterReviewRequest } from './newsletter-review';
 import { handleDiscordDisconnectRequest } from './discord-disconnect';
 import { handleDiscordJoinRequest } from './discord-join';
 import { handleDiscordChannelsRequest } from './discord-channels';
+import { handleApplicationAlertsRequest } from './application-alerts-request';
 import { handleDiscordCommitteeRolesRequest } from './discord-committee-roles';
 import { handleDiscordRegionRolesRequest } from './discord-region-roles';
 import { runScheduledMembership } from './scheduled';
@@ -32,6 +34,8 @@ export {
   InactiveProfileMaintenance,
   ProviderCompletion,
 } from './scheduled-maintenance';
+export { MemberNotices, OverdueSummaries } from './member-notices';
+export { ApplicationAlerts } from './application-alerts';
 export {
   TaskCheckinEscalation,
   TaskCheckinRefresh,
@@ -54,6 +58,8 @@ export default {
       return await handleDiscordRegionRolesRequest(request, env);
     if (request.url === 'https://jobs.internal/discord/committee-roles')
       return await handleDiscordCommitteeRolesRequest(request, env);
+    if (request.url === 'https://jobs.internal/discord/application-alerts')
+      return await handleApplicationAlertsRequest(request, env);
     if (request.url === 'https://jobs.internal/newsletter/review')
       return await handleNewsletterReviewRequest(request, env);
     if (request.url === 'https://jobs.internal/newsletter/event')
@@ -65,4 +71,6 @@ export default {
   async scheduled(controller, env, context) {
     await runScheduledMembership(controller, env, context);
   },
-} satisfies ExportedHandler<Env & DiscordRuntimeEnv & BeehiivRuntimeEnv & TaskCheckinWorkerEnv>;
+} satisfies ExportedHandler<
+  Env & DiscordRuntimeEnv & BeehiivRuntimeEnv & TaskCheckinWorkerEnv & MemberNoticeEnv
+>;
