@@ -1037,7 +1037,7 @@ test.describe('body content links', () => {
     await page.waitForLoadState('networkidle');
     await expect(desktopJoin).toHaveAttribute('aria-current', 'page');
 
-    await page.goto('/join/events-coordinator');
+    await page.goto('/join/member/');
     await page.waitForLoadState('networkidle');
     await expect(desktopJoin).not.toHaveAttribute('aria-current', 'page');
 
