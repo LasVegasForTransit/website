@@ -33,6 +33,26 @@ pages, account leases and receipt rules. A lease lets one Worker process an acco
 time. A receipt records a confirmed result. A generation identifies the current revision of
 membership or assignments so older work cannot overwrite it.
 
+## Volunteer emails
+
+The website and staff portal send volunteer emails right after the change that caused them. The jobs
+Worker sends any that are still due, so a failed email is tried again after 5, 10, 20 and 40
+minutes. After five tries it appears in **Needs you** for administrators. An email due in
+`member_notices` wakes the Worker on its own; quiet minutes read two index entries.
+
+From 8 AM in Las Vegas the hourly record pass also queues one summary a day for each lead with a
+late reply. Each email needs `LVBT_RESEND_API_KEY` on the jobs Worker. Without the key the Worker
+leaves emails queued, and the website or staff portal sends them after the next saved change.
+
+## Discord alerts for applications
+
+Saving an application adds a row to `application_alerts` while alerts are on. The jobs Worker holds
+the bot token, so only it posts to Discord. A due alert wakes the Worker the same way a due email
+does, and the same waits and five tries apply. The Worker posts only when the saved channel belongs
+to the server it is configured for, and Discord may ping only the chosen person or role. The staff
+portal reaches the Worker through its private service connection to list channels, save the choice
+and send a test. Alerts need no new secret.
+
 ## Discord changes and cleanup
 
 A Discord account step changes at most one managed role, reads it back and saves the confirmation.

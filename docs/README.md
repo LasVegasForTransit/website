@@ -52,7 +52,9 @@ Choose the guide for the task you need to complete.
   membership choices, and check the saved result.
 - [Welcome a new member](./guides/welcome-a-new-member.md) — claim an introduction, contact the
   person, and record their welcome.
-- [Manage member committees](./guides/manage-member-committees.md) — record committee participation
+- [Manage volunteers, roles, projects and tasks](./guides/manage-volunteers.md) — reply to
+  applications, give tasks and list roles and projects on the website.
+- [Manage member teams](./guides/manage-member-committees.md) — record committee participation
 - [Manage member roles](./guides/manage-member-roles.md) — grant, end, and review role assignments
 - [Manage staff administrators](./guides/manage-staff-administrators.md) — add or remove
   administrator access through the portal and verify the Google sign-in prerequisites.

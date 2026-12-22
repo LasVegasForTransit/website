@@ -104,7 +104,7 @@ consumer aligned before accepting a rotation as complete.
 | Worker `lvbt-staff`                   | Production staff sign-in and membership confirmation      |
 | GitHub environment `worker-candidate` | Production Worker deployment and D1 migration credentials |
 | GitHub environment `worker-preview`   | Staging upload and protected-preview verification         |
-| Worker `lvbt-jobs`                    | Scheduled Discord and newsletter reconciliation           |
+| Worker `lvbt-jobs`                    | Scheduled Discord, newsletter and volunteer email work    |
 
 Runtime integration credentials are forbidden in the GitHub release environments. Website
 credentials stay on `lvbt-website`; dedicated staff credentials stay on `lvbt-staff`; the Discord
@@ -265,6 +265,14 @@ must already be verified using the steps above.
    delivery. If delivery fails, check the selected Resend organization, key permission, verified
    sending domain and installed destination before considering replacement. A successful save alone
    does not prove delivery.
+
+#### Jobs email key
+
+`lvbt-jobs` uses the key to try failed volunteer emails again and to send leads their late-reply
+summary. The rest of the jobs Worker runs without it. Once its installation is authorized, install
+the approved `LVBT staff production` key as `LVBT_RESEND_API_KEY` on `lvbt-jobs`, following the same
+[production setup](staff-release-operations.md#prepare-the-first-production-baseline). Confirm it
+with a real late-reply summary or a retried email. Do not install it on `lvbt-jobs-preview`.
 
 ### Beehiiv, Apps Script and Notion
 

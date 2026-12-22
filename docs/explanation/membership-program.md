@@ -267,28 +267,29 @@ the software architecture; operator guides describe how staff use implemented fe
   before.
 - **Member sign-in already exists.** A member signs in with a one-time code emailed to them at
   `/sign-in` — there's no password — and manages their own record at `/account`: their name, phone,
-  area, email, and mailing-list status. This is rungs 3–4's login prerequisite, built earlier than
-  this document assumed it would be needed, because members needed a way to manage their own data
-  regardless of where they sit on the ladder.
+  area, email, teams, applications, tasks, newsletter and contact choices. This is rungs 3–4's login
+  prerequisite, built earlier than this document assumed it would be needed, because members needed
+  a way to manage their own data regardless of where they sit on the ladder.
 
 ### The interim definition of "member" differs from rung 1
 
-LVBT's interim definition remains **"subscribed to the newsletter"**. An accepted signup records
-consent and establishes membership in the canonical person record before scheduled delivery to
-Beehiiv completes. The current active Beehiiv subscriber roll can also establish membership through
-the reviewed import process, without inventing a missing historical signup date, answer or consent
-record. An ambiguous unsubscribe chronology holds conflicting mailing-list changes for staff review
-and preserves membership while that conflict is unresolved. See
-[import existing members](../guides/import-existing-members.md) for the evidence rules.
+LVBT's interim definition is **"joined LVBT and has not left"**. Turning off the newsletter does not
+end membership. An accepted signup records newsletter consent and establishes membership in the
+canonical person record before scheduled delivery to Beehiiv completes. The current active Beehiiv
+subscriber roll can also establish membership through the reviewed import process, without inventing
+a missing historical signup date, answer or consent record. An ambiguous unsubscribe chronology
+holds conflicting mailing-list changes for staff review and preserves membership while that conflict
+is unresolved. See [import existing members](../guides/import-existing-members.md) for the evidence
+rules.
 
 This is an interim rule, not a permanent one: it will hold until the **LVBT Membership Model
 Design** project decides what "member" should mean and whether that matches this ladder.
 
 That interim rule is looser than this document's rung 1, **Member**, which requires opting in
-through the membership form and appearing in the roster — a newsletter subscription alone is closer
-to rung 0, **Subscriber**, in the ladder above. Don't assume the two match until the Membership
-Model Design project says they do. Until then, "member" in the platform's data and "Member" on this
-ladder are two different things that happen to share a word.
+through the membership form and appearing in the roster. Every newsletter signup counts as joining,
+which is closer to rung 0, **Subscriber**, in the ladder above. Don't assume the two match until the
+Membership Model Design project says they do. Until then, "member" in the platform's data and
+"Member" on this ladder are two different things that happen to share a word.
 
 The source includes sign-in, account management, staff tools, and manual attendance recording. Those
 features do not establish the proposed engagement levels. Production activation and provider

@@ -8,8 +8,8 @@ permissions. For a request from one person, use
 ## Before you start
 
 Sign in with your linked LVBT Workspace account. You must be a current member and a designated staff
-administrator. Committee leadership alone does not allow a full export. Choose a private location
-that only authorized staff can open.
+administrator. Leading a team does not allow a full export. Choose a private location that only
+authorized staff can open.
 
 ## Download and check the files
 
@@ -56,7 +56,12 @@ observation alone must not cancel a later confirmed choice or subscribe the pers
 recorded value. Format 2 groups each person's related records inside their entry in `people`. Older
 format 1 downloads used separate top-level arrays. Anyone writing an import script must read
 `formatVersion` before choosing the appropriate structure. The CSV files continue to provide one
-table per file, including `member_since` for the current unbroken newsletter subscription.
+table per file, including `member_since` for the current membership. Turning off the newsletter does
+not end it.
+
+Volunteer records are in `export.json` only: when someone left LVBT, their team interests and free
+hours, applications with their questions and answers, and tasks. The `openings` list at the top
+level holds the roles and projects on the website.
 
 ## Finish or recover
 
