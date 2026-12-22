@@ -2,7 +2,11 @@
 import PrototypeLayout from '../app/PrototypeLayout.astro';
 import JoinVisionBreadcrumbs from './JoinVisionBreadcrumbs.astro';
 import { Icon } from 'astro-icon/components';
-import { getCollection, getEntry, render } from 'astro:content';
+import { getCollection, getEntry } from 'astro:content';
+import {
+  Content as TechnicalLeadContent,
+  frontmatter as technicalLead,
+} from './technical-lead.mdx';
 
 interface Props {
   requestId?: string;
@@ -17,9 +21,6 @@ if (!selectedRequest) throw new Error('The contributor request prototype needs a
 const briefRequest = selectedRequest.data;
 const project = await getEntry('projects', briefRequest.project);
 if (!project) throw new Error(`Contributor request project not found: ${briefRequest.project}`);
-const technicalLead = await getEntry('roles', 'technical-lead');
-if (!technicalLead) throw new Error('The Technical Lead posting is missing.');
-const { Content: TechnicalLeadContent } = await render(technicalLead);
 const requestHref = (id: string) => {
   const url = new URL(`/prototypes/join/vision/${id}/`, Astro.url);
   url.hash = 'request';
@@ -594,14 +595,14 @@ const requestHref = (id: string) => {
 
     <section class="screen" data-screen="role" aria-labelledby="role-heading" hidden>
       <div class="container-page detail-shell role-shell">
-        <JoinVisionBreadcrumbs current={technicalLead.data.title} />
+        <JoinVisionBreadcrumbs current={technicalLead.title} />
         <header class="role-opening">
-          <h1 id="role-heading">{technicalLead.data.title}</h1>
+          <h1 id="role-heading">{technicalLead.title}</h1>
           <p class="role-terms">Volunteer role · Remote first</p>
-          <p class="detail-intro">{technicalLead.data.summary}</p>
+          <p class="detail-intro">{technicalLead.summary}</p>
           <dl class="role-facts">
-            <div><dt>Commitment</dt><dd>{technicalLead.data.commitment}</dd></div>
-            <div><dt>Team</dt><dd>{technicalLead.data.team}</dd></div>
+            <div><dt>Commitment</dt><dd>{technicalLead.commitment}</dd></div>
+            <div><dt>Team</dt><dd>{technicalLead.team}</dd></div>
           </dl>
           <button type="button" class="primary-link" data-open-role>Apply for this role</button>
         </header>

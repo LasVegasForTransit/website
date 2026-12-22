@@ -1,5 +1,5 @@
 // A signed-in member's own account: what LVBT holds about them, correcting
-// it, and leaving or rejoining the mailing list. Downloading everything and
+// it, and choosing how we contact them. Downloading everything and
 // deleting the account are in account-data.ts. Rendering lives in the site; this module decides what
 // happens and returns the outcome for the screen to show.
 
@@ -22,7 +22,7 @@ import {
   PersonService,
   type Person,
 } from '@lasvegasfortransit/platform-storage/person-service';
-import { transactionalEmailHtml } from './transactional-email';
+import { transactionalEmailHtml } from '@lasvegasfortransit/platform-integrations/transactional-email';
 
 export interface AccountEnv extends SignInEnv {
   LVBT_BEEHIIV_API_KEY?: string | undefined;
@@ -34,12 +34,17 @@ export interface AccountDependencies {
   geocode?: (address: string) => Promise<GeocodeResult>;
 }
 
-/** The consent wording shown next to "Rejoin the mailing list". */
-export const REJOIN_WORDING = 'account-rejoin-2026-09';
+/** The wording shown next to "Turn on" for the newsletter and next to "Rejoin LVBT". */
+export const NEWSLETTER_WORDING = 'account-newsletter-2026-12';
+/** The wording of "You can call or text me about volunteering". */
+export const CALL_WORDING = 'volunteer-contact-2026-12';
 
 export interface AccountView {
   person: Person;
-  onMailingList: boolean;
+  /** We send them the newsletter. Someone can turn it off and stay a member. */
+  newsletterOn: boolean;
+  /** They agreed to calls and texts about volunteering. */
+  mayCall: boolean;
   memberSince: string | null;
   area: string | null;
 }
@@ -47,18 +52,21 @@ export interface AccountView {
 export async function accountView(db: Db, personId: string): Promise<AccountView | null> {
   const person = await new PersonService(db).getExactPerson(personId);
   if (!person) return null;
-  const consent = await db
+  const facts = await db
     .prepare(
-      `SELECT min(given_at) AS since FROM consent_records
-       WHERE person_id = ? AND scope = 'newsletter' AND withdrawn_at IS NULL`,
+      `SELECT (SELECT since FROM membership_standing WHERE person_id=p.id) AS since,
+        EXISTS(SELECT 1 FROM consent_records WHERE person_id=p.id AND scope='newsletter' AND withdrawn_at IS NULL)
+          OR EXISTS(SELECT 1 FROM membership_roll WHERE person_id=p.id AND entitled=1) AS newsletter,
+        EXISTS(SELECT 1 FROM consent_records WHERE person_id=p.id AND scope='volunteer_contact' AND withdrawn_at IS NULL) AS may_call
+       FROM people p WHERE p.id=?`,
     )
     .bind(personId)
-    .first<{ since: string | null }>();
-  const since = consent?.since ?? null;
+    .first<{ since: string | null; newsletter: number; may_call: number }>();
   return {
     person,
-    onMailingList: person.membership_status === 'member',
-    memberSince: since,
+    newsletterOn: Boolean(facts?.newsletter),
+    mayCall: Boolean(facts?.may_call),
+    memberSince: facts?.since ?? null,
     area: areaLabel(person),
   };
 }
@@ -263,32 +271,52 @@ export async function confirmEmailChange(
   return { kind: 'ok' };
 }
 
-// --- Mailing list --------------------------------------------------------
+// --- How we contact them -------------------------------------------------
 
-export async function leaveMailingList(
-  env: AccountEnv,
-  personId: string,
-): Promise<'left' | 'unavailable'> {
-  const person = await new PersonService(env.PLATFORM_DB).withdrawConsent(personId, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: nowIso(),
-  });
-  return person ? 'left' : 'unavailable';
+/** Stop the newsletter. Membership, teams and applications stay as they are. */
+export async function turnOffNewsletter(env: AccountEnv, personId: string): Promise<boolean> {
+  return Boolean(
+    await new PersonService(env.PLATFORM_DB).withdrawConsent(personId, {
+      scope: 'newsletter',
+      source: 'account',
+      withdrawnAt: nowIso(),
+    }),
+  );
 }
 
-export async function rejoinMailingList(
+/** Start the newsletter. For someone who left LVBT this is also how they rejoin. */
+export async function turnOnNewsletter(
   env: AccountEnv,
   person: Pick<Person, 'id' | 'email'>,
-): Promise<'rejoined' | 'unavailable'> {
-  if (!person.email) return 'unavailable';
+): Promise<boolean> {
+  if (!person.email) return false;
   const updated = await new PersonService(env.PLATFORM_DB).recordConsent(person.id, {
     scope: 'newsletter',
     source: 'account',
     method: 'checkbox',
-    wordingVersion: REJOIN_WORDING,
+    wordingVersion: NEWSLETTER_WORDING,
     givenAt: nowIso(),
     renew: true,
   });
-  return updated?.membership_status === 'member' ? 'rejoined' : 'unavailable';
+  return updated?.membership_status === 'member';
+}
+
+/** Let leads call or text about volunteering, or stop them. */
+export async function setCallPermission(db: Db, personId: string, allowed: boolean): Promise<void> {
+  const people = new PersonService(db);
+  if (allowed)
+    await people.recordConsent(personId, {
+      scope: 'volunteer_contact',
+      source: 'account',
+      method: 'checkbox',
+      wordingVersion: CALL_WORDING,
+      givenAt: nowIso(),
+      renew: true,
+    });
+  else
+    await people.withdrawConsent(personId, {
+      scope: 'volunteer_contact',
+      source: 'account',
+      withdrawnAt: nowIso(),
+    });
 }

@@ -26,6 +26,7 @@ const sitemapFilter = (page) => {
     '/join/member/region',
     '/join/member/welcome',
     '/join/remove',
+    '/join/opening',
     '/events/shell',
   ];
   const privatePrefixes = [

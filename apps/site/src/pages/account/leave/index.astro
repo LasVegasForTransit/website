@@ -1,0 +1,16 @@
+---
+// Turn off the newsletter, leave a team or leave LVBT. Filled by functions/account/leave/index.ts.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { linkClass } from '../../../components/app/styles';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+---
+
+<BaseLayout title={t('volunteer.leave.title')} noindex>
+  <section class="container-page pt-12 pb-16 md:pt-16 md:pb-24">
+    <div class="max-w-3xl">
+      <p><a href="/account/" class={linkClass}>{t('account.back')}</a></p>
+      <h1 class="text-headline-lg mt-6">{t('volunteer.leave.title')}</h1>
+      <ul class="mt-10" data-slot="choices"></ul>
+    </div>
+  </section>
+</BaseLayout>

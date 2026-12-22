@@ -1,3 +1,4 @@
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -59,7 +60,7 @@ try {
       .getByRole('navigation', { name: 'Account sections' })
       .getByRole('link')
       .allTextContents(),
-    ['Get involved', 'Details', 'Email', 'Discord', 'Data'],
+    ['Your team', 'Ways to help', 'Interests', 'Contact', 'Details', 'Discord', 'Data', 'Leave'],
   );
   await page.screenshot({
     path: join(shots, 'account-sections-mobile.png'),
@@ -84,7 +85,7 @@ try {
   // Members learn before connecting that roles and channels follow their LVBT record.
   await page
     .getByText(
-      /^Connecting adds you to LVBT’s server with member channels and your committees’ channels\.$/,
+      /^Connecting adds you to LVBT’s server with member channels and your teams’ channels\.$/,
     )
     .waitFor();
   await page.screenshot({
@@ -346,11 +347,7 @@ try {
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await page.getByRole('link', { name: 'Authorize fixture account', exact: true }).click();
   await page.waitForURL(`${ORIGIN}/account/discord/connected/`);
-  await fixture.people.withdrawConsent(fixture.person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(fixture.db, fixture.person.id);
   await page.goto(`${ORIGIN}/account/`);
   assert.equal(
     await page.getByRole('link', { name: 'Disconnect Discord', exact: true }).count(),

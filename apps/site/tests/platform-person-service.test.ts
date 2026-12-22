@@ -31,7 +31,7 @@ void test('the migrations run once and seed membership rules version 1', () => {
   assert.equal(parsed.member_if.active_consent, 'newsletter');
 });
 
-void test('a newsletter consent makes a member and withdrawing it makes a former member', async () => {
+void test('joining makes a member, and turning off the newsletter keeps them one', async () => {
   const people = new PersonService(memoryDb());
   const { person, action } = await people.upsertFromSource({
     source: 'join_form',
@@ -41,14 +41,14 @@ void test('a newsletter consent makes a member and withdrawing it makes a former
   assert.equal(action, 'created');
   assert.equal(person.email, 'ana@example.org');
   assert.equal(person.membership_status, 'member');
-  assert.equal(person.membership_rules_version, 2);
+  assert.equal(person.membership_rules_version, 3);
 
   const withdrawn = await people.withdrawConsent(person.id, {
     scope: 'newsletter',
     source: 'removal_link',
     withdrawnAt: new Date().toISOString(),
   });
-  assert.equal(withdrawn?.membership_status, 'former_member');
+  assert.equal(withdrawn?.membership_status, 'member');
 });
 
 void test('someone who never consented is not a member', async () => {

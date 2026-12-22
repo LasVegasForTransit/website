@@ -9,6 +9,7 @@ import { Miniflare, Response as RuntimeResponse, convertV4MiniflareOptions } fro
 import { applyMigrations } from '@lasvegasfortransit/platform-storage/test-db';
 import { PersonService } from '@lasvegasfortransit/platform-storage/person-service';
 import { recordCurrentMembershipRoll } from '@lasvegasfortransit/platform-storage/membership-roll';
+import { leaveLvbt } from '@lasvegasfortransit/platform-storage/departures';
 import { createSession } from '@lasvegasfortransit/platform-storage/auth';
 import { SESSION_COOKIE } from '@lasvegasfortransit/platform-core/web-auth';
 
@@ -16,9 +17,8 @@ const origin = 'https://preview.lasvegasfortransit.org';
 const template = `<main>
   <span data-slot="member-check" hidden></span>
   <span data-slot="member-since" hidden></span>
-  <span data-slot="membership-inactive" hidden>Not on the mailing list</span>
-  <div data-slot="mailing-list" hidden>On the mailing list</div>
-  <div data-slot="rejoin" hidden><button>Rejoin the mailing list</button></div>
+  <span data-slot="membership-inactive" hidden>Not a member</span>
+  <div data-slot="rejoin" hidden><button>Rejoin LVBT</button></div>
 </main>`;
 
 function slot(html: string, name: string): string {
@@ -105,7 +105,6 @@ void test('the account renders recognized members without requiring a historical
     });
     assert.equal(response.status, 200);
     const html = await response.text();
-    assert.doesNotMatch(slot(html, 'mailing-list'), /\bhidden\b/);
     assert.doesNotMatch(slot(html, 'member-check'), /\bhidden\b/);
     assert.doesNotMatch(slot(html, 'member-since'), /\bhidden\b/);
     assert.match(html, />LVBT member<\/span>/);
@@ -130,14 +129,9 @@ void test('the account renders recognized members without requiring a historical
     assert.equal(datedResponse.status, 200);
     const datedHtml = await datedResponse.text();
     assert.match(datedHtml, />LVBT member since Oct 14, 2026<\/span>/);
-    assert.doesNotMatch(slot(datedHtml, 'mailing-list'), /\bhidden\b/);
     assert.match(slot(datedHtml, 'rejoin'), /\bhidden\b/);
 
-    await people.withdrawConsent(person.id, {
-      scope: 'newsletter',
-      source: 'account',
-      withdrawnAt: '2026-10-15T10:00:00.000Z',
-    });
+    assert.equal(await leaveLvbt(db, person.id), 'left');
     const formerResponse = await simulator.dispatchFetch(`${origin}/account/`, {
       headers: { Cookie: `${SESSION_COOKIE}=${session.token}` },
     });
@@ -145,7 +139,6 @@ void test('the account renders recognized members without requiring a historical
     const formerHtml = await formerResponse.text();
     assert.doesNotMatch(slot(formerHtml, 'rejoin'), /\bhidden\b/);
     assert.doesNotMatch(slot(formerHtml, 'membership-inactive'), /\bhidden\b/);
-    assert.match(slot(formerHtml, 'mailing-list'), /\bhidden\b/);
     assert.match(slot(formerHtml, 'member-check'), /\bhidden\b/);
     assert.match(slot(formerHtml, 'member-since'), /\bhidden\b/);
   } finally {

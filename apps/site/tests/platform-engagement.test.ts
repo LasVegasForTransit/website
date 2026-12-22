@@ -85,7 +85,13 @@ void test('the counts follow a known history, leaving out corrected events', asy
   // recorded against Ana by mistake and corrected; RSVPs and a donation.
   await record('subscribed', 400);
   await record('unsubscribed', 300);
-  await record('subscribed', 200);
+  await people.recordConsent(id, {
+    scope: 'newsletter',
+    source: 'join_form',
+    method: 'checkbox',
+    wordingVersion: 'join-form-v1',
+    givenAt: daysAgo(200),
+  });
   const attendedDays = [180, 150, 120, 100, 95, 85, 60, 45, 30, 20, 10, 5];
   const attendedIds: string[] = [];
   for (const days of attendedDays) attendedIds.push(await record('attended', days));

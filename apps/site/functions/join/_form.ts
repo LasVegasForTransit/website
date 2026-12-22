@@ -5,6 +5,9 @@
 // and its prototype. Underscore-prefixed so Pages does not route it.
 
 import type { JoinErrors, JoinInput } from '@lasvegasfortransit/platform-core/join-form';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { showHtml } from '../../platform/html';
+import { teamChoices } from '../../platform/team-choices';
 import { builtPage, finish, show, showText, type JoinEnv } from './_page';
 
 export interface FormState {
@@ -13,6 +16,9 @@ export interface FormState {
   errors?: JoinErrors;
   notice?: string;
   referral?: string | null;
+  /** The listing they picked before joining. */
+  opening?: { slug: string; title: string } | null;
+  teams?: readonly { id: string; name: string; description: string }[];
 }
 
 const TEXT_FIELDS: [string, keyof JoinInput][] = [
@@ -55,7 +61,19 @@ export async function renderJoinForm(
     },
   });
 
-  const { input, errors = {} } = state;
+  const { input, errors = {}, opening, teams = [] } = state;
+  if (opening)
+    rewriter = rewriter
+      .on('[data-slot="opening"]', {
+        element(element) {
+          element.setAttribute('value', opening.slug);
+        },
+      })
+      .on('[data-slot="for-opening"]', showText(t('join.forOpening', { title: opening.title })));
+  if (teams.length > 0)
+    rewriter = rewriter
+      .on('[data-slot="teams"]', show())
+      .on('[data-slot="team-choices"]', showHtml(teamChoices(teams, input?.teams ?? [])));
   if (input) {
     for (const [name, key] of TEXT_FIELDS) {
       const value = String(input[key]);
@@ -65,13 +83,12 @@ export async function renderJoinForm(
         },
       });
     }
-    for (const interest of input.interests) {
-      rewriter = rewriter.on(`input[name="interests"][value="${interest}"]`, {
+    if (input.mayCall)
+      rewriter = rewriter.on('input[name="may_call"]', {
         element(element) {
           element.setAttribute('checked', '');
         },
       });
-    }
     rewriter = restoreTravelAnswers(rewriter, input);
     if (input.consent) {
       rewriter = rewriter.on('input[name="consent"]', {

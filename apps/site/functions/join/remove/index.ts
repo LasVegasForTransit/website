@@ -1,11 +1,11 @@
 /// <reference types="@cloudflare/workers-types" />
 
-// /join/remove/?token=…: the "Not you? Remove this email" link. GET only
-// shows a button, because email security scanners open links automatically;
-// POST removes the email.
+// /join/remove/?token=…: the unsubscribe link in our emails. GET only shows buttons, because
+// email security scanners open links automatically. POST turns off the newsletter, or removes
+// the details of someone who never joined.
 
 import { t } from '@lasvegasfortransit/platform-core/messages';
-import { checkRemovalToken, removeEmail } from '../../../platform/remove';
+import { checkRemovalToken, removeEmail, unsubscribe } from '../../../platform/remove';
 import {
   builtPage,
   finish,
@@ -50,22 +50,27 @@ export const onRequestPost: PagesFunction<JoinEnv> = async ({ env, request }) =>
   if (oneClick) {
     if (!platform || typeof token !== 'string' || !token)
       return new Response(null, { status: 400 });
-    const outcome = await removeEmail(platform, token);
+    const outcome = await unsubscribe(platform, token);
     return new Response(null, {
-      status: outcome === 'removed' ? 200 : outcome === 'unavailable' ? 503 : 400,
+      status: outcome === 'unsubscribed' ? 200 : outcome === 'unavailable' ? 503 : 400,
     });
   }
   if (!platform || typeof token !== 'string' || !token) {
     return result(env, request, t('remove.invalid'));
   }
-  const outcome = await removeEmail(platform, token);
+  const outcome =
+    form.get('action') === 'remove'
+      ? await removeEmail(platform, token)
+      : await unsubscribe(platform, token);
   return result(
     env,
     request,
     outcome === 'removed'
-      ? t('remove.done')
-      : outcome === 'unavailable'
-        ? t('remove.unavailable')
-        : t('remove.invalid'),
+      ? t('remove.removed')
+      : outcome === 'unsubscribed'
+        ? t('remove.done')
+        : outcome === 'unavailable'
+          ? t('remove.unavailable')
+          : t('remove.invalid'),
   );
 };

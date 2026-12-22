@@ -6,6 +6,8 @@
 import { t } from '@lasvegasfortransit/platform-core/messages';
 import { discordLinkConfigured } from '@lasvegasfortransit/platform-integrations/discord-link';
 import { featuredWelcomeAction, welcomeAction } from '../../../../platform/member-welcome';
+import { publicOpening } from '@lasvegasfortransit/platform-storage/openings';
+import { openingPath } from '../../../../platform/open-work-page';
 import {
   builtPage,
   show,
@@ -41,7 +43,17 @@ export const onRequestGet: PagesFunction<JoinEnv> = async ({ env, request }) => 
   const featured = platform
     ? await featuredWelcomeAction(platform.PLATFORM_DB, step.referral, step.interests)
     : null;
-  const action = welcomeAction(step.interests, featured);
+  const opening =
+    platform && step.opening ? await publicOpening(platform.PLATFORM_DB, step.opening) : null;
+  const action =
+    opening?.status === 'open'
+      ? {
+          title: opening.title,
+          description: t('welcome.openingRole'),
+          label: t('welcome.openingRoleAction'),
+          href: openingPath(opening),
+        }
+      : welcomeAction(step.interests, featured);
   rewriter = rewriter
     .on('[data-slot="next-action-title"]', showText(action.title))
     .on('[data-slot="next-action-description"]', showText(action.description))

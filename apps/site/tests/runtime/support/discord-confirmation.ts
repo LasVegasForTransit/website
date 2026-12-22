@@ -35,7 +35,7 @@ export async function confirmConnection(page: Page, screenshot: string): Promise
   ]);
   // The one action takes them to the first channel to say hi, with a reason to.
   await page
-    .getByText('Members there can help you find a committee and your next event.', { exact: true })
+    .getByText('Members there can help you find a team and your next event.', { exact: true })
     .waitFor();
   assert.equal(
     await page.getByRole('link', { name: 'Say hi in #members', exact: true }).getAttribute('href'),

@@ -1,0 +1,37 @@
+---
+// Lists everything that ends before someone leaves LVBT. Filled by functions/account/leave/lvbt/index.ts.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { buttonClass, linkClass } from '../../../components/app/styles';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+---
+
+<BaseLayout title={t('volunteer.leave.lvbt')} noindex>
+  <section class="container-page pt-12 pb-16 md:pt-16 md:pb-24">
+    <div class="max-w-3xl">
+      <p><a href="/account/" class={linkClass}>{t('account.back')}</a></p>
+      <h1 class="text-headline-lg mt-6">{t('volunteer.leave.lvbtTitle')}</h1>
+      <div data-slot="only-administrator" hidden>
+        <p class="lede mt-6">{t('volunteer.leave.onlyAdministrator')}</p>
+        <a
+          href="https://staff.lasvegasfortransit.org/administrators/"
+          class:list={[buttonClass.primary, 'mt-8']}>{t('volunteer.leave.addAdministrator')}</a
+        >
+      </div>
+      <div data-slot="confirm" hidden>
+        <p class="mt-8 font-bold">{t('volunteer.leave.lvbtEnds')}</p>
+        <ul class="mt-4 max-w-prose list-disc space-y-3 pl-5" data-slot="effects"></ul>
+        <p class="mt-8 max-w-prose">{t('volunteer.leave.lvbtStays')}</p>
+        <form
+          method="post"
+          action="/account/leave/lvbt/"
+          class="mt-10 flex flex-wrap items-center gap-6"
+        >
+          <button type="submit" class={buttonClass.destructive}
+            >{t('volunteer.leave.confirmLvbt')}</button
+          >
+          <a href="/account/" class={linkClass}>{t('volunteer.leave.stay')}</a>
+        </form>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

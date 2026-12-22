@@ -4,6 +4,7 @@
 // account page with the header in its signed-in state, and the one-time
 // notice after a change. Underscore-prefixed so Pages does not route it.
 
+import { sendMemberNotices } from '@lasvegasfortransit/platform-integrations/member-notices';
 import type { AccountEnv } from '../../platform/account';
 import {
   clearedNoticeCookie,
@@ -85,8 +86,23 @@ export type NoticeId =
   | 'email'
   | 'area'
   | 'area_placed'
-  | 'left'
+  | 'newsletter_off'
+  | 'newsletter_on'
+  | 'calls_on'
+  | 'calls_off'
+  | 'left_team'
+  | 'left_lvbt'
   | 'rejoined'
+  | 'interests'
+  | 'answered'
+  | 'task_claimed'
+  | 'task_already'
+  | 'task_taken'
+  | 'task_closed'
+  | 'task_sent'
+  | 'task_given_back'
+  | 'team_joined'
+  | 'team_join_closed'
   | 'unavailable'
   | 'application_sent'
   | 'application_duplicate'
@@ -106,6 +122,14 @@ export function backToAccount(notice: NoticeId): Response {
 export function takeNotice(request: Request): { key: string | null; clear: HeadersInit } {
   const key = readCookie(request, NOTICE_COOKIE);
   return { key, clear: key ? { 'Set-Cookie': clearedNoticeCookie() } : {} };
+}
+
+/** Send the emails a change just queued, after the page has gone out. A failure is tried again. */
+export function sendNotices(
+  context: { waitUntil: (promise: Promise<unknown>) => void },
+  env: Pick<AccountEnv, 'PLATFORM_DB' | 'LVBT_RESEND_API_KEY'>,
+): void {
+  context.waitUntil(sendMemberNotices(env));
 }
 
 export function callerAddress(request: Request): string {

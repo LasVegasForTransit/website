@@ -1,0 +1,44 @@
+---
+// One application, with the lead's questions and the member's answers. Filled by functions/account/applications/index.ts.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/app/Button.astro';
+import Notice from '../../components/app/Notice.astro';
+import { inputClass, labelClass, linkClass } from '../../components/app/styles';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+---
+
+<BaseLayout title={t('volunteer.conversation.title')} noindex>
+  <section class="container-page pt-12 pb-16 md:pt-16 md:pb-24">
+    <div class="max-w-3xl">
+      <p><a href="/account/" class={linkClass}>{t('account.back')}</a></p>
+      <h1 class="text-headline-lg mt-6" data-slot="heading">{t('volunteer.conversation.title')}</h1>
+      <div class="mt-8" data-slot="progress"></div>
+      <div data-slot="contact" hidden></div>
+      <section class="mt-12" data-slot="messages-section" hidden>
+        <h2 class="text-title-lg">{t('volunteer.conversation.heading')}</h2>
+        <ul class="mt-6 max-w-prose space-y-8" data-slot="messages"></ul>
+      </section>
+      <form
+        method="post"
+        action="/account/applications/"
+        class="mt-10"
+        data-slot="answer-form"
+        hidden
+      >
+        <div class="mb-6 empty:hidden"><Notice kind="error" hidden dataSlot="notice" /></div>
+        <input type="hidden" name="id" value="" />
+        <label for="answer" class={labelClass}>{t('volunteer.conversation.reply')}</label>
+        <textarea
+          id="answer"
+          name="answer"
+          rows="5"
+          maxlength="2000"
+          required
+          class:list={[inputClass, 'max-w-xl']}></textarea>
+        <div class="mt-6">
+          <Button busyLabel={t('account.saving')}>{t('volunteer.conversation.send')}</Button>
+        </div>
+      </form>
+    </div>
+  </section>
+</BaseLayout>

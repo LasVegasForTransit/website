@@ -43,7 +43,7 @@ import {
   type Email,
   type SendResult,
 } from '@lasvegasfortransit/platform-integrations/email';
-import { transactionalEmailHtml } from './transactional-email';
+import { transactionalEmailHtml } from '@lasvegasfortransit/platform-integrations/transactional-email';
 import { formatTime, t } from '@lasvegasfortransit/platform-core/messages';
 import type { Db } from '@lasvegasfortransit/platform-storage/db';
 import { normalizeEmail } from '@lasvegasfortransit/platform-storage/person-service';

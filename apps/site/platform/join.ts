@@ -18,6 +18,7 @@ import {
   type GeocodeResult,
 } from '@lasvegasfortransit/platform-integrations/census';
 import { sendEmail } from '@lasvegasfortransit/platform-integrations/email';
+import { setCallPermission } from './account';
 import { featuredWelcomeAction, memberWelcomeEmail, welcomeAction } from './member-welcome';
 import { t } from '@lasvegasfortransit/platform-core/messages';
 import type { Db } from '@lasvegasfortransit/platform-storage/db';
@@ -27,6 +28,10 @@ import {
   regionForZip,
   withinHourlyLimit,
 } from '@lasvegasfortransit/platform-storage/limits';
+import {
+  memberInterests,
+  updatePreferences,
+} from '@lasvegasfortransit/platform-storage/member-preferences';
 import {
   PersonService,
   type PersonFields,
@@ -195,11 +200,12 @@ async function assignRegion(
 }
 
 async function recordMember(
-  people: PersonService,
+  db: Db,
   input: JoinInput,
   geocoded: GeocodeResult | null,
   givenAt: string,
 ): Promise<string> {
+  const people = new PersonService(db);
   const { person } = await people.upsertFromSource({
     source: input.origin,
     fields: personFields(input, geocoded),
@@ -212,6 +218,11 @@ async function recordMember(
     },
   });
   if (person.membership_status !== 'member') return person.id;
+  if (input.mayCall && input.phone) await setCallPermission(db, person.id, true);
+  if (input.teams.length > 0) {
+    const saved = await memberInterests(db, person.id);
+    await updatePreferences(db, person.id, { ...saved, teamIds: input.teams });
+  }
   await people.recordEngagement(person.id, {
     type: 'joined',
     occurredAt: nowIso(),
@@ -250,7 +261,7 @@ export async function processJoin(
   const geocode = dependencies.geocode ?? ((address: string) => geocodeToBlock(address, fetcher));
   const geocoded = input.address ? await geocode(input.address) : null;
 
-  const personId = await recordMember(people, input, geocoded, givenAt);
+  const personId = await recordMember(env.PLATFORM_DB, input, geocoded, givenAt);
   if (input.formToken) await recordFormToken(env.PLATFORM_DB, input.formToken, personId);
   await assignRegion(people, env, personId, { geocoded, zip: joinZip(input, geocoded) });
   const person = await people.getExactPerson(personId);

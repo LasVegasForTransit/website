@@ -3,9 +3,9 @@ import test from 'node:test';
 import { memoryDb } from '@lasvegasfortransit/platform-storage/test-db';
 import { PersonService } from '@lasvegasfortransit/platform-storage/person-service';
 import { recordCurrentMembershipRoll } from '@lasvegasfortransit/platform-storage/membership-roll';
-import { accountView, leaveMailingList } from '../platform/account';
+import { accountView, turnOffNewsletter } from '../platform/account';
 
-void test('an existing member sees current mailing-list membership with no invented joining date', async () => {
+void test('an existing member keeps their membership without the newsletter, with no invented joining date', async () => {
   const db = memoryDb(),
     people = new PersonService(db);
   try {
@@ -31,20 +31,20 @@ void test('an existing member sees current mailing-list membership with no inven
     );
     const account = await accountView(db, person.id);
     assert.ok(account);
-    assert.equal(account.onMailingList, true);
+    assert.equal(account.newsletterOn, true);
     assert.equal(account.memberSince, null);
     assert.equal(account.person.membership_status, 'member');
     assert.equal(
-      await leaveMailingList(
+      await turnOffNewsletter(
         { PLATFORM_DB: db, LVBT_SIGN_IN_SECRET: 'roll-account-fixture' },
         person.id,
       ),
-      'left',
+      true,
     );
     const after = await accountView(db, person.id);
     assert.ok(after);
-    assert.equal(after.onMailingList, false);
-    assert.equal(after.person.membership_status, 'former_member');
+    assert.equal(after.newsletterOn, false);
+    assert.equal(after.person.membership_status, 'member');
     assert.equal(after.memberSince, null);
   } finally {
     db.raw.close();

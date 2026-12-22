@@ -1,3 +1,4 @@
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -114,11 +115,7 @@ try {
     )?.state,
     'queued',
   );
-  await people.withdrawConsent(member.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: '2026-07-01T00:00:00.000Z',
-  });
+  await endMembership(db, member.id, new Date('2026-07-01T00:00:00.000Z'));
   assert.equal(
     (await post('/api/membership-intake', form('legacy@example.invalid', 'older-replay'))).status,
     200,

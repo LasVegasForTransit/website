@@ -1,17 +1,15 @@
 /// <reference types="@cloudflare/workers-types" />
 
-// Fills the account page's Get involved section: the member's applications
-// (one row each, with Withdraw for waiting ones) and the teams taking new members. Values
-// from the database are escaped; class lists match src/components/app/styles.ts.
+// Fills the account page's applications (one row each, with Withdraw for waiting ones) and the
+// teams taking new members. Values from the database are escaped; class lists match
+// src/components/app/styles.ts.
 
 import { formatDate, t } from '@lasvegasfortransit/platform-core/messages';
 import { escapeHtml } from '@lasvegasfortransit/platform-integrations/email';
-import {
-  RESPONSE_DAYS,
-  type MemberApplication,
-  type OpenCommittee,
+import type {
+  MemberApplication,
+  OpenCommittee,
 } from '@lasvegasfortransit/platform-storage/committee-applications';
-import { show } from '../functions/join/_page';
 
 const ROW =
   'grid gap-x-6 gap-y-2 border-t border-on-surface/15 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center';
@@ -25,11 +23,8 @@ export interface GetInvolved {
   applications: MemberApplication[];
   committees: OpenCommittee[];
   onCommittees: Set<string>;
-}
-
-/** When the lead is due to reply to an application sent at `submittedAt`. */
-export function replyDue(submittedAt: string): Date {
-  return new Date(new Date(submittedAt).getTime() + RESPONSE_DAYS * 86_400_000);
+  /** Teams that members join right away, without a reply first. */
+  instant: Set<string>;
 }
 
 function day(iso: string): string {
@@ -55,7 +50,9 @@ function applicationSteps(application: MemberApplication): Step[] {
       sent,
       {
         label: t('applications.stepReview'),
-        detail: t('applications.replyBy', { date: formatDate(replyDue(application.submittedAt)) }),
+        detail: application.waitingOnApplicant
+          ? t('applications.answerNow')
+          : t('applications.replyBy', { date: day(application.replyBy) }),
         state: 'current',
       },
       { label: t('applications.stepDecision'), detail: '', state: 'next' },
@@ -81,7 +78,7 @@ const STEP_CLASS: Record<Step['state'], string> = {
   next: 'border-on-surface/20 text-on-surface-variant',
 };
 
-function stepper(application: MemberApplication): string {
+export function stepper(application: MemberApplication): string {
   const items = applicationSteps(application).map((step) => {
     const status =
       step.state === 'next'
@@ -111,15 +108,27 @@ function applicationRow(application: MemberApplication): string {
     application.decisionNote && application.state !== 'withdrawn'
       ? `<p class="${META} mt-1">“${escapeHtml(application.decisionNote)}”</p>`
       : '';
+  const target = { title: applicationTitle(application) };
+  const conversation = `<a href="/account/applications/?id=${encodeURIComponent(application.id)}" class="${TEXT_BUTTON}">${escapeHtml(
+    application.waitingOnApplicant ? t('applications.answerNow') : t('applications.conversation'),
+  )}<span class="sr-only"> ${escapeHtml(t('applications.conversationFor', target))}</span></a>`;
   const withdraw =
     application.state === 'submitted'
-      ? `<form method="post" action="/account/applications/withdraw/" class="sm:self-start"><input type="hidden" name="id" value="${escapeHtml(application.id)}" /><button type="submit" class="${TEXT_BUTTON}">${escapeHtml(t('applications.withdraw'))}<span class="sr-only"> ${escapeHtml(t('applications.withdrawFor', { title: applicationTitle(application) }))}</span></button></form>`
+      ? `<form method="post" action="/account/applications/withdraw/"><input type="hidden" name="id" value="${escapeHtml(application.id)}" /><button type="submit" class="${TEXT_BUTTON}">${escapeHtml(t('applications.withdraw'))}<span class="sr-only"> ${escapeHtml(t('applications.withdrawFor', target))}</span></button></form>`
       : '';
-  return `<li class="${ROW}"><div class="min-w-0"><p class="font-bold">${title}${team}</p>${
+  const closed = application.decidedAt ?? application.submittedAt;
+  const status =
     application.state === 'withdrawn'
-      ? `<p class="${META}">${escapeHtml(t('applications.withdrawn', { date: day(application.decidedAt ?? application.submittedAt) }))}</p>`
-      : stepper(application)
-  }${note}</div>${withdraw}</li>`;
+      ? `<p class="${META}">${escapeHtml(
+          application.closedReason === 'left_lvbt'
+            ? t('applications.closedLeft', { date: day(closed) })
+            : t('applications.withdrawn', { date: day(closed) }),
+        )}</p>`
+      : stepper(application);
+  const ended = application.endedAt
+    ? `<p class="${META} mt-3">${escapeHtml(t('applications.ended', { date: day(application.endedAt) }))}</p>`
+    : '';
+  return `<li class="${ROW}"><div class="min-w-0"><p class="font-bold">${title}${team}</p>${status}${ended}${note}</div><div class="flex flex-wrap gap-x-6 sm:flex-col sm:items-end sm:self-start">${conversation}${withdraw}</div></li>`;
 }
 
 function teamRow(committee: OpenCommittee, data: GetInvolved): string {
@@ -136,10 +145,12 @@ function teamRow(committee: OpenCommittee, data: GetInvolved): string {
       ? `<p class="${META}">${escapeHtml(
           t('applications.pendingTeam', {
             date: day(pending.submittedAt),
-            due: formatDate(replyDue(pending.submittedAt)),
+            due: day(pending.replyBy),
           }),
         )}</p>`
-      : `<a href="/account/apply/?team=${encodeURIComponent(committee.id)}" class="${LINK} text-sm">${escapeHtml(t('applications.askToJoin'))}</a>`;
+      : data.instant.has(committee.id)
+        ? `<form method="post" action="/account/teams/join/"><input type="hidden" name="team" value="${escapeHtml(committee.id)}" /><button type="submit" class="${TEXT_BUTTON}">${escapeHtml(t('volunteer.joinNow'))}<span class="sr-only">: ${escapeHtml(committee.name)}</span></button></form>`
+        : `<a href="/account/apply/?team=${encodeURIComponent(committee.id)}" class="${TEXT_BUTTON}">${escapeHtml(t('applications.askToJoin'))}<span class="sr-only">: ${escapeHtml(committee.name)}</span></a>`;
   return `<li class="${ROW}"><div class="min-w-0"><p class="font-bold">${escapeHtml(committee.name)}</p>${
     details ? `<p class="${META}">${escapeHtml(details)}</p>` : ''
   }</div>${action}</li>`;
@@ -154,9 +165,7 @@ function fillList(html: string): HTMLRewriterElementContentHandlers {
 }
 
 export function fillGetInvolved(rewriter: HTMLRewriter, data: GetInvolved): HTMLRewriter {
-  let filled = rewriter
-    .on('[data-slot="get-involved"]', show())
-    .on('[data-slot="get-involved-nav"]', show());
+  let filled = rewriter;
   if (data.applications.length > 0)
     filled = filled.on(
       '[data-slot="applications-list"]',

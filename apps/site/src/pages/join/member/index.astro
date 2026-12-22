@@ -18,6 +18,12 @@ import { t } from '@lasvegasfortransit/platform-core/messages';
         <span data-join-heading-interests hidden>Optional details</span>
       </h1>
       <p class="lede mt-4" data-join-intro>{t('join.intro')}</p>
+      <p
+        class="mt-6 border-l-4 border-primary bg-primary-container p-4 font-bold text-on-primary-container"
+        data-slot="for-opening"
+        hidden
+      >
+      </p>
       <JoinProgress step={1} />
       <JoinForm action="/join/member/" />
     </div>

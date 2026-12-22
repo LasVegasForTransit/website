@@ -15,7 +15,7 @@ import {
   validEmail,
   type SignInEnv,
 } from '../../../platform/sign-in';
-import { transactionalEmailHtml } from '../../../platform/transactional-email';
+import { transactionalEmailHtml } from '@lasvegasfortransit/platform-integrations/transactional-email';
 import { builtPage, finish, showText } from '../../join/_page';
 import {
   field,
