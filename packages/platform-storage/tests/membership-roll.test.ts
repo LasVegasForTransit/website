@@ -22,7 +22,7 @@ void test('current membership survives recalculation without creating consent or
       givenAt: observedAt,
     });
     assert.equal((await people.getExactPerson(person.id))?.membership_status, 'member');
-    assert.equal((await people.getExactPerson(person.id))?.membership_rules_version, 2);
+    assert.equal((await people.getExactPerson(person.id))?.membership_rules_version, 3);
     assert.equal(
       db.raw.prepare("SELECT count(*) AS n FROM consent_records WHERE scope='newsletter'").get()?.n,
       0,

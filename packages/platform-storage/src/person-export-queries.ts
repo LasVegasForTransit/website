@@ -33,6 +33,7 @@ function scope(authority: PersonExportAuthority): string {
 const PROFILE = `p.id,p.given_name,p.family_name,p.email,p.email_verified_at,p.phone,p.zip,
   p.census_block,p.census_block_vintage,p.place_name,p.preferred_language,p.membership_status,
   p.membership_rules_version,p.region_id,p.region_source,p.region_set_at,p.discord_region_visible,p.created_at,p.updated_at,
+  (SELECT since FROM membership_standing WHERE person_id=p.id) AS member_since,
   (SELECT name FROM regions WHERE id=p.region_id) AS region`;
 const IDENTITY = `i.platform,i.external_id,i.external_email,i.linked_at,i.link_method,i.created_at,i.updated_at`;
 const ADMINISTRATOR_CORRECTIONS = `SELECT r.corrected_at,r.changes,r.reason,r.actor_id,
@@ -90,6 +91,16 @@ const QUERIES = {
     r.end_reason,r.updated_at FROM committee_assignments r JOIN committees c ON c.id=r.committee_id JOIN people p ON p.id=r.person_id`,
   organization_roles: `SELECT d.id AS role_id,d.name,r.assigned_at,r.ended_at,d.retired_at
     FROM person_organization_roles r JOIN organization_roles d ON d.id=r.role_id JOIN people p ON p.id=r.person_id`,
+  times_you_left: `SELECT r.left_at,r.source FROM membership_departures r JOIN people p ON p.id=r.person_id`,
+  volunteering_choices: `SELECT r.saved_at,r.available_hours,r.if_needed_hours,r.availability,
+    (SELECT json_group_array(c.name) FROM json_each(r.team_ids) chosen JOIN committees c ON c.id=chosen.value) AS interested_teams
+    FROM member_preferences r JOIN people p ON p.id=r.person_id`,
+  application_messages: `SELECT r.sent_at,CASE WHEN r.from_applicant=1 THEN 'you' ELSE 'team' END AS sent_by,r.body,
+    c.name AS committee_name,a.role_title FROM application_messages r JOIN committee_applications a ON a.id=r.application_id
+    LEFT JOIN committees c ON c.id=a.committee_id JOIN people p ON p.id=a.person_id`,
+  volunteer_tasks: `SELECT r.assigned_at,r.title,r.details,c.name AS committee_name,r.due_on,r.state,r.submitted_at,r.submit_note,
+    r.done_at,r.released_at,r.release_reason FROM volunteer_tasks r LEFT JOIN committees c ON c.id=r.committee_id
+    JOIN people p ON p.id=r.person_id`,
   committee_applications: `SELECT r.committee_id,c.name AS committee_name,r.role_title,r.note,r.available_hours,r.if_needed_hours,r.availability,r.state,
     r.submitted_at,r.decided_at,r.decision_note FROM committee_applications r LEFT JOIN committees c ON c.id=r.committee_id
     JOIN people p ON p.id=r.person_id`,

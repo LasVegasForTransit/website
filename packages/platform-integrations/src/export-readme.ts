@@ -33,7 +33,7 @@ membership_rules_version: The version of LVBT's membership definition used for t
 region_id: The identifier of their assigned region, if any.
 region_source: How their region was determined or chosen.
 region_set_at: When the region was last assigned.
-member_since: The start of their current unbroken newsletter subscription, when recorded.
+member_since: When their current membership began, when recorded. Turning off the newsletter does not end it.
 created_at: When LVBT first created this record; this is not proof of when they joined.
 updated_at: When the person record was last changed.
 
@@ -67,7 +67,7 @@ updated_at: When the connection record was last changed.
 ACTIVITY COLUMNS
 id: The permanent identifier of this activity entry.
 person_id: The matching id in people.csv.
-type: What happened, such as subscribed, unsubscribed, attended or welcomed.
+type: What happened, such as subscribed, unsubscribed, attended, welcomed, task_finished or left_lvbt.
 occurred_at: When it happened, which can be earlier than when it was recorded.
 source: Where the activity was reported.
 reference: Its source identifier, or the earlier entry being corrected.
@@ -79,6 +79,8 @@ Each person also has field_sources (where details came from), committee_assignme
 Each person also has roster_import_records, with bounded original signup evidence and any held reasons. A held record is a request for staff to check missing or conflicting information; it is not a membership choice. source and source_id identify the original record, evidence_hash makes repeated imports safe, person_id links a confirmed person, suggested_person_id is only an unconfirmed match requiring staff review, state describes applied/held/erased, reasons lists what needs checking, evidence preserves reviewed source facts, and recorded_at is when LVBT imported it.
 unassigned_roster_import_records holds source rows whose identity or profile could not safely be assigned to a person. It appears once at the top level of export.json. Keep these rows for review; never invent a matching person or consent to import them into another system.
 Each person may also have membership_roll records: an authoritative current membership observation, separate from historical consent. external_id matches the original Beehiiv account; status is its observed state; observed_at is when LVBT received that state; source_created_at retains the provider account date; withdrawn_at is an actual dated withdrawal if known; entitled records recognized membership; recognized_at and revoked_at record recognition and later withdrawal; review_reason identifies unresolved ordering; revision_token guards changes. None of these supplies an unknown original signup date, consent answer or member_since. Never use an active observation alone to resubscribe someone.
+Each person also has volunteer records: membership_departures (when they left LVBT, which is separate from turning off the newsletter), member_preferences (each saved choice of teams and free hours; the latest saved_at is current), committee_applications, application_messages (questions and answers, with from_applicant 1 for the person's own) and volunteer_tasks. Hours are one-hour slots such as mon-18 for Monday at 6 PM. A volunteer_contact consent record with no withdrawn_at is permission to call or text about volunteering; a phone number alone is not.
+openings holds the roles and projects listed on the website. It appears once at the top level of export.json, and committee_applications.role_slug matches its slug.
 Format 2 groups related records inside people. Older format 1 downloads stored separate top-level arrays; migration software must check formatVersion before reading either format.
 
 EXAMPLE 1: OPEN PEOPLE IN GOOGLE SHEETS

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { accessFixture as fixture } from './support/access-fixture';
 import { loadActor } from '../src/staff-roles';
 import { markOperationFailed } from '../src/outbox';
+import { endMembership } from './support/leave';
 void test('a newer failed read wins when two observations have the same millisecond timestamp', async () => {
   const f = await fixture();
   const input = f.observation;
@@ -205,11 +206,7 @@ void test('provider observations cannot survive changed accounts, mappings, cont
   assert.equal(await f.recordAccessObservation(f.db, f.observation), false);
   assert.equal((await row())?.discord.state, 'unknown');
   f.db.raw.prepare("UPDATE committees SET discord_role_id='456' WHERE id='events'").run();
-  await f.people.withdrawConsent(f.survivor.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.survivor.id);
   assert.equal((await row())?.expectedAccess, false);
   assert.equal((await row())?.discord.state, 'unknown');
   assert.equal(await f.recordAccessObservation(f.db, f.observation), false);

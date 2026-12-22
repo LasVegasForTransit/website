@@ -44,15 +44,17 @@ function safeSources(row: Row): Row {
 }
 const ACTIVITY_LABELS: Record<string, string> = {
   subscribed: 'Agreed to receive the newsletter',
-  unsubscribed: 'Left the newsletter',
+  unsubscribed: 'Turned off the newsletter',
   joined: 'Joined LVBT',
+  left_lvbt: 'Left LVBT',
+  task_finished: 'Finished a task',
   form_response: 'Submitted a form',
   welcomed: 'Received a welcome',
   rsvp: 'Responded to an event invitation',
   attended: 'Attended an event',
   donated: 'Made a donation',
   volunteer_shift: 'Volunteered',
-  role_changed: 'Committee role changed',
+  role_changed: 'Team role changed',
   check_in_held: 'Had a check-in',
   task_checkin_response: 'Responded to a task check-in',
   task_checkin_preference: 'Changed task check-in preferences',
@@ -148,22 +150,6 @@ function corrections(records: Row[], fields: string[], administrator: boolean): 
   });
 }
 
-function memberSince(events: Row[]): string | null {
-  const counted = events.filter((event) => !event.corrected && event.type !== 'correction');
-  const unsubscribed =
-    counted
-      .filter((event) => event.type === 'unsubscribed')
-      .map((event) => String(event.occurred_at))
-      .sort()
-      .at(-1) ?? '';
-  return (
-    counted
-      .filter((event) => event.type === 'subscribed' && String(event.occurred_at) > unsubscribed)
-      .map((event) => String(event.occurred_at))
-      .sort()[0] ?? null
-  );
-}
-
 const EXPORT_PRIVACY = {
   administrator:
     'Administrator copy: profile corrections include their recorded author, reason and previous and new profile values. Sign-in secrets and sessions, unrelated people, duplicate candidates and merge archives are excluded.',
@@ -179,6 +165,8 @@ const READING_THIS_FILE = {
     'Provider observations describe delivery status. A provider account creation date alone does not establish consent.',
   activity:
     'Your recorded activity, including corrections, recognized donation amounts and currencies, event participation, volunteer shifts, contact methods and role changes. Member responses include recognized participation and transport choices. Private staff notes, raw source payloads and references to other people are omitted.',
+  volunteering:
+    'Your teams, applications, the questions and answers on them, and the tasks you were given. Hours are one-hour slots, such as mon-18 for Monday at 6 PM.',
   task_checkins:
     'Your Notion account mapping, Discord check-in choices, submitted responses and delivery outcomes. History can include currently merged profiles; historical preferences do not enable delivery. Shared task snapshots, routing references and interaction tokens are omitted.',
 };
@@ -220,7 +208,7 @@ export async function collectPersonExport(
     }),
     exported_at: at,
     reading_this_file: { ...READING_THIS_FILE, privacy: EXPORT_PRIVACY[authority.kind] },
-    details: { ...person, member_since: memberSince(events) },
+    details: person,
     where_each_detail_came_from: (snapshot.where_each_detail_came_from ?? []).map(safeSources),
     consent_records: (snapshot.consent_records ?? []).map(safeSources),
     consent_withdrawals: (snapshot.consent_withdrawals ?? []).map(safeSources),
@@ -241,6 +229,10 @@ export async function collectPersonExport(
     committee_assignments: snapshot.committee_assignments,
     organization_roles: snapshot.organization_roles,
     committee_applications: snapshot.committee_applications,
+    application_messages: snapshot.application_messages,
+    volunteer_tasks: snapshot.volunteer_tasks,
+    volunteering_choices: snapshot.volunteering_choices,
+    times_you_left: snapshot.times_you_left,
     profile_corrections: corrections(
       snapshot.profile_corrections ?? [],
       Object.keys(person),

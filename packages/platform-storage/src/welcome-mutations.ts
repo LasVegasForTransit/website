@@ -2,7 +2,8 @@ import { ulid } from '@lasvegasfortransit/platform-core/ids';
 import type { WelcomeClaim, WelcomeMethod } from '@lasvegasfortransit/platform-core/welcome';
 import type { MutationResult } from '@lasvegasfortransit/platform-core/staff-types';
 import type { Db, Statement } from './db';
-import { MEMBER_SINCE, UNWELCOMED, WELCOME_SCOPE } from './welcome-scope';
+import { MEMBER_SINCE } from './membership-policy';
+import { UNWELCOMED, WELCOME_FROM, WELCOME_SCOPE } from './welcome-scope';
 import { DAY } from './welcome-queue';
 export interface WelcomeMutation {
   kind: 'claim' | 'release' | 'complete';
@@ -25,11 +26,11 @@ function fresh(input: Context) {
 function saveReceipt(db: Db, input: Context): Statement {
   const availability =
     input.kind === 'claim'
-      ? `${UNWELCOMED} AND (${MEMBER_SINCE} IS NULL OR julianday(${MEMBER_SINCE}) BETWEEN julianday(?) AND julianday(?)) AND NOT EXISTS(SELECT 1 FROM welcome_claims WHERE person_id=p.id AND expires_at>?)`
+      ? `${UNWELCOMED} AND (${MEMBER_SINCE} IS NULL OR julianday(${MEMBER_SINCE}) BETWEEN ${WELCOME_FROM} AND julianday(?)) AND NOT EXISTS(SELECT 1 FROM welcome_claims WHERE person_id=p.id AND expires_at>?)`
       : `EXISTS(SELECT 1 FROM welcome_claims WHERE person_id=p.id AND id=? AND actor_id=? AND expires_at>?)${input.kind === 'complete' ? ` AND ${UNWELCOMED}` : ''}`;
   const params =
     input.kind === 'claim'
-      ? [new Date(input.now.getTime() - 60 * DAY).toISOString(), input.stamp, input.stamp]
+      ? [input.stamp, input.stamp]
       : [input.claim.id, input.actorId, input.stamp];
   return db
     .prepare(

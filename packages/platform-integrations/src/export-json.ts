@@ -1,4 +1,8 @@
-import type { ExportRow, FullExport } from '@lasvegasfortransit/platform-storage/full-export';
+import {
+  VOLUNTEER_TABLES,
+  type ExportRow,
+  type FullExport,
+} from '@lasvegasfortransit/platform-storage/full-export';
 
 const direct = [
   'consent_records',
@@ -11,6 +15,7 @@ const direct = [
   'person_corrections',
   'roster_import_records',
   'membership_roll',
+  ...VOLUNTEER_TABLES,
 ] as const;
 type Related = (typeof direct)[number] | 'discord_identity_profiles' | 'discord_profiles';
 type NestedPerson = Record<string, string | number | null | ExportRow[]> &
@@ -33,6 +38,11 @@ export function nestedExport(data: FullExport) {
         person_corrections: [],
         roster_import_records: [],
         membership_roll: [],
+        membership_departures: [],
+        member_preferences: [],
+        committee_applications: [],
+        application_messages: [],
+        volunteer_tasks: [],
         discord_identity_profiles: [],
         discord_profiles: [],
       },
@@ -59,6 +69,7 @@ export function nestedExport(data: FullExport) {
     exportedAt: data.exportedAt,
     people: [...people.values()],
     organization_roles: data.organization_roles,
+    openings: data.openings,
     unassigned_roster_import_records: data.unassigned_roster_import_records,
   };
 }

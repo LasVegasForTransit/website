@@ -1,4 +1,5 @@
 import type { DiscordTaskMessage } from './notion-task-cards';
+import type { DiscordAlertBody } from './application-alerts';
 import type { DiscordWorkBody } from './discord-work-http-types';
 import {
   DiscordApiFailure,
@@ -41,6 +42,7 @@ interface RequestInput {
     | { access_token: string }
     | { recipient_id: string }
     | DiscordWorkBody
+    | DiscordAlertBody
     | (DiscordTaskMessage & { nonce?: string; enforce_nonce?: true })
     | { type?: number; name: string; description: string; options: readonly unknown[] };
   commandRegistration?: true;

@@ -6,6 +6,7 @@ import { queueDiscordDrift } from '@lasvegasfortransit/platform-storage/discord-
 import { pendingDiscordOperations } from '@lasvegasfortransit/platform-storage/discord-pending';
 import { syncDiscordOperation } from '../src/discord-sync';
 import { DiscordAccess } from '../src/discord-access';
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 const guildId = '111111111111111111',
   memberRoleId = '333333333333333333';
 const identityId = '222222222222222222',
@@ -143,11 +144,7 @@ void test('confirmed grants and removals create attributed history; repeated rea
     2,
     'a later drift repair on the same job is a distinct change',
   );
-  await f.people.withdrawConsent(f.person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.person.id);
   f.advance();
   const [removal] = await pendingDiscordOperations(f.db, new Date(), 25);
   assert.ok(removal);

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { memoryDb } from './support/db';
 import { PersonService } from '../src/person-service';
 import { loadDiscordPlan, discordPlanIsCurrent } from '../src/discord-plan';
+import { endMembership } from './support/leave';
 
 const guildId = '111111111111111111',
   memberRoleId = '333333333333333333';
@@ -74,11 +75,7 @@ void test('region roles require current membership and a verified link and retai
   assert.ok(plan);
   assert.ok(plan.managedRoleIds.includes(eastRole));
   assert.deepEqual(plan.desiredRoleIds, [memberRoleId]);
-  await f.people.withdrawConsent(f.person.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.person.id);
   plan = await loadDiscordPlan(f.db, f.input);
   assert.ok(plan);
   assert.deepEqual(plan.desiredRoleIds, []);

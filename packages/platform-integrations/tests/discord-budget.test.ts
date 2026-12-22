@@ -12,6 +12,7 @@ import { createSession } from '@lasvegasfortransit/platform-storage/auth';
 import { beginDiscordDisconnect } from '@lasvegasfortransit/platform-storage/discord-disconnect';
 import { pendingDiscordOperations } from '@lasvegasfortransit/platform-storage/discord-pending';
 import { discordBudgetFixture, memberRoleId, unrelatedRoleId } from './support/discord-budget';
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 
 async function interruptedGrants(
   f: Awaited<ReturnType<typeof discordBudgetFixture>>,
@@ -69,11 +70,7 @@ void test('confirmed server absence does not invent grants or endlessly retry un
 });
 void test('server absence drains interrupted removal confirmations without requiring a live profile', async (t) => {
   const f = await discordBudgetFixture(t, 24);
-  await f.people.withdrawConsent(f.person.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.person.id);
   const [operationId] = await pendingDiscordOperations(f.db, f.now(), 1);
   assert.ok(operationId);
   await interruptedGrants(f, operationId, true);
@@ -143,11 +140,7 @@ for (const count of [2, 100]) {
 void test('withdrawal after partial grants resumes only removal and preserves other roles', async (t) => {
   const f = await discordBudgetFixture(t, 100);
   assert.equal((await f.run()).progress, 1);
-  await f.people.withdrawConsent(f.person.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.person.id);
   assert.equal((await f.run()).confirmed, 1);
   assert.deepEqual([...f.roles], [unrelatedRoleId]);
   assert.equal(f.changes.filter((change) => change.startsWith('PUT')).length, 1);

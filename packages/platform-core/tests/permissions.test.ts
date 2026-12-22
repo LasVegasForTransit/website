@@ -93,13 +93,15 @@ void test('welcome interest access never grants full person access', async () =>
     committees: [{ id: 'events', role: 'lead' as const, interestIds: ['events' as const] }],
     eventsLed: [],
   };
-  const interested = { personId: 'new-member', committeeIds: [], interestIds: ['events' as const] };
+  const interested = { personId: 'new-member', committeeIds: ['events'] };
   for (const permission of ['welcome.view', 'welcome.claim', 'welcome.complete'] as const) {
     assert.equal(can(lead, permission, interested), true);
-    assert.equal(can(lead, permission, { ...interested, interestIds: ['meetings'] }), false);
+    const member = { ...lead, committees: [{ ...lead.committees[0]!, role: 'member' as const }] };
+    assert.equal(can(member, permission, interested), false);
+    assert.equal(can(lead, permission, { ...interested, committeeIds: ['media'] }), false);
     assert.equal(can({ ...lead, committees: [] }, permission, interested), false);
   }
-  assert.equal(can(lead, 'person.view', interested), false);
+  assert.equal(can(lead, 'person.view', { ...interested, committeeIds: [] }), false);
 });
 void test('permission denial uses one message and contains no hidden target data', async () => {
   const { requirePermission } = await permissions();
@@ -133,7 +135,6 @@ void test('former members retain self-service but lose all staff permissions imm
         committeeId: 'events',
         committeeIds: ['events'],
         eventId: 'event-one',
-        interestIds: ['events'],
       }),
       PERMISSION_SCOPES[permission] === 'self',
       permission,

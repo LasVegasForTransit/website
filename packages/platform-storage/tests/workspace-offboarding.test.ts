@@ -3,6 +3,7 @@ import test from 'node:test';
 import { mergeFixture } from './support/merge-fixture';
 import { runMaintenance } from '../src/retention';
 import { PermissionDenied } from '@lasvegasfortransit/platform-core/permissions';
+import { endMembership } from './support/leave';
 
 void test('Workspace erasure flags review once, preserves account identifiers and survives profile purge', async () => {
   const f = await mergeFixture();
@@ -56,11 +57,7 @@ void test('only a current administrator may review a Workspace flag, with replay
       externalId: 'workspace-subject',
       linkMethod: 'self_linked',
     });
-    await f.people.withdrawConsent(f.survivor.id, {
-      scope: 'newsletter',
-      source: 'account',
-      withdrawnAt: new Date().toISOString(),
-    });
+    await endMembership(f.db, f.survivor.id);
     const page = await api.workspaceOffboardingQueue(f.db, f.actor);
     assert.equal(page.items.length, 1);
     const item = page.items[0];

@@ -68,12 +68,10 @@ export function leadCommitteeIds(actor: Actor): string[] {
     .map((committee) => committee.id);
 }
 function welcomeScope(actor: Actor, target?: PermissionTarget): boolean {
-  const interests = actor.committees
-    .filter((committee) => committee.role === 'lead')
-    .flatMap((committee) => committee.interestIds);
-  return target
-    ? Boolean(target.interestIds?.some((interest) => interests.includes(interest)))
-    : interests.length > 0;
+  // Which people a lead may welcome depends on the teams each person is interested in, so the
+  // welcome list checks that itself (WELCOME_SCOPE).
+  const teams = leadCommitteeIds(actor);
+  return target ? Boolean(target.committeeIds?.some((id) => teams.includes(id))) : teams.length > 0;
 }
 function personScope(actor: Actor, permission: Permission, target?: PermissionTarget): boolean {
   const committees = leadCommitteeIds(actor);

@@ -25,6 +25,24 @@ export const RELATED_TABLES = {
     key: 'id',
     columns: 'id,person_id,origin_person_id,scope,source,withdrawn_at,recorded_at',
   },
+  membership_departures: {
+    key: 'id',
+    columns: 'id,person_id,left_at,source,recorded_by,created_at',
+  },
+  committee_applications: {
+    key: 'id',
+    columns:
+      'id,person_id,committee_id,role_slug,role_title,note,available_hours,if_needed_hours,availability,state,submitted_at,decided_at,decided_by,decision_note,assignment_id,updated_at,closed_reason',
+  },
+  volunteer_tasks: {
+    key: 'id',
+    columns:
+      'id,person_id,committee_id,application_id,title,details,due_on,contact_id,state,assigned_by,assigned_at,submitted_at,submit_note,done_at,confirmed_by,released_at,release_reason,updated_at',
+  },
+  member_preferences: {
+    key: 'id',
+    columns: 'id,person_id,team_ids,available_hours,if_needed_hours,availability,saved_at',
+  },
   staff_sso_links: {
     key: 'id',
     columns: 'id,person_id,issuer,subject,email,created_at,revoked_at',

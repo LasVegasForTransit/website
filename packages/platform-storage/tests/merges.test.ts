@@ -193,7 +193,7 @@ void test('merge requires a reason and current authority, and rechecks interveni
   assert.ok(await f.people.getPerson(f.merged.id));
 });
 
-void test('a newer withdrawal wins over older active consent when combining people', async () => {
+void test('a newer newsletter withdrawal wins over older active consent when combining people', async () => {
   const f = await mergeFixture();
   await f.people.withdrawConsent(f.survivor.id, {
     scope: 'newsletter',
@@ -201,7 +201,7 @@ void test('a newer withdrawal wins over older active consent when combining peop
     withdrawnAt: '2090-01-01T00:00:00Z',
   });
   assert.equal((await f.mergePeople(f.db, f.actor, f.input)).kind, 'ok');
-  assert.equal((await f.people.getPerson(f.survivor.id))?.membership_status, 'former_member');
+  assert.equal((await f.people.getPerson(f.survivor.id))?.membership_status, 'member');
   assert.equal(
     f.db.raw
       .prepare(

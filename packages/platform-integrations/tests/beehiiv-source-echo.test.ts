@@ -81,7 +81,7 @@ void test('a delayed platform creation clears automatically without reversing a 
     });
     await saveCreation(f);
     assert.equal((await processCreation(f)).ignored, 1);
-    assert.equal((await f.people.getPerson(f.person.id))?.membership_status, 'former_member');
+    assert.equal((await f.people.getPerson(f.person.id))?.membership_status, 'member');
     assert.equal((await reconcileBeehiivPerson(f.db, f.person.id, f.options)).kind, 'confirmed');
     assert.equal(f.subscriptions.get('sub_created')?.status, 'inactive');
     assert.equal(f.calls.filter((call) => call.method === 'POST').length, 1);
@@ -119,7 +119,7 @@ void test('a delayed confirmation after an outbound activation cannot reverse a 
       now: new Date(f.now.getTime() + 2000),
     });
     assert.equal(result.kind, 'needs_review');
-    assert.equal((await f.people.getPerson(f.person.id))?.membership_status, 'former_member');
+    assert.equal((await f.people.getPerson(f.person.id))?.membership_status, 'member');
   } finally {
     f.db.raw.close();
   }

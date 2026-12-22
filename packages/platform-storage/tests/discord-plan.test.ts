@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { memoryDb } from './support/db';
 import { PersonService } from '../src/person-service';
+import { endMembership } from './support/leave';
 const guildId = '111111111111111111';
 const memberRoleId = '333333333333333333';
 const identityId = '222222222222222222';
@@ -76,11 +77,7 @@ void test('withdrawal, reassignment generations and changed stable ownership inv
   assert.equal(await discordPlanIsCurrent(db, plan), false);
   const newer = await loadDiscordPlan(db, input);
   assert.ok(newer);
-  await people.withdrawConsent(person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(db, person.id);
   assert.equal(await discordPlanIsCurrent(db, newer), false);
   assert.deepEqual((await loadDiscordPlan(db, input))?.desiredRoleIds, []);
   const { person: owner } = await people.upsertFromSource({

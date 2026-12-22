@@ -10,6 +10,7 @@ import {
   listOrganizationRoles,
 } from '../src/organization-roles';
 import { mergeFixture } from './support/merge-fixture';
+import { endMembership } from './support/leave';
 
 void test('overlapping organization roles block a merge without losing either association', async (t) => {
   const f = await mergeFixture();
@@ -61,12 +62,7 @@ void test('role retirement and membership withdrawal immediately before assignme
               roleId: role.value.id,
               operationId: 'retire',
             });
-          else
-            await f.people.withdrawConsent(f.survivor.id, {
-              scope: 'newsletter',
-              source: 'account',
-              withdrawnAt: new Date().toISOString(),
-            });
+          else await endMembership(f.db, f.survivor.id);
           return f.db.batch(statements);
         },
       };

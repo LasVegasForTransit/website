@@ -35,6 +35,22 @@ export async function mergeFixture(through?: string, initialConsentAt?: string) 
       .prepare('INSERT INTO d1_migrations(name) VALUES(?)')
       .run('0057_workspace_onboarding.sql');
   }
+  // The services read applications, departures and the membership rule, whose tables do not
+  // depend on the migrations in between. The rule's triggers stay as they were.
+  const install = (name: string, part = (sql: string) => sql) => {
+    if (!through || through >= name) return;
+    db.raw.exec(part(readFileSync(new URL(`../../migrations/${name}`, import.meta.url), 'utf8')));
+    db.raw.prepare('INSERT INTO d1_migrations(name) VALUES(?)').run(name);
+  };
+  install('0066_committee_applications.sql');
+  install(
+    '0069_membership_departures.sql',
+    (sql) => sql.slice(0, sql.indexOf('DROP TRIGGER')) + sql.slice(sql.indexOf('-- Why a waiting')),
+  );
+  install('0070_openings.sql');
+  install('0071_volunteer_tasks.sql');
+  install('0072_volunteer_journeys.sql');
+  install('0073_application_alerts.sql');
   const people = new PersonService(db);
   const create = async (email: string, name: string) =>
     (

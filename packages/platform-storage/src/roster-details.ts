@@ -3,7 +3,8 @@ import type { AccessConfiguration } from '@lasvegasfortransit/platform-core/acce
 import type { Db } from './db';
 import { COUNTED_ENGAGEMENT } from './engagement';
 import { STAFF_ADMIN_SCOPE, STAFF_PERSON_SCOPE } from './staff-scope';
-import { MEMBER_SINCE, UNWELCOMED, WELCOME_SCOPE } from './welcome-scope';
+import { MEMBER_SINCE } from './membership-policy';
+import { UNWELCOMED, WELCOME_FROM, WELCOME_SCOPE } from './welcome-scope';
 export interface RosterDetails {
   lastEngagedAt: string | null;
   committees: { id: string; name: string }[];
@@ -26,7 +27,6 @@ export async function rosterDetails(
   const now = options.now ?? new Date();
   const ids = [...new Set(personIds)].slice(0, 200);
   if (!ids.length) return new Map<string, RosterDetails>();
-  const oldest = new Date(now.getTime() - 60 * 86_400_000).toISOString();
   const activity = options.includeActivity
     ? `(SELECT max(e.occurred_at) FROM engagement_events e WHERE e.person_id=p.id
        AND ${COUNTED_ENGAGEMENT} AND (e.type<>'donated' OR ${STAFF_ADMIN_SCOPE}))`
@@ -42,7 +42,7 @@ export async function rosterDetails(
         AND d.guild_id=? AND (SELECT count(*) FROM identities WHERE person_id=p.id AND platform='discord')=1
       LIMIT 1) AS discord_in_server,
     (p.membership_status='member' AND ${WELCOME_SCOPE} AND ${UNWELCOMED}
-      AND ((julianday(${MEMBER_SINCE})>=julianday(?) AND julianday(${MEMBER_SINCE})<=julianday(?))
+      AND ((julianday(${MEMBER_SINCE})>=${WELCOME_FROM} AND julianday(${MEMBER_SINCE})<=julianday(?))
       OR (claim.actor_id=? AND claim.expires_at>?) OR ${MEMBER_SINCE} IS NULL)) AS welcome_pending,
     claim.actor_id AS claimed_by,
     NULLIF(trim(coalesce(claimant.given_name,'') || ' ' || coalesce(claimant.family_name,'')),'') AS claimed_by_name
@@ -56,7 +56,6 @@ export async function rosterDetails(
       now.toISOString(),
       configuration.discord?.configured ? configuration.discord.contextId : '',
       actor.personId,
-      oldest,
       now.toISOString(),
       actor.personId,
       now.toISOString(),

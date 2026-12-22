@@ -59,7 +59,7 @@ void test('a linked unsubscribe changes membership at observation time without i
       now: f.now,
     });
     assert.equal(result.applied, 1);
-    assert.equal((await f.people.getPerson(f.person.id))?.membership_status, 'former_member');
+    assert.equal((await f.people.getPerson(f.person.id))?.membership_status, 'member');
     const withdrawal = f.db.raw
       .prepare('SELECT withdrawn_at,time_basis,source_occurred_at FROM consent_withdrawals')
       .get();
@@ -118,10 +118,7 @@ for (const policy of ['keep_unsubscribed', 'staff_review'] as const) {
         ).review,
         1,
       );
-      assert.equal(
-        (await f.people.getPerson(f.person.id))?.membership_status,
-        policy === 'keep_unsubscribed' ? 'former_member' : 'member',
-      );
+      assert.equal((await f.people.getPerson(f.person.id))?.membership_status, 'member');
       const plan = await loadNewsletterPlan(f.db, f.person.id);
       assert.ok(plan);
       assert.equal(

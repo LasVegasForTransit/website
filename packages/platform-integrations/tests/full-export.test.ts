@@ -4,6 +4,7 @@ import { ACCESS_DENIED } from '@lasvegasfortransit/platform-core/permissions';
 import { strFromU8, unzipSync } from 'fflate/browser';
 import { readCsv } from './support/export-csv';
 import { mergeFixture } from '../../platform-storage/tests/support/merge-fixture';
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 async function exportFixture(initialConsentAt?: string) {
   const loaded = await import('../src/export-archive').catch(() => null);
   assert.ok(loaded, 'an administrator must be able to download the complete member archive');
@@ -205,11 +206,7 @@ void test('a stale administrator and a forged lead actor cannot export any membe
   const denied = await f.exportPeople(f.db, forged);
   assert.equal(denied.status, 403);
   assert.equal((await denied.text()).includes('survivor@example.invalid'), false);
-  await f.people.withdrawConsent(f.admin.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.admin.id);
   assert.equal((await f.exportPeople(f.db, f.actor)).status, 403);
   assert.equal(
     f.db.raw.prepare("SELECT count(*) AS n FROM staff_audits WHERE action='people.export'").get()
@@ -231,11 +228,7 @@ void test('revoking administrator membership before the export transaction canno
   const db = {
     prepare: (sql: string) => f.db.prepare(sql),
     batch: async (statements: Parameters<typeof f.db.batch>[0]) => {
-      await f.people.withdrawConsent(f.admin.id, {
-        scope: 'newsletter',
-        source: 'account',
-        withdrawnAt: new Date().toISOString(),
-      });
+      await endMembership(f.db, f.admin.id);
       return await f.db.batch(statements);
     },
   };

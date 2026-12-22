@@ -61,7 +61,7 @@ void test('identical withdrawals on two entries retain separate evidence when co
     'ok',
   );
   for (const id of [f.survivor.id, f.merged.id])
-    assert.equal((await f.people.getPerson(id))?.membership_status, 'former_member');
+    assert.equal((await f.people.getPerson(id))?.membership_status, 'member');
 });
 void test('administrator access follows the combined Workspace account and returns to the original person on undo', async () => {
   const f = await mergeFixture();

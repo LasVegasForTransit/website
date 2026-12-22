@@ -102,7 +102,7 @@ void test('confirming an address cannot rejoin someone who has withdrawn their p
       verifiedAt: new Date().toISOString(),
     });
     assert.equal((await loadNewsletterPlan(db, person.id))?.allowActivation, false);
-    assert.equal((await people.getPerson(person.id))?.membership_status, 'former_member');
+    assert.equal((await people.getPerson(person.id))?.membership_status, 'member');
   } finally {
     db.raw.close();
   }

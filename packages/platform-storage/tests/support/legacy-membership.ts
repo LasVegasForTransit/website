@@ -8,7 +8,9 @@ function historicalValue(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(value).map(([key, nested]) => [
       key,
-      key === 'membership_rules_version' && nested === 2 ? 1 : historicalValue(nested),
+      key === 'membership_rules_version' && typeof nested === 'number'
+        ? 1
+        : historicalValue(nested),
     ]),
   );
 }
@@ -52,7 +54,7 @@ export function useHistoricalMembershipSchema(db: MemoryDb, through: string): vo
         `INSERT INTO "${name}"(${names}) VALUES(${columns.map(() => '?').join(',')})`,
       );
       for (const row of rows) {
-        if (name === 'people' && row.membership_rules_version === 2)
+        if (name === 'people' && row.membership_rules_version !== null)
           row.membership_rules_version = 1;
         if (name === 'merges' && typeof row.moved_rows === 'string')
           row.moved_rows = JSON.stringify(historicalValue(JSON.parse(row.moved_rows)));

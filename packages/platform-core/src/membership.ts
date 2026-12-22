@@ -8,8 +8,18 @@ export type ConsentScope = 'newsletter' | 'event_reminders' | 'volunteer_contact
 export interface MembershipRule {
   version: number;
   description: string;
-  member_if: { active_consent: ConsentScope; current_roll?: boolean };
-  former_member_if: { withdrawn_consent: ConsentScope; withdrawn_roll?: boolean };
+  member_if: {
+    active_consent: ConsentScope;
+    current_roll?: boolean;
+    /** Membership stays after the newsletter is turned off. */
+    kept_after_unsubscribing?: boolean;
+  };
+  former_member_if: {
+    withdrawn_consent: ConsentScope;
+    withdrawn_roll?: boolean;
+    /** Leaving LVBT ends membership. */
+    departure?: boolean;
+  };
 }
 
 export interface ConsentState {
@@ -32,25 +42,39 @@ export const MEMBERSHIP_RULES_V2: MembershipRule = {
   former_member_if: { withdrawn_consent: 'newsletter', withdrawn_roll: true },
 };
 
+/**
+ * The current rule. The `membership_standing` view (platform-storage/migrations/
+ * 0069_membership_departures.sql) applies it, including the withdrawals made under version 2.
+ */
+export const MEMBERSHIP_RULES_V3: MembershipRule = {
+  version: 3,
+  description:
+    'A member joined LVBT and has not left. Turning off the newsletter does not end membership.',
+  member_if: { active_consent: 'newsletter', current_roll: true, kept_after_unsubscribing: true },
+  former_member_if: { withdrawn_consent: 'newsletter', withdrawn_roll: true, departure: true },
+};
+
 export interface CurrentMembershipRoll {
   entitled: boolean;
   revokedAt: string | null;
 }
 
+/** `leftAt` is when the person last left LVBT, or null. Only version 3 reads it. */
 export function membershipStatus(
-  consents: readonly ConsentState[],
-  rule: MembershipRule = MEMBERSHIP_RULES_V2,
+  consents: readonly (ConsentState & { givenAt?: string })[],
+  rule: MembershipRule = MEMBERSHIP_RULES_V3,
   roll?: CurrentMembershipRoll,
+  leftAt: string | null = null,
 ): MembershipStatus {
-  const active = consents.some(
-    (consent) => consent.scope === rule.member_if.active_consent && consent.withdrawnAt === null,
-  );
-  if (active) return 'member';
-  const withdrawn = consents.some(
-    (consent) =>
-      consent.scope === rule.former_member_if.withdrawn_consent && consent.withdrawnAt !== null,
-  );
-  if (withdrawn || (rule.former_member_if.withdrawn_roll && roll?.revokedAt))
+  const joined = consents.filter((consent) => consent.scope === rule.member_if.active_consent);
+  if (joined.some((consent) => consent.withdrawnAt === null)) return 'member';
+  if (rule.member_if.kept_after_unsubscribing) {
+    const kept = (since: string | undefined) => leftAt === null || (since ?? '') > leftAt;
+    if (joined.some((consent) => kept(consent.givenAt))) return 'member';
+    if (leftAt !== null) return 'former_member';
+    return roll && (roll.entitled || roll.revokedAt) ? 'member' : 'not_member';
+  }
+  if (joined.length > 0 || (rule.former_member_if.withdrawn_roll && roll?.revokedAt))
     return 'former_member';
   return rule.member_if.current_roll && roll?.entitled ? 'member' : 'not_member';
 }

@@ -4,7 +4,7 @@ import type { Actor } from '@lasvegasfortransit/platform-core/staff-types';
 import type { Db, Statement } from './db';
 import { auditDenied } from './audits';
 import { STAFF_ADMIN_SCOPE } from './staff-scope';
-import { COUNTED_ENGAGEMENT } from './engagement';
+import { MEMBER_SINCE } from './membership-policy';
 export type ExportRow = Record<string, string | number | null>;
 export const EXPORT_COLUMNS = {
   people:
@@ -16,11 +16,16 @@ export const EXPORT_COLUMNS = {
   engagement_events: 'id,person_id,type,occurred_at,source,reference,details,created_at',
 } as const;
 export type ExportTable = keyof typeof EXPORT_COLUMNS;
-const MEMBER_SINCE_SQL = `(SELECT min(e.occurred_at) FROM engagement_events e
-  WHERE e.person_id=p.id AND e.type='subscribed' AND ${COUNTED_ENGAGEMENT}
-    AND e.occurred_at > coalesce((SELECT max(e.occurred_at) FROM engagement_events e
-      WHERE e.person_id=p.id AND e.type='unsubscribed' AND ${COUNTED_ENGAGEMENT}), ''))`;
-export interface FullExport {
+/** Volunteer records that belong to one person, in export.json. */
+export const VOLUNTEER_TABLES = [
+  'membership_departures',
+  'member_preferences',
+  'committee_applications',
+  'application_messages',
+  'volunteer_tasks',
+] as const;
+type VolunteerTable = (typeof VOLUNTEER_TABLES)[number];
+export interface FullExport extends Record<VolunteerTable, ExportRow[]> {
   formatVersion: 2;
   exportedAt: string;
   people: ExportRow[];
@@ -30,6 +35,7 @@ export interface FullExport {
   field_sources: ExportRow[];
   committee_assignments: ExportRow[];
   organization_roles: ExportRow[];
+  openings: ExportRow[];
   person_organization_roles: ExportRow[];
   consent_withdrawals: ExportRow[];
   person_corrections: ExportRow[];
@@ -59,6 +65,16 @@ function roleArchiveQueries(db: Db, actorId: string): Statement[] {
       )
       .bind(actorId),
   ];
+}
+function volunteerQueries(db: Db, actorId: string): Statement[] {
+  const owned = VOLUNTEER_TABLES.map((table) =>
+    table === 'application_messages'
+      ? `SELECT r.*,a.person_id FROM application_messages r JOIN committee_applications a ON a.id=r.application_id JOIN people p ON p.id=a.person_id`
+      : `SELECT r.* FROM ${table} r JOIN people p ON p.id=r.person_id`,
+  ).map((query) => `${query} WHERE p.deleted_at IS NULL AND ${STAFF_ADMIN_SCOPE} ORDER BY r.id`);
+  return [...owned, `SELECT * FROM openings WHERE ${STAFF_ADMIN_SCOPE} ORDER BY id`].map((query) =>
+    db.prepare(query).bind(actorId),
+  );
 }
 function rows(result: unknown): ExportRow[] {
   if (
@@ -93,7 +109,7 @@ export async function collectFullExport(
           ? `SELECT ${columns
               .split(',')
               .map((column) =>
-                column === 'member_since' ? `${MEMBER_SINCE_SQL} AS member_since` : `p.${column}`,
+                column === 'member_since' ? `${MEMBER_SINCE} AS member_since` : `p.${column}`,
               )
               .join(',')}
               FROM people p WHERE p.deleted_at IS NULL AND ${STAFF_ADMIN_SCOPE} ORDER BY p.id`
@@ -139,6 +155,7 @@ export async function collectFullExport(
       .bind(actor.personId),
     ...roleArchiveQueries(db, actor.personId),
     exportAudit(db, actor, exportedAt),
+    ...volunteerQueries(db, actor.personId),
   ]);
   if (
     !(await db
@@ -177,5 +194,12 @@ function exportRows(result: unknown[], exportedAt: string): FullExport {
     unassigned_roster_import_records: rows(result[11]),
     organization_roles: rows(result[13]),
     person_organization_roles: rows(result[14]),
+    // The audit receipt is result 15.
+    membership_departures: rows(result[16]),
+    member_preferences: rows(result[17]),
+    committee_applications: rows(result[18]),
+    application_messages: rows(result[19]),
+    volunteer_tasks: rows(result[20]),
+    openings: rows(result[21]),
   };
 }

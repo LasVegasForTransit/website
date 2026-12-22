@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { memoryDb } from './support/db';
 import { PersonService } from '../src/person-service';
+import { leaveLvbt } from '../src/departures';
 async function fixture() {
   const db = memoryDb(),
     people = new PersonService(db);
@@ -30,11 +31,7 @@ async function fixture() {
 }
 void test('membership withdrawal queues current person and committee removal without another request', async () => {
   const { db, people, person } = await fixture();
-  await people.withdrawConsent(person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  assert.equal(await leaveLvbt(db, person.id), 'left');
   const rows = (
     await db
       .prepare('SELECT target_id,generation,state FROM integration_outbox ORDER BY target_id')
@@ -49,19 +46,12 @@ void test('membership withdrawal queues current person and committee removal wit
   );
   assert.equal((await people.getPerson(person.id))?.membership_status, 'former_member');
 });
-void test('a failed reconciliation enqueue rolls back consent withdrawal, evidence and membership together', async () => {
+void test('a failed reconciliation enqueue rolls back the departure, consent withdrawal and membership together', async () => {
   const { db, people, person } = await fixture();
   db.raw.exec(
     "CREATE TRIGGER reject_member_job BEFORE INSERT ON integration_outbox BEGIN SELECT RAISE(ABORT,'fixture enqueue failure'); END",
   );
-  await assert.rejects(
-    people.withdrawConsent(person.id, {
-      scope: 'newsletter',
-      source: 'member',
-      withdrawnAt: new Date().toISOString(),
-    }),
-    /fixture enqueue failure/,
-  );
+  await assert.rejects(leaveLvbt(db, person.id), /fixture enqueue failure/);
   assert.equal((await people.getPerson(person.id))?.membership_status, 'member');
   assert.equal(
     (await db.prepare('SELECT withdrawn_at FROM consent_records').first())?.withdrawn_at,
@@ -83,7 +73,7 @@ void test('unchanged membership does not enqueue more work, and rejoining advanc
     source: 'member',
     withdrawnAt: new Date().toISOString(),
   };
-  await people.withdrawConsent(person.id, withdrawal);
+  assert.equal(await leaveLvbt(db, person.id), 'left');
   await people.withdrawConsent(person.id, withdrawal);
   assert.equal(
     (await db.prepare('SELECT count(*) AS count FROM integration_outbox').first())?.count,

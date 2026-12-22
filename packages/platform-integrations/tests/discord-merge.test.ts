@@ -5,6 +5,7 @@ import { pendingDiscordOperations } from '@lasvegasfortransit/platform-storage/d
 import { operationIsCurrent } from '@lasvegasfortransit/platform-storage/outbox';
 import { syncDiscordOperation } from '../src/discord-sync';
 import { DiscordAccess } from '../src/discord-access';
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 const guildId = '111111111111111111',
   memberRoleId = '333333333333333333';
 const identityId = '222222222222222222',
@@ -123,11 +124,7 @@ void test('merge preserves the survivor account and undo invalidates delayed cle
     'confirmed',
   );
   assert.equal(writes.length, 0);
-  await f.people.withdrawConsent(f.merged.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.merged.id);
   const [removal] = await pendingDiscordOperations(f.db, new Date(), 25);
   assert.ok(removal);
   assert.equal(

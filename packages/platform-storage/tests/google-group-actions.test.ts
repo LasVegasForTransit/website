@@ -7,6 +7,7 @@ import {
   now,
 } from './support/google-group-overview-fixture';
 import { getGoogleGroupReview } from '../src/google-group-overview';
+import { endMembership } from './support/leave';
 async function api() {
   const loaded = await import('../src/google-group-actions').catch(() => null);
   assert.ok(loaded, 'staff need current, attributed corrections from the Google group review');
@@ -145,12 +146,7 @@ async function changedReview(f: Awaited<ReturnType<typeof fixture>>, change: str
     f.db.raw
       .prepare("UPDATE identities SET person_id=? WHERE external_id='expected-user'")
       .run(f.extra.id);
-  if (change === 'member')
-    await f.people.withdrawConsent(f.survivor.id, {
-      scope: 'newsletter',
-      source: 'account',
-      withdrawnAt: now.toISOString(),
-    });
+  if (change === 'member') await endMembership(f.db, f.survivor.id);
   return { input, at };
 }
 void test('stale, changed, failed, read-only and unconfigured checks cannot queue corrections', async () => {

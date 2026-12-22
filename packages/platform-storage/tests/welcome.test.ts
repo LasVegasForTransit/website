@@ -5,12 +5,17 @@ import { bootstrapStaffAdmin, loadActor } from '../src/staff-roles';
 import { CommitteeService } from '../src/committees';
 import { linkWorkspaceIdentity } from '../src/workspace-link';
 import { memoryDb } from './support/db';
+import { endMembership } from './support/leave';
 const NOW = new Date('2026-10-04T12:00:00.000Z');
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
 async function fixture() {
   const loaded = await import('../src/welcome').catch(() => null);
   assert.ok(loaded, 'welcome work requires an atomic, scoped claim service');
   const db = memoryDb();
+  // People who join from 60 days before this rule on stay listed until someone welcomes them.
+  db.raw
+    .prepare('UPDATE membership_rules SET effective_at=? WHERE version=3')
+    .run(NOW.toISOString());
   const people = new PersonService(db);
   const member = async (name: string, date = daysAgo(1)) => {
     const { person } = await people.upsertFromSource({
@@ -78,7 +83,7 @@ async function fixture() {
     service: new loaded.WelcomeService(db),
   };
 }
-void test('welcome queue includes the exact 60-day boundary, orders overdue first, and never lists contact data', async () => {
+void test('welcome queue starts 60 days before the current rule, orders overdue first, and never lists contact data', async () => {
   const f = await fixture();
   const boundary = await f.member('boundary', daysAgo(60));
   await f.member('older', new Date(Date.parse(daysAgo(60)) - 1).toISOString());
@@ -97,7 +102,9 @@ void test('welcome queue includes the exact 60-day boundary, orders overdue firs
   );
   const recentRow = queue.items.find((row) => row.personId === recent.id);
   assert.ok(recentRow);
-  assert.deepEqual('interests' in recentRow ? recentRow.interests : undefined, ['events']);
+  assert.deepEqual('interests' in recentRow ? recentRow.interests : undefined, [
+    'Events Committee',
+  ]);
   assert.equal('source' in recentRow ? recentRow.source : undefined, 'join_form');
   assert.equal('waitingDays' in recentRow ? recentRow.waitingDays : undefined, 1);
   assert.equal(JSON.stringify(queue).includes('@example.invalid'), false);
@@ -111,9 +118,17 @@ void test('welcome queue includes the exact 60-day boundary, orders overdue firs
   const next = await f.service.list(f.adminActor, { now: NOW, cursor: first.nextCursor, limit: 1 });
   assert.equal(next.items[0]?.personId, overdue.id);
   await assert.rejects(() => f.service.list(f.adminActor, { now: NOW, cursor: 'garbage' }));
+  const later = await f.service.list(f.adminActor, {
+    now: new Date(NOW.getTime() + 200 * 86_400_000),
+  });
+  assert.deepEqual(
+    later.items.map((row) => row.personId),
+    [boundary.id, overdue.id, week.id, recent.id, future.id],
+    'nobody drops off the list for waiting too long',
+  );
   f.db.raw.close();
 });
-void test('a claimed member stays actionable through claim expiry after aging past 60 days, and failed completion rolls back every write', async () => {
+void test('a claimed member stays on the list, and failed completion rolls back every write', async () => {
   const f = await fixture();
   const person = await f.member('boundary-claim', daysAgo(60));
   assert.equal(
@@ -122,7 +137,7 @@ void test('a claimed member stays actionable through claim expiry after aging pa
   );
   const tomorrow = new Date(NOW.getTime() + 86_400_000);
   assert.equal((await f.service.entry(f.adminActor, person.id, tomorrow))?.personId, person.id);
-  assert.equal(await f.service.entry(f.leadActor, person.id, tomorrow), null);
+  assert.equal((await f.service.entry(f.leadActor, person.id, tomorrow))?.personId, person.id);
   f.db.raw.exec(
     "CREATE TRIGGER fixture_reject_welcome BEFORE INSERT ON engagement_events WHEN NEW.type='welcomed' BEGIN SELECT RAISE(ABORT,'fixture rejection'); END;",
   );
@@ -221,11 +236,7 @@ void test('claims do not broaden profile access and cannot preserve contact afte
     (await f.service.claim(f.adminActor, person.id, { operationId: 'other', now: NOW })).kind,
     'conflict',
   );
-  await f.people.withdrawConsent(person.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: NOW.toISOString(),
-  });
+  await endMembership(f.db, person.id);
   assert.equal(await f.service.contact(f.leadActor, person.id, NOW), null);
   assert.equal(
     (await f.service.list(f.adminActor, { now: NOW })).items.some(
@@ -348,7 +359,7 @@ void test('a claimed member can receive a recorded text-message welcome', async 
   f.db.raw.close();
 });
 
-void test('lead queue context remains limited to the committee’s selected interests', async () => {
+void test('leads see only the members interested in their own team', async () => {
   const f = await fixture();
   try {
     const inside = await f.member('inside-queue');
@@ -369,7 +380,9 @@ void test('lead queue context remains limited to the committee’s selected inte
       false,
     );
     assert.equal(JSON.stringify(page).includes('@example.invalid'), false);
-    assert.deepEqual(page.items.find((row) => row.personId === inside.id)?.interests, ['events']);
+    assert.deepEqual(page.items.find((row) => row.personId === inside.id)?.interests, [
+      'Events Committee',
+    ]);
   } finally {
     f.db.raw.close();
   }

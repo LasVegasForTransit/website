@@ -22,10 +22,12 @@ export interface DiscordChannelsInput {
   member: boolean;
   roleIds: string[];
 }
-interface Role {
+export interface Role {
   id: string;
   name?: string | undefined;
   permissions: bigint;
+  mentionable?: boolean;
+  managed?: boolean;
 }
 interface Overwrite {
   id: string;
@@ -33,7 +35,7 @@ interface Overwrite {
   allow: bigint;
   deny: bigint;
 }
-interface Channel {
+export interface Channel {
   id: string;
   name: string;
   type: number;
@@ -44,11 +46,12 @@ interface Channel {
   overwrites: Overwrite[];
 }
 
-const VIEW_CHANNEL = 1n << 10n;
+export const VIEW_CHANNEL = 1n << 10n;
 const ADMINISTRATOR = 1n << 3n;
+const EVERYTHING = (1n << 64n) - 1n;
 // Text, announcement, forum and media channels: the ones a link can open.
 const LINKABLE = new Set([0, 5, 15, 16]);
-const CATEGORY = 4;
+export const CATEGORY = 4;
 const MAX_ROLES = 50;
 const MAX_DESCRIPTION = 160;
 
@@ -80,6 +83,8 @@ function role(value: unknown): Role {
     id: data.id,
     name: typeof data.name === 'string' ? data.name : undefined,
     permissions: bits(data.permissions),
+    mentionable: data.mentionable === true,
+    managed: data.managed === true,
   };
 }
 function overwrite(value: unknown): Overwrite {
@@ -113,23 +118,33 @@ function channel(value: unknown): Channel {
   };
 }
 
-/** Discord's role-level permission check for one channel (member overwrites are ignored). */
-function canView(guildId: string, roles: Role[], roleIds: Set<string>, item: Channel): boolean {
+/** What someone with these roles may do in a channel. Name the member to count rules set for them. */
+export function permissionsIn(
+  guildId: string,
+  roles: Role[],
+  holder: { roleIds: ReadonlySet<string>; memberId?: string },
+  item: Channel,
+): bigint {
   let permissions = roles
-    .filter((r) => r.id === guildId || roleIds.has(r.id))
+    .filter((r) => r.id === guildId || holder.roleIds.has(r.id))
     .reduce((value, r) => value | r.permissions, 0n);
-  if (permissions & ADMINISTRATOR) return true;
+  if (permissions & ADMINISTRATOR) return EVERYTHING;
   const everyone = item.overwrites.find((o) => o.type === 0 && o.id === guildId);
   if (everyone) permissions = (permissions & ~everyone.deny) | everyone.allow;
   let allow = 0n,
     deny = 0n;
   for (const o of item.overwrites)
-    if (o.type === 0 && o.id !== guildId && roleIds.has(o.id)) {
+    if (o.type === 0 && o.id !== guildId && holder.roleIds.has(o.id)) {
       allow |= o.allow;
       deny |= o.deny;
     }
   permissions = (permissions & ~deny) | allow;
-  return (permissions & VIEW_CHANNEL) !== 0n;
+  const own = item.overwrites.find((o) => o.type === 1 && o.id === holder.memberId);
+  return own ? (permissions & ~own.deny) | own.allow : permissions;
+}
+/** Role-level only: rules set for one member are ignored. */
+function canView(guildId: string, roles: Role[], roleIds: Set<string>, item: Channel): boolean {
+  return (permissionsIn(guildId, roles, { roleIds }, item) & VIEW_CHANNEL) !== 0n;
 }
 
 /** Channels these roles open that @everyone alone cannot see, in Discord's sidebar order. */
@@ -175,17 +190,12 @@ export function parseDiscordChannelsInput(value: unknown): DiscordChannelsInput 
   return { member: input.member, roleIds: [...new Set(input.roleIds)] };
 }
 
-/** Runs in the jobs Worker, which holds the bot token. */
-export async function readDiscordChannels(
+/** Every role and channel on the server. */
+export async function readServer(
+  http: DiscordHttp,
   configuration: DiscordConfiguration,
-  memberRoleId: string,
-  input: DiscordChannelsInput,
-  options: DiscordOptions = {},
-): Promise<DiscordChannelLink[]> {
-  if (!discordConfigured(configuration) || !discordId(memberRoleId))
-    throw new DiscordApiFailure('not_configured');
-  const http = new DiscordHttp(options),
-    authorization = `Bot ${configuration.botToken}`;
+): Promise<{ roles: Role[]; channels: Channel[] }> {
+  const authorization = `Bot ${configuration.botToken}`;
   const roles = await http.request(`/guilds/${configuration.guildId}/roles`, {
     authorization,
     responseSize: 'guild-roles',
@@ -196,8 +206,21 @@ export async function readDiscordChannels(
   });
   if (!Array.isArray(roles) || !Array.isArray(channels))
     throw new DiscordApiFailure('invalid_response');
+  return { roles: roles.map(role), channels: channels.map(channel) };
+}
+
+/** Runs in the jobs Worker, which holds the bot token. */
+export async function readDiscordChannels(
+  configuration: DiscordConfiguration,
+  memberRoleId: string,
+  input: DiscordChannelsInput,
+  options: DiscordOptions = {},
+): Promise<DiscordChannelLink[]> {
+  if (!discordConfigured(configuration) || !discordId(memberRoleId))
+    throw new DiscordApiFailure('not_configured');
+  const { roles, channels } = await readServer(new DiscordHttp(options), configuration);
   const roleIds = input.member ? [memberRoleId, ...input.roleIds] : input.roleIds;
-  return channelsOpenedBy(configuration.guildId, roles.map(role), channels.map(channel), roleIds);
+  return channelsOpenedBy(configuration.guildId, roles, channels, roleIds);
 }
 
 function parsedLink(item: unknown): DiscordChannelLink | null {

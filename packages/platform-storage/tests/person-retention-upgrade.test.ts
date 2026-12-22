@@ -53,7 +53,7 @@ void test('the retention upgrade preserves every existing row, pending removal i
         Object.fromEntries(Object.entries(row).filter(([key]) => columns[index]?.includes(key))),
       ),
   );
-  assert.equal(f.db.raw.prepare('SELECT max(version) AS n FROM membership_rules').get()?.n, 2);
+  assert.equal(f.db.raw.prepare('SELECT max(version) AS n FROM membership_rules').get()?.n, 3);
   assert.equal(
     JSON.stringify(comparable),
     JSON.stringify(before),

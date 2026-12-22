@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PersonService } from '../src/person-service';
 import { memoryDb } from './support/db';
+import { endMembership } from './support/leave';
 
 async function fixture() {
   const loaded = await import('../src/google-drift').catch(() => null);
@@ -38,14 +39,10 @@ async function fixture() {
 const customerId = 'C01234567';
 
 void test('a bounded hourly scan revisits verified former members and excludes unverified links', async () => {
-  const { db, add, people, queueGoogleDrift } = await fixture();
+  const { db, add, queueGoogleDrift } = await fixture();
   const now = new Date('2026-10-09T10:00:00.000Z');
   const former = await add('former');
-  await people.withdrawConsent(former.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: now.toISOString(),
-  });
+  await endMembership(db, former.id);
   await db
     .prepare("UPDATE integration_outbox SET state='done' WHERE person_id=?")
     .bind(former.id)
@@ -91,11 +88,7 @@ void test('a membership change during selection keeps only current reconciliatio
   const changing = {
     ...db,
     batch: async (statements: Parameters<typeof db.batch>[0]) => {
-      await people.withdrawConsent(person.id, {
-        scope: 'newsletter',
-        source: 'member',
-        withdrawnAt: now.toISOString(),
-      });
+      await endMembership(db, person.id);
       return await db.batch(statements);
     },
   };

@@ -17,9 +17,9 @@ export const staffAdministrators = {
     grantQuestion: 'Make {name} an administrator?',
     revokeQuestion: 'Remove {name} as administrator?',
     grantImpact:
-      'Administrators can view and change all member records, manage committees and staff administrators, and download member data.',
+      'Administrators can view and change all member records, manage teams and staff administrators, and download member data.',
     revokeImpact:
-      'They will lose access to all member records and administrator tools. Any access from their committee roles remains.',
+      'They will lose access to all member records and administrator tools. Any access from their team roles remains.',
     selfImpact: 'This is your own administrator access. You will be signed out after confirming.',
     grant: 'Make administrator',
     revoke: 'Remove administrator',

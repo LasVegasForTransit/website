@@ -6,11 +6,10 @@ import {
   type WelcomeContact,
   type WelcomeMethod,
 } from '@lasvegasfortransit/platform-core/welcome';
-import { INTERESTS } from '@lasvegasfortransit/platform-core/join-form';
 import type { Db } from './db';
 import { auditDenied } from './audits';
 import { loadActor } from './staff-roles';
-import { canWelcomePerson, WELCOME_SCOPE } from './welcome-scope';
+import { canWelcomePerson, TEAM_INTERESTS, WELCOME_SCOPE } from './welcome-scope';
 import { mutateWelcome, type WelcomeMutation } from './welcome-mutations';
 import { welcomeQueue } from './welcome-queue';
 interface Operation {
@@ -39,22 +38,20 @@ export class WelcomeService {
     const contact = await this.db
       .prepare(
         `SELECT p.given_name AS givenName,p.family_name AS familyName,p.email,p.phone,
-      coalesce((SELECT CASE WHEN json_type(e.details,'$.interests')='array' THEN json_extract(e.details,'$.interests') ELSE '[]' END FROM engagement_events e
-        WHERE e.person_id=p.id AND e.type='joined' AND NOT EXISTS(SELECT 1 FROM engagement_events correction
-        WHERE correction.person_id=p.id AND correction.type='correction' AND correction.reference=e.id)
-        ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1),'[]') AS interests
+      EXISTS(SELECT 1 FROM consent_records k WHERE k.person_id=p.id AND k.scope='volunteer_contact' AND k.withdrawn_at IS NULL) AS mayCall,
+      ${TEAM_INTERESTS} AS interests
       FROM people p JOIN welcome_claims c ON c.person_id=p.id
       WHERE p.id=? AND p.deleted_at IS NULL AND p.membership_status='member' AND c.actor_id=? AND c.expires_at>? AND ${WELCOME_SCOPE}`,
       )
       .bind(personId, actor.personId, now.toISOString(), actor.personId)
-      .first<Omit<WelcomeContact, 'interests'> & { interests: string }>();
+      .first<
+        Omit<WelcomeContact, 'interests' | 'mayCall'> & { interests: string; mayCall: number }
+      >();
     if (!contact) return null;
-    const interests: unknown = JSON.parse(contact.interests);
     return {
       ...contact,
-      interests: Array.isArray(interests)
-        ? INTERESTS.filter((interest) => interests.includes(interest))
-        : [],
+      mayCall: Boolean(contact.mayCall),
+      interests: JSON.parse(contact.interests) as string[],
     };
   }
   claim(actor: Actor, personId: string, input: Operation): Promise<MutationResult<WelcomeClaim>> {

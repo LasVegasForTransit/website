@@ -7,6 +7,7 @@ import { discordJoinIsCurrent } from '../src/discord-join';
 import { DiscordLinkService } from '../src/discord-link';
 import { claimDiscordLease } from '../src/discord-sync-store';
 import { memoryDb } from './support/db';
+import { endMembership } from './support/leave';
 
 const origin = 'https://lasvegasfortransit.org';
 const discordId = '222222222222222222';
@@ -177,10 +178,6 @@ void test('unlinking requires a fresh successful provider receipt, even when a c
 
 void test('the account still shows a personal Discord connection after membership ends', async (t) => {
   const f = await fixture(t);
-  await f.people.withdrawConsent(f.person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.person.id);
   assert.equal((await new DiscordLinkService(f.env).profile(f.session.token))?.linked, true);
 });
