@@ -1,7 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 
 // /join/<slug>: one role or project from the listings staff edit.
-import { publicOpening, type Opening } from '@lasvegasfortransit/platform-storage/openings';
+import type { Opening } from '@lasvegasfortransit/platform-storage/openings';
 import { t } from '@lasvegasfortransit/platform-core/messages';
 import { readCookie, SIGNED_IN_COOKIE } from '@lasvegasfortransit/platform-core/web-auth';
 import { emailLink, html, showHtml } from '../../platform/html';
@@ -18,6 +18,7 @@ import { listPath } from '../../src/lib/volunteer-lists';
 import { site } from '../../src/lib/site';
 import { jobPostingSchema } from '../../src/lib/structured-data';
 import { builtPage, finish, show, showText, type JoinEnv } from './_page';
+import { readOpening } from './_saved-listings';
 
 /** A role's listing for job search sites. */
 function jobPostingScript(opening: Opening, url: string): string {
@@ -59,11 +60,16 @@ function notLoaded(template: Response): Response {
   );
 }
 
-export const onRequestGet: PagesFunction<JoinEnv, 'opening'> = async ({ env, request, params }) => {
+export const onRequestGet: PagesFunction<JoinEnv, 'opening'> = async ({
+  env,
+  request,
+  params,
+  waitUntil,
+}) => {
   const slug = String(params.opening);
   let opening: Opening | null = null;
   try {
-    opening = env.PLATFORM_DB ? await publicOpening(env.PLATFORM_DB, slug) : null;
+    opening = env.PLATFORM_DB ? await readOpening(env.PLATFORM_DB, slug, { waitUntil }) : null;
   } catch (error) {
     console.error('join: the listing could not be read', error instanceof Error ? error.name : '');
     return notLoaded(await builtPage(env, request, '/join/opening/'));
