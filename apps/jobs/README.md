@@ -1,8 +1,8 @@
 # Scheduled membership work
 
 The jobs app updates Discord roles and newsletter subscriptions when a member's choices change. It
-also removes expired records under the member-data retention rules. Read this page when you change
-or test background work.
+also removes expired records under the member-data retention rules and retries volunteer emails.
+Read this page when you change or test background work.
 
 This app runs as a Cloudflare Worker (a program hosted by Cloudflare). It has no public web API. The
 website and staff app call its private endpoints for approved tasks. Production is configured to
@@ -66,6 +66,7 @@ that a live provider accepted a change. See the
 | `src/scheduled-admission.ts`, `src/scheduled-budget.ts`    | Decide whether work may start and limit each run.             |
 | `src/scheduled-maintenance.ts`, `src/scheduled-privacy.ts` | Remove expired records and run daily privacy checks.          |
 | `src/scheduled-discord.ts`, `src/newsletter.ts`            | Run provider work and save confirmed results.                 |
+| `src/member-notices.ts`, `src/member-notice-schedule.ts`   | Retry volunteer emails and queue late-reply summaries.        |
 | `packages/platform-storage`                                | Save choices, queued work, progress and recovery information. |
 | `packages/platform-integrations`                           | Send provider requests and interpret responses.               |
 

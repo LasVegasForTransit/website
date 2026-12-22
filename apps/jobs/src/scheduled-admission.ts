@@ -24,13 +24,14 @@ import {
   type ScheduledWorkLease,
 } from '@lasvegasfortransit/platform-storage/query-budget';
 import type { Db } from '@lasvegasfortransit/platform-storage/db';
+import { canSendMemberNotices, type MemberNoticeEnv } from './member-notice-schedule';
 import {
   emptyScheduledUsage,
   ScheduledWorkDeferred,
   type ScheduledBudget,
 } from './scheduled-budget';
 
-type ScheduledEnv = Env & DiscordRuntimeEnv & BeehiivRuntimeEnv;
+type ScheduledEnv = Env & DiscordRuntimeEnv & BeehiivRuntimeEnv & MemberNoticeEnv;
 export interface ScheduledAdmission {
   signals: ScheduledSignal[];
   configuration: string;
@@ -157,6 +158,7 @@ export async function withScheduledAdmission(
       control.db,
       new Date(controller.scheduledTime),
       configuration.configuration,
+      { email: canSendMemberNotices(env), alert: configuration.providers.guildId !== null },
     );
     if (!signals.length) return;
   } catch (error) {

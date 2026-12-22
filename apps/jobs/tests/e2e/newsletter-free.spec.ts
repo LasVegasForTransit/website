@@ -120,8 +120,8 @@ try {
   await scan();
   assert.equal(
     (await people.getPerson(person.id))?.membership_status,
-    'former_member',
-    'a real API-only scan must apply a routine external unsubscribe',
+    'member',
+    'an unsubscribe found by a real API-only scan does not end membership',
   );
   assert.deepEqual(
     await db

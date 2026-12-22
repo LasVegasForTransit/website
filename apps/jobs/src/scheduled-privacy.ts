@@ -7,6 +7,7 @@ import {
   type ScheduledSignal,
 } from '@lasvegasfortransit/platform-storage/scheduled-wake';
 import { memberPrivacySchedule } from '@lasvegasfortransit/platform-storage/member-privacy-schedule';
+import { overdueSummaryDue } from './member-notice-schedule';
 import { membershipStep } from './scheduled-budget';
 import type { ScheduledAdmission } from './scheduled-admission';
 
@@ -22,6 +23,10 @@ async function runMaintenanceGroup(
     await membershipStep(budget, 'staff_maintenance', () =>
       context.exports.StaffMaintenance.run(now.getTime()),
     );
+    if (overdueSummaryDue(now))
+      await membershipStep(budget, 'overdue_summaries', () =>
+        context.exports.OverdueSummaries.run(now.getTime()),
+      );
     return await nextRecordWork(db, now);
   }
   if (signal.name === 'profiles') {
@@ -41,6 +46,14 @@ export async function runDueMaintenance(
   context: ExecutionContext,
   admission: ScheduledAdmission,
 ) {
+  if (admission.signals.some((item) => item.name === 'notices'))
+    await membershipStep(admission.budget, 'member_notices', () =>
+      context.exports.MemberNotices.run(),
+    );
+  if (admission.signals.some((item) => item.name === 'alerts'))
+    await membershipStep(admission.budget, 'application_alerts', () =>
+      context.exports.ApplicationAlerts.run(),
+    );
   for (const name of ['records', 'profiles', 'inactive']) {
     const signal = admission.signals.find((item) => item.name === name);
     if (!signal) continue;
