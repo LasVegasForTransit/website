@@ -8,11 +8,14 @@ export interface WelcomeClaim {
   expiresAt: string;
 }
 export interface WelcomeContact {
+  /** Names of the teams they are interested in. */
   interests: string[];
   givenName: string | null;
   familyName: string | null;
   email: string | null;
   phone: string | null;
+  /** They agreed to calls and texts about volunteering. */
+  mayCall: boolean;
 }
 export interface WelcomeQueueRow {
   personId: string;

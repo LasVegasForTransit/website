@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { normalizePhone, readJoinForm, validateJoin } from '../src/join-form';
-import { membershipStatus } from '../src/membership';
+import { membershipStatus, MEMBERSHIP_RULES_V2 } from '../src/membership';
 import { mayReplaceRegion, regionForPlaces, REGIONS } from '../src/regions';
 import { signToken, verifyToken } from '../src/signing';
 import { ulid } from '../src/ids';
@@ -51,8 +51,17 @@ void test('membership status follows the newsletter consent', () => {
   assert.equal(membershipStatus([]), 'not_member');
   assert.equal(membershipStatus([{ scope: 'newsletter', withdrawnAt: null }]), 'member');
   assert.equal(
-    membershipStatus([{ scope: 'newsletter', withdrawnAt: '2026-01-01' }]),
+    membershipStatus([{ scope: 'newsletter', withdrawnAt: '2026-01-01' }], MEMBERSHIP_RULES_V2),
     'former_member',
+  );
+  const unsubscribed = [
+    { scope: 'newsletter' as const, givenAt: '2026-01-01', withdrawnAt: '2026-02-01' },
+  ];
+  assert.equal(membershipStatus(unsubscribed), 'member', 'turning off the newsletter');
+  assert.equal(
+    membershipStatus(unsubscribed, undefined, undefined, '2026-03-01'),
+    'former_member',
+    'leaving LVBT',
   );
   assert.equal(membershipStatus([{ scope: 'event_reminders', withdrawnAt: null }]), 'not_member');
 });

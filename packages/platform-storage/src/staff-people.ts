@@ -92,10 +92,44 @@ export interface ProfileFieldSource {
   source: string;
   confirmed_at: string;
 }
+/** Membership, the newsletter and calls are three separate facts. */
+export interface Standing {
+  memberSince: string | null;
+  /** When they left LVBT, or for people who left before leaving was recorded, unsubscribed. */
+  leftAt: string | null;
+  newsletterOn: boolean;
+  mayCall: boolean;
+}
+async function standing(db: Db, personId: string): Promise<Standing> {
+  const active = (scope: string) =>
+    `EXISTS(SELECT 1 FROM consent_records c WHERE c.person_id=?1 AND c.scope='${scope}' AND c.withdrawn_at IS NULL)`;
+  const row = await db
+    .prepare(
+      `SELECT (SELECT since FROM membership_standing WHERE person_id=?1) AS since,
+         coalesce((SELECT max(left_at) FROM membership_departures WHERE person_id=?1),
+           (SELECT max(withdrawn_at) FROM consent_records WHERE person_id=?1 AND scope='newsletter')) AS left_at,
+         (${active('newsletter')} OR EXISTS(SELECT 1 FROM membership_roll r WHERE r.person_id=?1 AND r.entitled=1 AND r.recognized_at IS NOT NULL)) AS newsletter,
+         ${active('volunteer_contact')} AS may_call`,
+    )
+    .bind(personId)
+    .first<{
+      since: string | null;
+      left_at: string | null;
+      newsletter: number;
+      may_call: number;
+    }>();
+  return {
+    memberSince: row?.since ?? null,
+    leftAt: row?.left_at ?? null,
+    newsletterOn: Boolean(row?.newsletter),
+    mayCall: Boolean(row?.may_call),
+  };
+}
 export interface StaffPerson {
   person: Person;
   emailVerified: boolean;
   mergeNotice: { mergedAt: string } | null;
+  standing: Standing;
   counts: EngagementCounts;
   consents: ConsentRecord[];
   identities: LinkedIdentity[];
@@ -181,7 +215,8 @@ export async function getStaffPerson(
     return null;
   }
   const { email_verified_at: emailVerifiedAt, ...person } = record;
-  const [records, events, counts] = await Promise.all([
+  const [current, records, events, counts] = await Promise.all([
+    standing(db, person.id),
     profileRecords(db, actor.personId, person.id),
     staffHistory(db, actor.personId, person.id, input.cursor),
     engagementCounts(db, person.id, undefined, { staffActorId: actor.personId }),
@@ -207,6 +242,7 @@ export async function getStaffPerson(
     person,
     emailVerified: Boolean(person.email && emailVerifiedAt),
     mergeNotice,
+    standing: current,
     ...records,
     events,
     counts,

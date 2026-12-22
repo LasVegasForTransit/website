@@ -83,7 +83,7 @@ export async function personHasOtherHistory(db: Db, personId: string): Promise<b
   if (identity) return true;
   const event = await db
     .prepare(
-      "SELECT 1 AS found FROM engagement_events WHERE person_id=? AND type NOT IN ('joined','subscribed','unsubscribed') LIMIT 1",
+      "SELECT 1 AS found FROM engagement_events WHERE person_id=? AND type NOT IN ('joined','subscribed','unsubscribed','left_lvbt') LIMIT 1",
     )
     .bind(personId)
     .first();

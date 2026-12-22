@@ -46,3 +46,26 @@ export function availableRanges(slots: readonly string[]): AvailableRange[] {
   }
   return ranges;
 }
+const DAY_LABEL: Record<AvailableDay, string> = {
+  mon: 'Mon',
+  tue: 'Tue',
+  wed: 'Wed',
+  thu: 'Thu',
+  fri: 'Fri',
+  sat: 'Sat',
+  sun: 'Sun',
+};
+/** "Mon, Wed 6 PM to 9 PM; Sat 9 AM to 12 PM". Days with the same hours share one entry. */
+export function hourSummary(slots: readonly string[]): string {
+  const days = new Map<string, AvailableDay[]>();
+  for (const day of AVAILABLE_DAYS) {
+    const hours = availableRanges(slots)
+      .filter((range) => range.day === day)
+      .map((range) => `${hourLabel(range.start)} to ${hourLabel(range.end)}`)
+      .join(' and ');
+    if (hours) days.set(hours, [...(days.get(hours) ?? []), day]);
+  }
+  return [...days]
+    .map(([hours, on]) => `${on.map((day) => DAY_LABEL[day]).join(', ')} ${hours}`)
+    .join('; ');
+}

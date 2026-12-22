@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mergeFixture } from './support/merge-fixture';
 import type { MemoryDb } from './support/db';
+import { endMembership } from './support/leave';
 function paperCount(db: MemoryDb, table: 'engagement_events' | 'consent_records'): number {
   return Number(db.raw.prepare(`SELECT count(*) AS n FROM ${table} WHERE source='paper'`).get()?.n);
 }
@@ -178,11 +179,7 @@ void test('older paper consent cannot undo a later withdrawal and stale staff au
   });
   assert.equal(result.kind, 'ok');
   assert.equal((await f.people.getPerson(f.survivor.id))?.membership_status, 'former_member');
-  await f.people.withdrawConsent(f.admin.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.admin.id);
   assert.equal(
     (await importPaperBatch(f.db, f.actor, { ...base, batchId: 'stale-admin', rows: [row] })).kind,
     'forbidden',
@@ -218,11 +215,7 @@ void test('revoking membership between paper matching and the atomic write preve
   const racing = {
     prepare: (sql: string) => f.db.prepare(sql),
     batch: async (statements: Parameters<typeof f.db.batch>[0]) => {
-      await f.people.withdrawConsent(f.admin.id, {
-        scope: 'newsletter',
-        source: 'account',
-        withdrawnAt: new Date().toISOString(),
-      });
+      await endMembership(f.db, f.admin.id);
       return f.db.batch(statements);
     },
   };

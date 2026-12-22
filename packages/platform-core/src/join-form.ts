@@ -11,6 +11,12 @@ export function validReferral(value: string | null): string | null {
   return /^[a-z0-9][a-z0-9_-]{0,79}$/.test(referral) ? referral : null;
 }
 
+/** The address of a listing on the website, or null. */
+export function validOpening(value: string | null): string | null {
+  const slug = value?.trim() ?? '';
+  return /^[a-z0-9-]{1,100}$/.test(slug) ? slug : null;
+}
+
 export type JoinOrigin = 'join_form' | 'newsletter_box';
 
 export const CONSENT_WORDING: Record<JoinOrigin, string> = {
@@ -28,6 +34,12 @@ export interface JoinInput {
   /** Held in memory for one geocoding call, then dropped. Never stored. */
   address: string;
   interests: Interest[];
+  /** Teams they would like to help (`committees.id`). */
+  teams: string[];
+  /** They agreed to calls and texts about volunteering. */
+  mayCall: boolean;
+  /** The role, project or task they picked before joining (`openings.slug`). */
+  opening: string | null;
   discordUsername: string;
   ownsCar: 'yes' | 'no' | null;
   micromobility: Micromobility[];
@@ -56,6 +68,10 @@ export function readJoinForm(form: FormData): JoinInput {
   const interests = form
     .getAll('interests')
     .filter((value): value is Interest => INTERESTS.includes(value as Interest));
+  const teams = form
+    .getAll('teams')
+    .filter((value): value is string => typeof value === 'string' && validOpening(value) !== null)
+    .slice(0, 50);
   const selectedTransport = form
     .getAll('transport_options')
     .filter(
@@ -75,7 +91,13 @@ export function readJoinForm(form: FormData): JoinInput {
     zip: text(form, 'zip'),
     phone: text(form, 'phone'),
     address: text(form, 'address'),
-    interests: [...new Set(interests)],
+    // Someone who picks a team wants to volunteer.
+    interests: [
+      ...new Set<Interest>([...interests, ...(teams.length > 0 ? ['volunteering' as const] : [])]),
+    ],
+    teams: [...new Set(teams)],
+    mayCall: form.get('may_call') === 'yes',
+    opening: validOpening(text(form, 'opening')),
     discordUsername: text(form, 'discord_username'),
     ownsCar: selectedTransport.length
       ? specificTransport.includes('car')
@@ -120,7 +142,8 @@ export function validateJoin(input: JoinInput): JoinErrors {
   if (!EMAIL_PATTERN.test(input.email)) errors.email = input.email ? 'invalid' : 'required';
   if (input.origin === 'join_form' && !input.givenName.trim()) errors.given_name = 'required';
   if (input.zip && !/^\d{5}$/.test(input.zip)) errors.zip = 'invalid';
-  if (input.phone && normalizePhone(input.phone) === null) errors.phone = 'invalid';
+  if ((input.phone || input.mayCall) && normalizePhone(input.phone) === null)
+    errors.phone = 'invalid';
   if (!input.consent) errors.consent = 'required';
   return errors;
 }

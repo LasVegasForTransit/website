@@ -5,6 +5,7 @@ import { linkWorkspaceIdentity } from '../src/workspace-link';
 import { bootstrapStaffAdmin, loadActor } from '../src/staff-roles';
 import { CommitteeService } from '../src/committees';
 import { availableRanges, CommitteeApplicationService } from '../src/committee-applications';
+import { firstTask } from './support/first-task';
 import { memoryDb } from './support/db';
 
 const now = new Date('2026-11-20T12:00:00.000Z');
@@ -115,7 +116,7 @@ void test('a member applies once per role; the committee lead sees it and accept
   const accepted = await f.service.accept(
     lead,
     submitted.id,
-    { committeeId: '', operationId: 'accept-1', note: 'Welcome!' },
+    { committeeId: '', operationId: 'accept-1', note: 'Welcome!', task: firstTask(now) },
     later,
   );
   assert.equal(accepted.kind, 'ok');
@@ -143,7 +144,7 @@ void test('a member applies once per role; the committee lead sees it and accept
       await f.service.accept(
         lead,
         submitted.id,
-        { committeeId: '', operationId: 'accept-1', note: '' },
+        { committeeId: '', operationId: 'accept-1', note: '', task: firstTask(now) },
         later,
       )
     ).kind,
@@ -186,7 +187,7 @@ void test('leads only see and decide their committees; roles without a committee
       await f.service.accept(
         lead,
         unplaced.id,
-        { committeeId: 'events', operationId: 'a1', note: '' },
+        { committeeId: 'events', operationId: 'a1', note: '', task: firstTask(now) },
         now,
       )
     ).kind,
@@ -198,7 +199,7 @@ void test('leads only see and decide their committees; roles without a committee
       await f.service.accept(
         admin,
         unplaced.id,
-        { committeeId: 'education', operationId: 'a2', note: '' },
+        { committeeId: 'education', operationId: 'a2', note: '', task: firstTask(now) },
         now,
       )
     ).kind,
@@ -227,8 +228,6 @@ void test('leads only see and decide their committees; roles without a committee
 
 void test('accepting someone already on the committee records the existing assignment', async () => {
   const f = await fixture();
-  const submitted = await f.service.submit(f.applicant.id, role, input, now);
-  assert.ok(submitted.kind === 'ok');
   await new CommitteeService(f.db).assign({
     personId: f.applicant.id,
     committeeId: 'events',
@@ -236,13 +235,15 @@ void test('accepting someone already on the committee records the existing assig
     actorId: f.admin.id,
     operationId: 'manual',
   });
+  const submitted = await f.service.submit(f.applicant.id, role, input, now);
+  assert.ok(submitted.kind === 'ok');
   const lead = await f.actor(f.lead.id);
   assert.equal(
     (
       await f.service.accept(
         lead,
         submitted.id,
-        { committeeId: '', operationId: 'late', note: '' },
+        { committeeId: '', operationId: 'late', note: '', task: firstTask(now) },
         now,
       )
     ).kind,
@@ -364,4 +365,67 @@ void test('a posted role takes applications even when its committee is closed to
     (await f.service.openCommittees()).map((committee) => committee.id),
     ['media'],
   );
+});
+
+void test('joining a team answers every application waiting for it', async () => {
+  const f = await fixture();
+  const team = { committeeId: 'events', roleSlug: null, roleTitle: null };
+  await f.service.submit(f.applicant.id, role, input, now);
+  await f.service.submit(f.applicant.id, team, input, now);
+  // A direct assignment, with nobody opening the applications.
+  const assigned = await new CommitteeService(f.db).assign({
+    personId: f.applicant.id,
+    committeeId: 'events',
+    role: 'member',
+    actorId: f.lead.id,
+    operationId: 'direct',
+  });
+  assert.ok(assigned.kind === 'ok');
+  assert.deepEqual(
+    (await f.service.forPerson(f.applicant.id)).map((entry) => entry.state),
+    ['accepted', 'accepted'],
+  );
+  assert.deepEqual(await f.service.queue(await f.actor(f.lead.id), now), []);
+});
+
+void test('an application already sent can be accepted after the team pauses', async () => {
+  const f = await fixture();
+  const sent = await f.service.submit(f.applicant.id, role, input, now);
+  assert.ok(sent.kind === 'ok');
+  await f.db
+    .prepare("UPDATE committees SET accepting_members=0,taking_applications=0 WHERE id='events'")
+    .run();
+  const lead = await f.actor(f.lead.id);
+  assert.equal(
+    (
+      await f.service.accept(
+        lead,
+        sent.id,
+        { committeeId: '', operationId: 'paused', note: '', task: firstTask(now) },
+        now,
+      )
+    ).kind,
+    'ok',
+  );
+});
+
+void test('an accepted application shows when their time on the team ended', async () => {
+  const f = await fixture();
+  const sent = await f.service.submit(f.applicant.id, role, input, now);
+  assert.ok(sent.kind === 'ok');
+  const lead = await f.actor(f.lead.id);
+  await f.service.accept(
+    lead,
+    sent.id,
+    { committeeId: '', operationId: 'join', note: '', task: firstTask(now) },
+    now,
+  );
+  assert.equal((await f.service.forPerson(f.applicant.id))[0]?.endedAt, null);
+  const assignment = await f.db
+    .prepare('SELECT id FROM committee_assignments WHERE person_id=?')
+    .bind(f.applicant.id)
+    .first<{ id: string }>();
+  assert.ok(assignment);
+  await new CommitteeService(f.db).endAssignment(assignment.id, 'removed', f.lead.id, 'end');
+  assert.ok((await f.service.forPerson(f.applicant.id))[0]?.endedAt);
 });

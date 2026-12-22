@@ -1,4 +1,5 @@
 import type { Db, SqlValue } from './db';
+import { CURRENT_MEMBERSHIP_VERSION } from './membership-policy';
 
 export interface RollRow {
   personId: string;
@@ -33,7 +34,7 @@ export function eligibleRollContext(context: RollContext, personId: string, emai
   return (
     !person.deletedAt &&
     !person.erasedAt &&
-    (person.version ?? 2) <= 2 &&
+    (person.version ?? CURRENT_MEMBERSHIP_VERSION) <= CURRENT_MEMBERSHIP_VERSION &&
     person.email === email &&
     identity.personId === personId &&
     identity.email?.trim().toLowerCase() === email.trim().toLowerCase() &&

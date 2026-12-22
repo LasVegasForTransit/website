@@ -23,7 +23,6 @@ export interface PermissionTarget {
   committeeId?: string;
   committeeIds?: readonly string[];
   eventId?: string;
-  interestIds?: readonly Interest[];
 }
 export type MutationResult<T> =
   | { kind: 'ok'; value: T }

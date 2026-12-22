@@ -270,7 +270,7 @@ void test('a fresh verified signup can reuse an erased address and still honor a
       ).kind,
       'applied',
     );
-    assert.equal((await f.people.getPerson(person.id))?.membership_status, 'former_member');
+    assert.equal((await f.people.getPerson(person.id))?.membership_status, 'member');
     assert.equal(await f.people.getPerson(f.person.id), null);
   } finally {
     f.db.raw.close();

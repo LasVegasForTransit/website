@@ -13,6 +13,7 @@ import {
 import { completeProviderOperations } from '@lasvegasfortransit/platform-storage/provider-completion';
 import { reconcileDiscordPending } from '../src/discord-runner';
 import { queryBudget } from '@lasvegasfortransit/platform-storage/query-budget';
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 
 const memberRoleId = '333333333333333333';
 const committeeRoleId = '444444444444444444';
@@ -235,11 +236,7 @@ void test('wrong origin and invalid confirmation cannot request cleanup', async 
 
 void test('a former member can disconnect their own Discord without rejoining LVBT', async (t) => {
   const f = await fixture(t);
-  await new PersonService(f.db).withdrawConsent(f.person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.person.id);
   const token = await f.client.formToken(f.input.sessionToken, origin);
   assert.ok(token, 'ending membership must not prevent disconnecting a personal account');
   assert.equal((await f.client.disconnect({ ...f.input, csrfToken: token })).kind, 'pending');

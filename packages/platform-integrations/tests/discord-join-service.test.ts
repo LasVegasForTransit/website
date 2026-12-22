@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { memoryDb, everyStoredText } from '@lasvegasfortransit/platform-storage/test-db';
 import { PersonService } from '@lasvegasfortransit/platform-storage/person-service';
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 
 const user = { id: '222222222222222222', username: 'joining.member', global_name: null };
 const env = {
@@ -150,11 +151,7 @@ void test('withdrawal during token verification prevents the external join', asy
   t.after(() => f.db.raw.close());
   const provider: typeof fetch = async (url, init) => {
     const response = await f.provider(url, init);
-    await f.people.withdrawConsent(f.person.id, {
-      scope: 'newsletter',
-      source: 'member',
-      withdrawnAt: new Date().toISOString(),
-    });
+    await endMembership(f.db, f.person.id);
     return response;
   };
   assert.deepEqual(await f.joinDiscordMember(f.db, env, f.input, { fetch: provider }), {

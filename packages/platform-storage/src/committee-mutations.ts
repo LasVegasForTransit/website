@@ -1,6 +1,8 @@
 import { ulid } from '@lasvegasfortransit/platform-core/ids';
 import type { MutationResult } from '@lasvegasfortransit/platform-core/staff-types';
 import type { Db, Statement, SqlValue } from './db';
+import { notifyMember } from './member-notices';
+import { giveTask, type NewTask } from './volunteer-tasks';
 import { WELCOME_SCOPE } from './welcome-scope';
 import {
   assignment,
@@ -22,8 +24,14 @@ export interface AssignmentMutation {
   fromAccessReview?: true;
   administratorsOnly?: true;
   accessPage?: true;
+  now?: Date;
   /** A trusted server-side condition for assignment from another protected workflow. */
   reviewGuard?: { sql: string; values: SqlValue[] };
+  /**
+   * The waiting application this assignment answers. It was sent while the team or role was
+   * open, so it can still be accepted after the team pauses.
+   */
+  application?: { id: string; note: string; task: NewTask };
 }
 interface MutationContext extends AssignmentMutation {
   payload: string;
@@ -84,7 +92,7 @@ function insertReceipt(db: Db, input: MutationContext): Statement {
       `INSERT INTO staff_operations (operation_id,actor_id,kind,target_id,payload,created_at,before_state)
     SELECT ?,?,?,?,?,?,(SELECT json_object('role',role) FROM committee_assignments WHERE person_id=? AND committee_id=? AND ended_at IS NULL) WHERE ${authority(input).sql} AND ${eligibility.sql}
     ${input.reviewGuard ? ` AND (${input.reviewGuard.sql})` : ''}
-    AND EXISTS(SELECT 1 FROM committees WHERE id=? ${input.kind === 'assign' ? 'AND accepting_members=1' : ''}) AND ${availability} ON CONFLICT(operation_id) DO NOTHING`,
+    AND EXISTS(SELECT 1 FROM committees WHERE id=? ${input.kind === 'assign' && !input.application ? 'AND accepting_members=1' : ''}) AND ${availability} ON CONFLICT(operation_id) DO NOTHING`,
     )
     .bind(
       input.operationId,
@@ -205,6 +213,67 @@ function historyWrites(db: Db, input: MutationContext): Statement[] {
       ),
   ];
 }
+/**
+ * Joining a team answers every application this person has waiting for it: the one being
+ * accepted, a role on the same team, and an ask to join. It runs in the assignment's own batch,
+ * so an application is never accepted without its assignment, or left waiting beside one. The
+ * accepted person gets their first task in the same batch, and one email about all of it.
+ */
+function settleApplications(db: Db, input: MutationContext): Statement[] {
+  if (input.kind !== 'assign') return [];
+  const id = input.application?.id ?? '';
+  const accepted = { sql: FRESH, values: fresh(input) };
+  return [
+    ...(input.application
+      ? [
+          giveTask(db, {
+            id: `${input.operationId}:task`,
+            task: input.application.task,
+            personId: input.personId,
+            committeeId: input.committeeId,
+            applicationId: id,
+            actorId: input.actorId,
+            stamp: input.stamp,
+            when: accepted,
+          }),
+        ]
+      : []),
+    // Recording a team someone already has in Discord or Google is not news to them.
+    // A new lead is not waiting for a first task from a lead.
+    ...(input.fromAccessReview || (input.role === 'lead' && !input.application)
+      ? []
+      : [
+          notifyMember(db, input.personId, {
+            kind: input.application ? 'application_accepted' : 'team_joined',
+            applicationId: input.application?.id ?? null,
+            taskId: input.application ? `${input.operationId}:task` : null,
+            committeeId: input.committeeId,
+            key: `joined:${input.id}`,
+            stamp: input.stamp,
+            when: accepted,
+          }),
+        ]),
+    db
+      .prepare(
+        `UPDATE committee_applications SET state='accepted',committee_id=?,decided_at=?,decided_by=?,
+         decision_note=CASE WHEN id=? THEN ? ELSE '' END,assignment_id=?,updated_at=?
+         WHERE person_id=? AND state='submitted' AND (committee_id=? OR id=?) AND ${FRESH}`,
+      )
+      .bind(
+        input.committeeId,
+        input.stamp,
+        input.actorId,
+        id,
+        input.application?.note ?? '',
+        input.id,
+        input.stamp,
+        input.personId,
+        input.committeeId,
+        id,
+        ...fresh(input),
+      ),
+  ];
+}
 export async function assignmentMutation(
   db: Db,
   mutation: AssignmentMutation,
@@ -222,11 +291,12 @@ export async function assignmentMutation(
       : {}),
     ...(mutation.accessPage ? { source: 'access_page' } : {}),
   });
-  const input = { ...mutation, payload, stamp: new Date().toISOString() };
+  const input = { ...mutation, payload, stamp: (mutation.now ?? new Date()).toISOString() };
   await db.batch([
     insertReceipt(db, input),
     changeAssignment(db, input),
     ...historyWrites(db, input),
+    ...settleApplications(db, input),
     db
       .prepare(
         `UPDATE staff_operations SET applied_at=?,result=(SELECT json_object('id',id,'person_id',person_id,'committee_id',committee_id,

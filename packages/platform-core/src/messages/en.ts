@@ -1,8 +1,13 @@
 import { staffCommon } from './staff-common';
 import { staffPeople } from './staff-people';
 import { staffWelcome } from './staff-welcome';
+import { staffVolunteers } from './staff-volunteers';
 import { staffApplications } from './staff-applications';
+import { applicationAlerts } from './application-alerts';
 import { memberApplications } from './member-applications';
+import { memberNotices } from './member-notices';
+import { memberVolunteering } from './member-volunteering';
+import { publicWork } from './public-work';
 import { staffPaper } from './staff-paper';
 import { staffAccess } from './staff-access';
 import { staffImports } from './staff-imports';
@@ -27,6 +32,7 @@ export const en = {
     ...staffPaper,
     ...staffWelcome,
     ...staffApplications,
+    ...staffVolunteers,
     ...staffImports,
     ...staffAdministrators,
     ...staffParticipation,
@@ -67,13 +73,13 @@ export const en = {
     givenNameError: 'Enter your first name',
     familyNameLabel: 'Last name (optional)',
     phoneLabel: 'Phone number (optional)',
-    phoneHint: 'For questions about your membership.',
-    interestsHeading: 'What are you interested in? (optional)',
-    interestsHint: 'Helps us suggest relevant events and ways to help.',
-    interestEvents: 'Coming to events',
-    interestMeetings: 'Speaking up at public meetings',
-    interestVolunteering: 'Volunteering on a team',
-    interestNews: 'Transit news',
+    phoneHint: 'Your team can use it if you agree to calls or texts below.',
+    contactLabel: memberVolunteering.contactPermission,
+    contactHint: memberVolunteering.contactPermissionHint,
+    interestsHeading: 'What would you like to help with? (optional)',
+    interestsHint: 'These are our teams. You can change this later in your account.',
+    newsletterNote: 'You can turn the newsletter off later and stay a member.',
+    forOpening: 'Join first, then you go straight to “{title}”.',
     discordUsernameLabel: 'Discord username (optional)',
     discordUsernameHint: 'If you already use Discord, this helps us recognize you there.',
     transportHeading: 'What do you own for getting around? (optional)',
@@ -113,10 +119,13 @@ export const en = {
     nextStepsHeading: 'More ways to get involved',
     discordLabel: 'Recommended next step',
     discordHeading: 'Connect your Discord account',
-    discordBody: 'Talk with other members and get your committees’ channels.',
+    discordBody: 'Talk with other members and see your team’s channels.',
     discordAction: 'Connect Discord',
     nextInstagram: 'Follow LVBT on Instagram',
     nextWays: 'Explore ways to help',
+    openingRole:
+      'Tell the team about yourself. It takes about 2 minutes, and we email a code to sign you in.',
+    openingRoleAction: 'Continue your application',
     addressNotPlaced:
       "We couldn't find that address, so we kept only your ZIP code. You can add it later from your account.",
     addressUnavailable:
@@ -133,9 +142,14 @@ export const en = {
   remove: {
     title: 'Unsubscribe from LVBT',
     heading: 'Stop LVBT emails?',
-    body: 'Unsubscribe {email} from LVBT emails and end this membership. You can join again whenever you like.',
-    submit: 'Unsubscribe',
-    done: 'You are unsubscribed from LVBT emails.',
+    body: 'This turns off the newsletter for {email}. You stay an LVBT member and keep any team, role or application.',
+    submit: 'Turn off the newsletter',
+    done: 'The newsletter is off. You are still an LVBT member.',
+    notMeHeading: 'Didn’t join LVBT?',
+    notMeBody:
+      'If someone else entered this address, we can remove it and everything recorded with it.',
+    notMeSubmit: 'This wasn’t me. Remove my details',
+    removed: 'We removed your details, and LVBT will not write to this address.',
     unavailable:
       'We could not unsubscribe you right now. Please try again or email hello@lasvegasfortransit.org.',
     invalid:
@@ -193,16 +207,13 @@ export const en = {
     heading: 'Your account',
     sectionsLabel: 'Account sections',
     detailsNav: 'Details',
-    emailNav: 'Email',
     dataNav: 'Data',
     greetingNamed: 'Hi, {name}.',
-    greeting: 'Hi.',
     member: 'LVBT member',
     memberSince: 'LVBT member since {date}',
-    notOnList: "You're not on LVBT's mailing list right now.",
-    rejoin: 'Rejoin the mailing list',
+    formerMember: 'You are not an LVBT member right now.',
     rejoinConsent:
-      "Rejoining adds you to LVBT's mailing list, which makes you an LVBT member. You can leave at any time.",
+      'Rejoining makes you an LVBT member and turns on the newsletter. You can turn the newsletter off and stay a member.',
     detailsHeading: 'Your details',
     name: 'Name',
     email: 'Email',
@@ -210,9 +221,6 @@ export const en = {
     area: 'Area',
     notGiven: 'Not given',
     change: 'Change',
-    listHeading: 'Mailing list',
-    onList: "You're on LVBT's mailing list.",
-    leave: 'Leave the mailing list',
     dataHeading: 'Your data',
     download: 'Download my data',
     delete: 'Delete my account',
@@ -250,18 +258,12 @@ export const en = {
     emailCodeTitle: 'Check your new email',
     emailCodeBody: "We've sent a 6-digit code to {email}. The code works for 15 minutes.",
     confirm: 'Confirm',
-    leaveTitle: 'Leave the mailing list',
-    leaveBody:
-      "Leaving the mailing list means you'll stop getting LVBT's emails and won't be counted as a member. You can rejoin at any time.",
-    stay: 'Stay on the list',
     updated: {
       name: 'Your name is updated.',
       phone: 'Your phone number is updated.',
       email: 'Your email is updated.',
       area: 'Your area is updated.',
       areaPlaced: 'Your area is updated. We found your area and deleted the address.',
-      left: "You've left the mailing list.",
-      rejoined: "You're back on LVBT's mailing list.",
     },
     dataTitle: 'Your data',
     dataBody:
@@ -289,10 +291,9 @@ export const en = {
     heading: 'Discord',
     join: 'Connect Discord',
     connectHeading: 'Connect Discord',
-    invitation: 'Connect Discord to get member channels and your committees’ channels.',
+    invitation: 'Connect Discord to get member channels and your teams’ channels.',
     description: 'Discord is where LVBT members talk and work together.',
-    syncBody:
-      'Connecting adds you to LVBT’s server with member channels and your committees’ channels.',
+    syncBody: 'Connecting adds you to LVBT’s server with member channels and your teams’ channels.',
     shared: 'LVBT only gets your Discord username and profile name.',
     viewAccess: 'See your Discord access',
     connectedTitle: 'Discord connected',
@@ -304,9 +305,9 @@ export const en = {
     accessMember: 'Member channels',
     accessCommittee: '{name}',
     accessLead: '{name}, including lead channels',
-    accessNoCommittees: 'Join a committee to get its channels',
+    accessNoCommittees: 'Join a team to get its channels',
     startOpen: 'Open Discord',
-    sayHiReason: 'Members there can help you find a committee and your next event.',
+    sayHiReason: 'Members there can help you find a team and your next event.',
     sayHi: 'Say hi in #{name}',
     rules: 'You’re almost in. Open Discord and accept LVBT’s server rules to get started.',
     open: 'Open Discord',
@@ -324,8 +325,7 @@ export const en = {
     contactIfWrong: "Contact {email} if that's wrong.",
     providerUnavailable: "We couldn't reach Discord. Try again in a few minutes.",
     disconnect: 'Disconnect Discord',
-    disconnectBody:
-      'You’ll lose access to member and committee channels, but stay in LVBT’s server.',
+    disconnectBody: 'You’ll lose access to member and team channels, but stay in LVBT’s server.',
     membershipUnchanged: 'Your LVBT membership won’t change.',
     keepConnected: 'Keep connected',
     disconnected: 'Discord disconnected.',
@@ -338,8 +338,7 @@ export const en = {
     reload: 'Reload this page and try again.',
     formExpired: 'This form expired. Return to your account and connect Discord again.',
     commandDescription: 'Confirm your LVBT membership on the website',
-    commandInvitation:
-      'Connect your LVBT account to get member channels and your committees’ channels.',
+    commandInvitation: 'Connect your LVBT account to get member channels and your teams’ channels.',
     commandContinue: 'Connect on lasvegasfortransit.org',
     commandConnected: 'Your Discord is already connected to your LVBT account.',
     commandAccount: 'Open your LVBT account',
@@ -349,6 +348,10 @@ export const en = {
       'Everything LVBT holds about {name}, downloaded {date}. Your details come first, then where each came from, what you agreed to and when, your connected accounts and your recorded activity.',
   },
   applications: memberApplications,
+  notices: memberNotices,
+  applicationAlerts,
+  volunteer: memberVolunteering,
+  openWork: publicWork,
   header: {
     signIn: 'Sign in',
     account: 'Your account',

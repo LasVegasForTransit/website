@@ -3,6 +3,7 @@ import test from 'node:test';
 import { PersonService } from '../src/person-service';
 import { createSession, endSession } from '../src/auth';
 import { memoryDb } from './support/db';
+import { endMembership } from './support/leave';
 const origin = 'https://lasvegasfortransit.org';
 const identity = {
   id: '222222222222222222',
@@ -114,7 +115,7 @@ void test('state cannot be claimed by another session, another origin, or after 
 });
 void test('withdrawal or sign-out while Discord is verifying cannot create a link or queued grant', async () => {
   for (const action of ['withdraw', 'sign_out']) {
-    const { service, session, person, env, people, db } = await fixture();
+    const { service, session, person, env, db } = await fixture();
     const started = await service.begin({ sessionToken: session.token, origin });
     assert.ok(started);
     const claim = await service.claim({
@@ -123,12 +124,7 @@ void test('withdrawal or sign-out while Discord is verifying cannot create a lin
       origin,
     });
     assert.ok(claim);
-    if (action === 'withdraw')
-      await people.withdrawConsent(person.id, {
-        scope: 'newsletter',
-        source: 'member',
-        withdrawnAt: new Date().toISOString(),
-      });
+    if (action === 'withdraw') await endMembership(db, person.id);
     else await endSession(env, session.token);
     assert.equal(await service.complete({ claim, identity }), 'failed');
     assert.equal(
@@ -206,11 +202,7 @@ void test('unknown, nonmember, ambiguous and forbidden-origin sessions cannot be
   });
   assert.equal(await service.begin({ sessionToken: session.token, origin }), null);
   await db.prepare("DELETE FROM identities WHERE platform='discord'").run();
-  await people.withdrawConsent(person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(db, person.id);
   assert.equal(await service.begin({ sessionToken: session.token, origin }), null);
   assert.equal(
     (await db.prepare('SELECT count(*) AS count FROM discord_link_states').first())?.count,
@@ -238,12 +230,7 @@ void test('an invalidated authorization cannot report another record as an accou
       now,
     });
     assert.ok(claim);
-    if (action === 'withdraw')
-      await people.withdrawConsent(person.id, {
-        scope: 'newsletter',
-        source: 'member',
-        withdrawnAt: now.toISOString(),
-      });
+    if (action === 'withdraw') await endMembership(db, person.id);
     else if (action === 'sign_out') await endSession(env, session.token);
     const completed = await service.complete({
       claim,

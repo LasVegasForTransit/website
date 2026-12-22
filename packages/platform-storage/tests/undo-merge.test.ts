@@ -97,8 +97,8 @@ void test('undo preserves a later withdrawal even if the merged consent was alre
     ).kind,
     'ok',
   );
-  assert.equal((await f.people.getPerson(f.merged.id))?.membership_status, 'former_member');
-  assert.equal((await f.people.getPerson(f.survivor.id))?.membership_status, 'former_member');
+  assert.equal((await f.people.getPerson(f.merged.id))?.membership_status, 'member');
+  assert.equal((await f.people.getPerson(f.survivor.id))?.membership_status, 'member');
 });
 
 void test('undo conflicts on changed copied details, ownership or deletion and never recreates removed accounts', async () => {
@@ -275,7 +275,7 @@ void test('undo restores all original row owners, carries later assignment chang
     'stepped_back',
   );
   assert.equal((await f.people.getPerson(f.merged.id))?.membership_status, 'member');
-  assert.equal((await f.people.getPerson(f.survivor.id))?.membership_status, 'former_member');
+  assert.equal((await f.people.getPerson(f.survivor.id))?.membership_status, 'member');
 });
 
 void test('undo rechecks current permission and later changes inside the transaction', async () => {

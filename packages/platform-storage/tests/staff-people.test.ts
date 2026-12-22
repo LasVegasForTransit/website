@@ -5,6 +5,7 @@ import { bootstrapStaffAdmin, loadActor, staffAdminManage } from '../src/staff-r
 import { CommitteeService } from '../src/committees';
 import { linkWorkspaceIdentity } from '../src/workspace-link';
 import { memoryDb } from './support/db';
+import { endMembership } from './support/leave';
 const consent = {
   scope: 'newsletter' as const,
   source: 'join_form' as const,
@@ -79,7 +80,7 @@ void test('rosters page in displayed name order with ties and unnamed email reco
   db.raw.close();
 });
 void test('roster search combines filters, includes null names, escapes literal wildcards, and excludes deleted people', async () => {
-  const { db, people, member, adminActor, searchStaffPeople, committees, admin } = await fixture();
+  const { db, member, adminActor, searchStaffPeople, committees, admin } = await fixture();
   const named = await member('named@example.org', {
     given_name: 'Ana',
     family_name: 'Same',
@@ -120,11 +121,7 @@ void test('roster search combines filters, includes null names, escapes literal 
     (await searchStaffPeople(db, adminActor, { email: ' NAMED@EXAMPLE.ORG ' })).items[0]?.id,
     named.id,
   );
-  await people.withdrawConsent(named.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(db, named.id);
   assert.equal(
     (await searchStaffPeople(db, adminActor, { membershipStatus: 'former_member' })).items[0]?.id,
     named.id,

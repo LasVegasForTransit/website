@@ -28,6 +28,10 @@ const STABLE_FIELDS: Partial<Record<RelatedTable, readonly string[]>> = {
   committee_assignments: ['committee_id', 'started_at', 'assigned_by'],
   person_organization_roles: ['role_id', 'assigned_at', 'assigned_by'],
   consent_records: ['scope', 'given_at', 'source', 'method', 'wording_version', 'created_at'],
+  membership_departures: ['left_at', 'source', 'created_at'],
+  committee_applications: ['role_slug', 'note', 'submitted_at'],
+  volunteer_tasks: ['title', 'due_on', 'assigned_at'],
+  member_preferences: ['team_ids', 'saved_at'],
   workspace_link_operations: ['workspace_subject', 'created_at'],
 };
 function compatibleMovements(

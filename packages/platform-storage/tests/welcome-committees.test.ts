@@ -7,6 +7,7 @@ import { CommitteeService } from '../src/committees';
 import { WelcomeService } from '../src/welcome';
 import { welcomeCommittees } from '../src/welcome-committees';
 import { memoryDb } from './support/db';
+import { endMembership } from './support/leave';
 async function fixture() {
   const db = memoryDb();
   const people = new PersonService(db);
@@ -80,7 +81,9 @@ void test('welcome handoff requires the current claimant and queues one real com
     (await welcomeCommittees(f.db, f.actor, f.person.id)).map((row) => row.id),
     ['events'],
   );
-  assert.deepEqual((await f.welcome.contact(f.actor, f.person.id))?.interests, ['events']);
+  assert.deepEqual((await f.welcome.contact(f.actor, f.person.id))?.interests, [
+    'Events Committee',
+  ]);
   const result = await f.service.assign(input);
   assert.equal(result.kind, 'ok');
   assert.deepEqual(await f.service.assign(input), result);
@@ -104,6 +107,20 @@ void test('welcome handoff requires the current claimant and queues one real com
     0,
   );
   assert.ok(await f.welcome.contact(f.actor, f.person.id));
+  const listed = async () =>
+    (await f.welcome.list(f.actor)).items.some((row) => row.personId === f.person.id);
+  assert.equal(await listed(), true, 'joining a team mid-welcome does not end the welcome');
+  assert.equal(
+    (
+      await f.welcome.complete(f.actor, f.person.id, {
+        operationId: 'finish',
+        method: 'email',
+        note: '',
+      })
+    ).kind,
+    'ok',
+  );
+  assert.equal(await listed(), false);
   f.db.raw.close();
 });
 void test('a welcome claim cannot assign another team or outlive its authority, expiry or membership', async () => {
@@ -125,11 +142,7 @@ void test('a welcome claim cannot assign another team or outlive its authority, 
   f.db.raw.prepare("UPDATE welcome_claims SET expires_at='2000-01-01T00:00:00.000Z'").run();
   assert.equal((await f.service.assign(input)).kind, 'conflict');
   f.db.raw.prepare("UPDATE welcome_claims SET expires_at='2099-01-01T00:00:00.000Z'").run();
-  await f.people.withdrawConsent(f.person.id, {
-    scope: 'newsletter',
-    source: 'account',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(f.db, f.person.id);
   assert.equal((await f.service.assign(input)).kind, 'conflict');
   assert.equal(
     (

@@ -10,6 +10,7 @@ import { STAFF_ADMIN_SCOPE, STAFF_PERSON_SCOPE } from './staff-scope';
 export const EVENT_TYPES = [
   'subscribed',
   'unsubscribed',
+  'left_lvbt',
   'joined',
   'form_response',
   'welcomed',
@@ -20,6 +21,7 @@ export const EVENT_TYPES = [
   'role_changed',
   'check_in_held',
   'task_checkin_response',
+  'task_finished',
   'task_checkin_preference',
   'correction',
   'duplicate_reviewed',
@@ -82,7 +84,7 @@ export interface EngagementCounts {
   attended_last_90_days: number;
   attended_total: number;
   last_engaged_at: string | null;
-  /** The start of the current unbroken newsletter subscription. */
+  /** When the current membership began. Null when it was never recorded. */
   member_since: string | null;
 }
 
@@ -117,10 +119,7 @@ export async function engagementCounts(
          coalesce(sum(type = 'attended' AND occurred_at >= ?2), 0) AS attended_last_90_days,
          coalesce(sum(type = 'attended'), 0) AS attended_total,
          max(occurred_at) AS last_engaged_at,
-         (SELECT min(occurred_at) FROM counted WHERE type = 'subscribed'
-            AND occurred_at > coalesce(
-              (SELECT max(occurred_at) FROM counted WHERE type = 'unsubscribed'), '')
-         ) AS member_since
+         (SELECT since FROM membership_standing WHERE person_id = ?1) AS member_since
        FROM counted`,
     )
     .bind(personId, since, ...(visibility ? [visibility.staffActorId] : []))

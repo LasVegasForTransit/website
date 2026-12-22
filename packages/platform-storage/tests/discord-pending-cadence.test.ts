@@ -7,6 +7,7 @@ import { pendingDiscordOperations } from '../src/discord-pending';
 import { PersonService } from '../src/person-service';
 import { completeProviderOperations } from '../src/provider-completion';
 import { memoryDb, type MemoryDb } from './support/db';
+import { endMembership } from './support/leave';
 
 const guildId = '111111111111111111';
 const discordId = '222222222222222222';
@@ -93,12 +94,7 @@ for (const change of ['withdrawal', 'deletion']) {
   void test(`${change} queues immediate removal despite a recent earlier confirmation`, async (t) => {
     const { db, people, person, now, operationId } = await fixture(t);
     receipt(db, operationId, now);
-    if (change === 'withdrawal')
-      await people.withdrawConsent(person.id, {
-        scope: 'newsletter',
-        source: 'account',
-        withdrawnAt: now.toISOString(),
-      });
+    if (change === 'withdrawal') await endMembership(db, person.id);
     else await people.deletePerson(person.id);
     const selected = await pendingDiscordOperations(db, new Date(now.getTime() + 60_000), 1);
     assert.equal(selected.length, 1);

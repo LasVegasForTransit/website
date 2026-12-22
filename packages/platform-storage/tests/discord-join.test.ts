@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { memoryDb } from './support/db';
 import { PersonService } from '../src/person-service';
+import { endMembership } from './support/leave';
 
 const discordId = '222222222222222222';
 async function fixture() {
@@ -35,11 +36,7 @@ void test('only a current member with exactly one verified Discord link can join
     await item.discordJoinIsCurrent(item.db, { ...item.target, discordId: '333333333333333333' }),
     false,
   );
-  await item.people.withdrawConsent(item.person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(item.db, item.person.id);
   assert.equal(await item.discordJoinIsCurrent(item.db, item.target), false);
 });
 
@@ -104,11 +101,7 @@ void test('joining queues fresh work after an earlier reconciliation already com
 void test('a member who withdraws after joining cannot receive queued access work', async (t) => {
   const item = await fixture();
   t.after(() => item.db.raw.close());
-  await item.people.withdrawConsent(item.person.id, {
-    scope: 'newsletter',
-    source: 'member',
-    withdrawnAt: new Date().toISOString(),
-  });
+  await endMembership(item.db, item.person.id);
   assert.equal(
     await item.queueDiscordJoin(item.db, {
       ...item.target,

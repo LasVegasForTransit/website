@@ -1,0 +1,57 @@
+// Volunteer roles and projects on the public website. Each has its own page.
+export const publicWork = {
+  title: { role: 'Volunteer roles', project: 'Volunteer projects' },
+  choiceBody: {
+    role: 'Ongoing positions, for a few hours a week.',
+    project: 'Work with an end date, with a team or on your own.',
+  },
+  intro: {
+    role: 'A role is an ongoing position, for a few hours a week.',
+    project: 'A project has an end date. Some you do with a team, and some on your own.',
+  },
+  count: {
+    role: { one: '{count} open role', other: '{count} open roles' },
+    project: { one: '{count} open project', other: '{count} open projects' },
+  },
+  none: {
+    role: 'No roles are open right now.',
+    project: 'No projects need people right now.',
+  },
+  /** The kinds of work projects are grouped by. */
+  workType: {
+    events: 'Events and outreach',
+    research: 'Research and policy',
+    writing: 'Writing and media',
+    design: 'Design',
+    technology: 'Technology',
+    fundraising: 'Fundraising',
+  },
+  searchLabel: 'Search projects',
+  search: 'Search',
+  noMatch: 'No projects match “{query}”.',
+  seeAll: 'See all projects',
+  matches: {
+    one: '{count} project matches “{query}”.',
+    other: '{count} projects match “{query}”.',
+  },
+  others: 'Other ways to help',
+  unavailable: 'We couldn’t load the list just now. Refresh the page, or email us and we’ll help.',
+  time: { role: 'Hours', project: 'Time and length' },
+  team: 'Team',
+  closes: 'Apply by',
+  reply: 'Reply',
+  replyValue: 'Within 3 days',
+  howHeading: 'What happens next',
+  applyStep: 'You apply',
+  applyStepBody: 'It takes about 2 minutes. If you’re new, you join LVBT first. It’s free.',
+  replyStep: 'You hear back within 3 days',
+  replyStepBody: 'The contact replies by email or asks you a question.',
+  firstStep: 'You get your first task',
+  firstStepBody: 'It has a finish date and someone to ask.',
+  apply: { role: 'Apply for this role', project: 'Apply for this project' },
+  already: 'Already a member?',
+  signIn: 'Sign in',
+  closed: 'This is closed.',
+  closedOn: 'It closed on {date}.',
+  openNow: { role: 'See open roles', project: 'See open projects' },
+};

@@ -4,6 +4,7 @@ import { mergeFixture } from './support/merge-fixture';
 import { loadActor } from '../src/staff-roles';
 import { can } from '@lasvegasfortransit/platform-core/permissions';
 import type { Db } from '../src/db';
+import { endMembership } from './support/leave';
 
 async function api() {
   const loaded = await import('../src/organization-roles').catch(() => null);
@@ -147,11 +148,7 @@ void test('organization role mutations validate names and recheck administrator 
   const racing: Db = {
     prepare: (sql) => f.db.prepare(sql),
     batch: async (statements) => {
-      await f.people.withdrawConsent(f.admin.id, {
-        scope: 'newsletter',
-        source: 'account',
-        withdrawnAt: new Date().toISOString(),
-      });
+      await endMembership(f.db, f.admin.id);
       return f.db.batch(statements);
     },
   };

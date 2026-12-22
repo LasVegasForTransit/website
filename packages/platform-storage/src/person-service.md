@@ -40,7 +40,7 @@ For combining and splitting records, see
 | `updateFields(id, { source, fields, allowClear })`                             | Changes source-owned fields. Skips empty values unless `allowClear` permits clearing them.                                                                                                                      |
 | `recordConsent(id, { scope, source, method, wordingVersion, givenAt, renew })` | Records evidence and recalculates membership. Ordinary intake reuses an active preference; an explicit account checkbox can renew it with separate evidence. A withdrawal wins over older or same-time consent. |
 | `recordImportedNewsletterConsent(id, evidence)`                                | Records historical consent with its provider identity, original time and import run. Repeated imports are safe. Conflicts and unresolved duplicates require staff review.                                       |
-| `withdrawConsent(id, { scope, source, withdrawnAt })`                          | Withdraws consent for this scope and recalculates membership.                                                                                                                                                   |
+| `withdrawConsent(id, { scope, source, withdrawnAt })`                          | Withdraws consent for this scope. Membership stays; see Leaving.                                                                                                                                                |
 | `recordEngagement(id, { type, occurredAt, source, reference, details })`       | Records an activity once for the same person, type, source and reference.                                                                                                                                       |
 | `linkIdentity(id, { platform, externalId, externalEmail, linkMethod })`        | Links the person's account on another platform.                                                                                                                                                                 |
 | `setRegion(id, regionId, source)`                                              | Applies the region-source rules described below.                                                                                                                                                                |
@@ -49,6 +49,19 @@ For combining and splitting records, see
 Region sources normally rank `staff`, `address`, `member_choice`, then `zip`. An address or the
 member's own choice can replace a staff value. For example, `allowClear` lets a member remove a
 phone number; an empty imported phone value must not erase it.
+
+## Leaving
+
+Membership and the newsletter are separate. `membership_standing` decides who is a member. Someone
+who turns off the newsletter stays a member and keeps their teams, roles and applications. Someone
+stops being a member only when `leaveLvbt` in `departures.ts` records a departure. That one
+transaction also ends their teams, roles, staff access, waiting applications and permissions, and
+queues an email to each team's leads. The only administrator cannot leave until there is another
+one. A newsletter withdrawal recorded before membership rule 3 still means the person left, because
+that is what they were told then.
+
+Joining still records newsletter consent, so a later consent is also how someone rejoins. Rejoining
+does not restore lead or administrator access.
 
 ## Field ownership
 
@@ -124,20 +137,21 @@ mistaken event's ID, and the counts then leave the mistaken event out.
 
 The event types are `subscribed`, `unsubscribed`, `joined`, `form_response`, `welcomed`, `rsvp`,
 `attended`, `donated`, `volunteer_shift`, `role_changed`, `check_in_held`, `correction` and
-`duplicate_reviewed`. A form response without newsletter consent uses `form_response`; it does not
-record an LVBT join. Adding a type is a code change in `engagement.ts`.
+`duplicate_reviewed`. `left_lvbt` records a departure and `task_finished` a confirmed volunteer
+task. A form response without newsletter consent uses `form_response`; it does not record an LVBT
+join. Adding a type is a code change in `engagement.ts`.
 
 Other features read these counts instead of keeping their own tallies. They are worked out from the
 log whenever they are asked for:
 
-| Count                   | Meaning                                                      |
-| ----------------------- | ------------------------------------------------------------ |
-| `first_attended_at`     | When the person first attended an event                      |
-| `last_attended_at`      | When they last attended                                      |
-| `attended_last_90_days` | How many events they attended in the last 90 days            |
-| `attended_total`        | How many events they have attended                           |
-| `last_engaged_at`       | Their most recent event of any kind                          |
-| `member_since`          | The start of their current, unbroken newsletter subscription |
+| Count                   | Meaning                                           |
+| ----------------------- | ------------------------------------------------- |
+| `first_attended_at`     | When the person first attended an event           |
+| `last_attended_at`      | When they last attended                           |
+| `attended_last_90_days` | How many events they attended in the last 90 days |
+| `attended_total`        | How many events they have attended                |
+| `last_engaged_at`       | Their most recent event of any kind               |
+| `member_since`          | When their current membership began               |
 
 ## Changelog
 

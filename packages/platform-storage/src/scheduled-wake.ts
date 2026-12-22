@@ -1,7 +1,8 @@
 import type { Db } from './db';
 import { memberPrivacySchedule, nextMemberPrivacyTime } from './member-privacy-schedule';
 
-export type ScheduledGroup = 'providers' | 'profiles' | 'inactive' | 'records';
+export type ScheduledGroup =
+  'providers' | 'profiles' | 'inactive' | 'records' | 'notices' | 'alerts';
 export interface ScheduledSignal {
   name: ScheduledGroup;
   revision: number;
@@ -16,16 +17,41 @@ export interface ProviderSchedule {
 export function nextScheduledHour(now: Date): string {
   return new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000 + 3_600_000).toISOString();
 }
-/** The table contains exactly four rows; configuration changes also wake dormant work. */
-export async function dueScheduledSignals(db: Db, now: Date, configuration: string) {
+/**
+ * The table contains exactly four rows; configuration changes also wake dormant work. Volunteer
+ * emails and Discord alerts keep their own due times, so `notices` and `alerts` have no row and
+ * nothing to acknowledge.
+ */
+export async function dueScheduledSignals(
+  db: Db,
+  now: Date,
+  configuration: string,
+  can: { email?: boolean; alert?: boolean } = {},
+) {
+  const stamp = now.toISOString();
   return (
     await db
       .prepare(
         `SELECT name,revision,configuration FROM scheduled_work_signals
-        WHERE next_run_at<=? UNION SELECT name,revision,configuration FROM scheduled_work_signals
-        WHERE configuration<>?`,
+        WHERE next_run_at<=? OR configuration<>? UNION ALL SELECT 'notices',1,? WHERE ? AND
+          (EXISTS(SELECT 1 FROM member_notices WHERE state='queued' AND next_attempt_at<=?)
+          OR EXISTS(SELECT 1 FROM member_notices WHERE state='sending' AND next_attempt_at<=?))
+        UNION ALL SELECT 'alerts',1,? WHERE ? AND
+          (EXISTS(SELECT 1 FROM application_alerts WHERE state='queued' AND next_attempt_at<=?)
+          OR EXISTS(SELECT 1 FROM application_alerts WHERE state='sending' AND next_attempt_at<=?))`,
       )
-      .bind(now.toISOString(), configuration)
+      .bind(
+        stamp,
+        configuration,
+        configuration,
+        Number(!!can.email),
+        stamp,
+        stamp,
+        configuration,
+        Number(!!can.alert),
+        stamp,
+        stamp,
+      )
       .all<ScheduledSignal>()
   ).results;
 }

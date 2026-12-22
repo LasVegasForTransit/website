@@ -4,6 +4,7 @@ import { ulid } from '@lasvegasfortransit/platform-core/ids';
 import { PersonService } from '../src/person-service';
 import { enqueueOperation } from '../src/outbox';
 import { memoryDb } from './support/db';
+import { endMembership } from './support/leave';
 
 async function fixture() {
   const loaded = await import('../src/discord-drift').catch(() => null);
@@ -78,11 +79,7 @@ void test('membership changed after scan selection keeps only the newer authorit
   const changed = {
     ...db,
     batch: async (statements: Parameters<typeof db.batch>[0]) => {
-      await people.withdrawConsent(person.id, {
-        scope: 'newsletter',
-        source: 'member',
-        withdrawnAt: now.toISOString(),
-      });
+      await endMembership(db, person.id);
       return await db.batch(statements);
     },
   };

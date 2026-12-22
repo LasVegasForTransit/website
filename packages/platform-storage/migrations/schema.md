@@ -1110,3 +1110,31 @@ reconciliation for every person with a connected Discord account. `people.discor
 the member's choice to show their region on Discord. It defaults to shown, and changing it or the
 person's region queues a reconciliation for that person only. Committee and region roles share one
 registry, so a role connected to a region cannot be chosen for a committee and the reverse.
+
+Migration `0069_membership_departures.sql` separates leaving LVBT from turning off the newsletter.
+`membership_departures` records when someone left. The view `membership_standing` is the one place
+that decides who is a member and since when; triggers copy its answer to `people`. It installs
+membership rule 3. Withdrawals from before the rule took effect keep their old meaning, so running
+the migration changes nobody's membership.
+
+Migration `0070_openings.sql` adds `openings`, the roles and projects that the website, member
+accounts and staff portal share. The service checks that a listing has everything people need before
+it opens, and `slug` never changes once saved. It copies in the four roles that were website files,
+with their addresses. `work_type` is the kind of work the website groups projects by. A project can
+have no team, so the same migration copies `committee_applications` into a table that lets an
+accepted application have no assignment.
+
+Migration `0071_volunteer_tasks.sql` adds `volunteer_tasks` (one piece of work a lead gave one
+person), `application_messages` (questions and answers on an application), `member_preferences`
+(each saved choice of teams and free hours; the newest counts) and `member_notices` (the email
+queue). Leaving a team or LVBT releases unfinished tasks. A notice's `dedupe_key` keeps one event
+from writing to the same person twice. `committees` gains the next meeting and `instant_join_until`.
+Erasing a person deletes these records.
+
+Migration `0072_volunteer_journeys.sql` adds the view `volunteer_journeys`: each member's stage, the
+one next step and when it is due. Both portals read it, so they cannot disagree.
+
+Migration `0073_application_alerts.sql` adds `application_alert_settings`, one row while Discord
+alerts are on with the server, channel and who to ping, and `application_alerts`, one queued alert
+per application. Deleting an application deletes its alert, and erasing the pinged person clears the
+ping.

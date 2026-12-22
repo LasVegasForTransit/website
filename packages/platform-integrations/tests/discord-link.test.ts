@@ -3,6 +3,7 @@ import test from 'node:test';
 import { everyStoredText } from '@lasvegasfortransit/platform-storage/test-db';
 import { createSession } from '@lasvegasfortransit/platform-storage/auth';
 import { origin, user, bearer, refresh, fixture } from './support/discord-link';
+import { endMembership } from '@lasvegasfortransit/platform-storage/test-leave';
 void test('OAuth requests joining permission and hands a verified link to private jobs without storing tokens', async () => {
   const { client, session, csrf, db, calls, joins, env, person } = await fixture();
   const started = await client.start({ sessionToken: session.token, origin, csrfToken: csrf });
@@ -158,11 +159,7 @@ void test('withdrawal during account verification cannot authorize a role grant'
         scope: 'identify guilds.join',
         expires_in: 600,
       });
-    await item.people.withdrawConsent(item.person.id, {
-      scope: 'newsletter',
-      source: 'member',
-      withdrawnAt: new Date().toISOString(),
-    });
+    await endMembership(item.db, item.person.id);
     return Response.json(user);
   });
   const started = await item.client.start({

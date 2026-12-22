@@ -59,7 +59,8 @@ void test('roster shows current committees and account linkage, and rechecks vie
       committees: [{ id: 'events', name: 'Events Committee' }],
       discordConnected: true,
       discordInServer: null,
-      welcome: { claimedBy: null, claimedByName: null },
+      // On a team already, so nobody needs to welcome them.
+      welcome: null,
     });
     await committees.endAssignment(first.value.id, 'stepped_back', admin.id, 'end');
     assert.deepEqual(
