@@ -40,7 +40,7 @@ function jobPostingScript(opening: Opening, url: string): string {
   return `<script type="application/ld+json">${json}</script>`;
 }
 
-/** The page's own frame with a way to reach us, when the listing can't be read. */
+/** Only the message and a way to reach us, when the listing can't be read. */
 function notLoaded(template: Response): Response {
   return finish(
     new HTMLRewriter()
@@ -49,6 +49,11 @@ function notLoaded(template: Response): Response {
         '[data-slot="summary"]',
         showHtml(html`${t('openWork.notLoadedBody')} ${emailLink(site.email.general)}`),
       )
+      .on('[data-listing-part]', {
+        element(element) {
+          element.remove();
+        },
+      })
       .transform(template),
     503,
   );
