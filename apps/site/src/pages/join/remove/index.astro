@@ -1,8 +1,8 @@
 ---
-// The "Not you? Remove this email" page. Opening the link only shows a
-// button, because email security scanners open links on their own; pressing
-// it removes the email. Served through functions/join/remove/index.ts.
+// The unsubscribe page. Opening the link only shows buttons, because email security scanners open
+// links on their own. Unsubscribing turns off the newsletter and nothing else. Served through functions/join/remove/index.ts.
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Button from '../../../components/app/Button.astro';
 import { t } from '@lasvegasfortransit/platform-core/messages';
 ---
 
@@ -12,15 +12,22 @@ import { t } from '@lasvegasfortransit/platform-core/messages';
       <h1 class="text-headline-lg" data-slot="heading">{t('remove.heading')}</h1>
       <p class="lede mt-4" data-slot="body" hidden></p>
       <p class="lede mt-4" data-slot="result" hidden role="status"></p>
-      <form method="post" action="/join/remove/" data-slot="remove-form" hidden class="mt-8">
-        <input type="hidden" name="token" value="" data-slot="token" />
-        <button
-          type="submit"
-          class="press inline-flex items-center gap-1.5 bg-on-surface text-surface px-6 py-3 font-bold hover:bg-primary hover:text-on-primary focus-visible:bg-primary focus-visible:text-on-primary"
-        >
-          {t('remove.submit')}
-        </button>
-      </form>
+      <div data-slot="remove-form" hidden>
+        <form method="post" action="/join/remove/" class="mt-8">
+          <input type="hidden" name="token" value="" data-slot="token" />
+          <Button>{t('remove.submit')}</Button>
+        </form>
+        <section class="mt-14">
+          <h2 class="text-title-lg">{t('remove.notMeHeading')}</h2>
+          <p class="mt-3">{t('remove.notMeBody')}</p>
+          <form method="post" action="/join/remove/" class="mt-5">
+            <input type="hidden" name="token" value="" data-slot="token" />
+            <Button variant="secondary" name="action" value="remove"
+              >{t('remove.notMeSubmit')}</Button
+            >
+          </form>
+        </section>
+      </div>
     </div>
   </section>
 </BaseLayout>

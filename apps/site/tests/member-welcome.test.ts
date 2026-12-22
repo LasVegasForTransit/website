@@ -5,6 +5,7 @@ import {
   memberWelcomeEmail,
   welcomeAction,
 } from '../platform/member-welcome';
+import { t } from '@lasvegasfortransit/platform-core/messages';
 import { memoryDb } from '@lasvegasfortransit/platform-storage/test-db';
 
 void test('configured campaigns are timely and skip their own referrals', async () => {
@@ -70,7 +71,7 @@ void test('welcome email escapes the name and keeps actions available with image
   assert.match(email.html, /Welcome to LVBT, &lt;Alex&gt;!/);
   assert.doesNotMatch(email.html, /Welcome to LVBT, <Alex>!/);
   assert.match(email.html, /https:\/\/lasvegasfortransit\.org\/email\/discord-icon\.png/);
-  assert.match(email.html, /Unsubscribe from LVBT/);
+  assert.match(email.html, /Unsubscribe from the newsletter/);
   assert.match(email.text, /join\/remove\/\?token=signed/);
 });
 
@@ -90,7 +91,6 @@ void test('welcome email sends people to connect Discord with the same words as 
     email.text,
     /Connect Discord: https:\/\/lasvegasfortransit\.org\/account\/discord\//,
   );
-  for (const body of [email.html, email.text])
-    assert.ok(body.includes('Talk with other members and get your committees’ channels.'));
+  for (const body of [email.html, email.text]) assert.ok(body.includes(t('welcome.discordBody')));
   assert.match(email.text, /join\/remove\/\?token=signed/);
 });

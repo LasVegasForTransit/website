@@ -1,0 +1,27 @@
+---
+// Says what ends before someone leaves a team. Filled by functions/account/leave/team/index.ts.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { buttonClass, linkClass } from '../../../components/app/styles';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+---
+
+<BaseLayout title={t('volunteer.leave.confirmTeam')} noindex>
+  <section class="container-page pt-12 pb-16 md:pt-16 md:pb-24">
+    <div class="max-w-3xl">
+      <p><a href="/account/" class={linkClass}>{t('account.back')}</a></p>
+      <h1 class="text-headline-lg mt-6" data-slot="heading">{t('volunteer.leave.confirmTeam')}</h1>
+      <ul class="mt-8 max-w-prose list-disc space-y-3 pl-5" data-slot="effects"></ul>
+      <form
+        method="post"
+        action="/account/leave/team/"
+        class="mt-10 flex flex-wrap items-center gap-6"
+      >
+        <input type="hidden" name="team" value="" />
+        <button type="submit" class={buttonClass.destructive}
+          >{t('volunteer.leave.confirmTeam')}</button
+        >
+        <a href="/account/" class={linkClass}>{t('volunteer.leave.stay')}</a>
+      </form>
+    </div>
+  </section>
+</BaseLayout>

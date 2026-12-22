@@ -237,27 +237,6 @@ const glossary = defineCollection({
   }),
 });
 
-const roles = defineCollection({
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/roles' }),
-  schema: z.object({
-    title: z.string(),
-    summary: z.string(),
-    commitment: z.string(),
-    team: z.string().optional(),
-    // The portal committee an accepted applicant joins (a `committees.id`).
-    // Leave it out when an administrator should choose the team on acceptance.
-    committee: z
-      .string()
-      .regex(/^[a-z0-9-]+$/)
-      .optional(),
-    order: z.number().optional(),
-    // Required by Google's JobPosting structured-data guide. Set to the date
-    // the posting was actually added to the repo (verified via git/GitHub
-    // history), not a placeholder.
-    datePosted: z.coerce.date(),
-  }),
-});
-
 // Cards for the home page's "Take part" panel. showFrom and showUntil make a
 // card appear and expire on its own; see src/lib/featured.ts.
 const features = defineCollection({
@@ -308,6 +287,5 @@ export const collections = {
   initiatives,
   pages,
   glossary,
-  roles,
   letters,
 };

@@ -3,7 +3,18 @@
 // /account: everything LVBT holds about the signed-in member, with a way to
 // change each part. Sends a signed-out visitor to sign in and back.
 
-import { accountView } from '../../platform/account';
+import { accountHome, type Volunteering } from '../../platform/account-home';
+import { showHtml } from '../../platform/html';
+import {
+  contactName,
+  contactRows,
+  finishedTasks,
+  interestSummary,
+  nextStepCard,
+  progress,
+  teamCards,
+  workLists,
+} from '../../platform/volunteer-page';
 import { formatPhone } from '@lasvegasfortransit/platform-core/join-form';
 import { formatDate, formatFullDate, t } from '@lasvegasfortransit/platform-core/messages';
 import { show, showEmailText, showText } from '../join/_page';
@@ -13,11 +24,7 @@ import { discordLinkConfigured } from '@lasvegasfortransit/platform-integrations
 import { DiscordLinkService } from '@lasvegasfortransit/platform-storage/discord-link';
 import { SESSION_COOKIE, readCookie } from '@lasvegasfortransit/platform-core/web-auth';
 import { fillDiscordProfile } from '../../platform/discord-profile-page';
-import { applicationTitle, fillGetInvolved, replyDue } from '../../platform/get-involved-page';
-import {
-  CommitteeApplicationService,
-  type MemberApplication,
-} from '@lasvegasfortransit/platform-storage/committee-applications';
+import { applicationTitle, fillGetInvolved } from '../../platform/get-involved-page';
 import { discordRegionVisibility } from '@lasvegasfortransit/platform-storage/discord-region';
 
 // The notices a redirect can leave for this page, by the id in the cookie.
@@ -31,8 +38,19 @@ const NOTICES: Record<string, () => string> = {
   email: () => t('account.updated.email'),
   area: () => t('account.updated.area'),
   area_placed: () => t('account.updated.areaPlaced'),
-  left: () => t('account.updated.left'),
-  rejoined: () => t('account.updated.rejoined'),
+  newsletter_off: () => t('volunteer.updated.newsletterOff'),
+  newsletter_on: () => t('volunteer.updated.newsletterOn'),
+  calls_on: () => t('volunteer.updated.callsOn'),
+  calls_off: () => t('volunteer.updated.callsOff'),
+  left_team: () => t('volunteer.updated.leftTeamPlain'),
+  left_lvbt: () => t('volunteer.updated.leftLvbt'),
+  rejoined: () => t('volunteer.updated.rejoined'),
+  interests: () => t('volunteer.updated.interests'),
+  answered: () => t('volunteer.updated.answeredPlain'),
+  task_sent: () => t('volunteer.updated.taskSent'),
+  task_given_back: () => t('volunteer.updated.taskGivenBack'),
+  team_joined: () => t('volunteer.updated.joinedTeam'),
+  team_join_closed: () => t('volunteer.updated.joinClosed'),
   unavailable: () => t('account.unavailable'),
   application_duplicate: () => t('applications.duplicate'),
   application_on_team: () => t('applications.alreadyOnTeam'),
@@ -43,12 +61,15 @@ const NOTICES: Record<string, () => string> = {
 };
 
 /** The notice text. "Sent" and "Withdrawn" name the application they are about. */
-function noticeText(key: string | null, applications: MemberApplication[]): string | undefined {
+function noticeText(key: string | null, volunteering: Volunteering | null): string | undefined {
+  const applications = volunteering?.applications ?? [];
   if (key === 'application_sent') {
     // The application just sent is the newest waiting one.
     const latest = applications.find((entry) => entry.state === 'submitted');
+    const named = latest && latest.id === volunteering?.journey.applicationId;
     return t('applications.sent', {
-      due: latest ? formatDate(replyDue(latest.submittedAt)) : '',
+      contact: named ? contactName(volunteering.contact) : t('applications.sentLead'),
+      due: latest ? formatDate(new Date(latest.replyBy)) : '',
     });
   }
   if (key === 'application_withdrawn') {
@@ -72,11 +93,43 @@ function withRegionSharing(
   return `${text} ${regionVisible ? t('discord.regionConnected') : t('discord.regionHidden')}`;
 }
 
+function fillVolunteering(
+  rewriter: HTMLRewriter,
+  data: Volunteering,
+  discordConnected: boolean,
+): HTMLRewriter {
+  let filled = fillGetInvolved(rewriter, {
+    applications: data.applications,
+    committees: data.committees,
+    onCommittees: new Set(data.teams.map((team) => team.committeeId)),
+    instant: data.instant,
+  })
+    .on('[data-slot="volunteering"], [data-slot="volunteering-nav"]', show())
+    .on('[data-slot="next-step"]', showHtml(nextStepCard(data)))
+    .on('[data-slot="progress"]', showHtml(progress(data)))
+    .on('[data-slot="open-work-list"]', showHtml(workLists(data)))
+    .on('[data-slot="interest-summary"]', showHtml(interestSummary(data)));
+  if (data.committees.length > 0) filled = filled.on('[data-slot="teams"]', show());
+  if (data.applications.length > 0)
+    filled = filled.on('[data-slot="applications"], [data-slot="applications-nav"]', show());
+  if (data.teams.length > 0)
+    filled = filled
+      .on('[data-slot="team"], [data-slot="team-nav"]', show())
+      .on('[data-slot="team-cards"]', showHtml(teamCards(data, discordConnected)));
+  const finished = finishedTasks(data);
+  if (finished)
+    filled = filled
+      .on('[data-slot="finished-tasks"]', show())
+      .on('[data-slot="finished-tasks-body"]', showHtml(finished));
+  return filled;
+}
+
 export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request }) => {
   const signed = await signedIn(env, request);
   if (signed instanceof Response) return signed;
-  const view = await accountView(signed.env.PLATFORM_DB, signed.person.id);
-  if (!view) return new Response(null, { status: 303, headers: { Location: '/sign-in/' } });
+  const home = await accountHome(signed.env.PLATFORM_DB, signed.person.id);
+  if (!home) return new Response(null, { status: 303, headers: { Location: '/sign-in/' } });
+  const { view, volunteering } = home;
   const { person } = view;
   const notice = takeNotice(request);
   const name = [person.given_name, person.family_name].filter(Boolean).join(' ');
@@ -85,28 +138,19 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
     : null;
   const discord =
     person.membership_status === 'member' || connectedDiscord?.linked ? connectedDiscord : null;
-  const applications = new CommitteeApplicationService(signed.env.PLATFORM_DB);
-  const getInvolved =
-    person.membership_status === 'member'
-      ? {
-          applications: await applications.forPerson(signed.person.id),
-          committees: await applications.openCommittees(),
-          onCommittees: await applications.memberCommittees(signed.person.id),
-        }
-      : null;
   const regionVisible = discord
     ? await discordRegionVisibility(signed.env, readCookie(request, SESSION_COOKIE) ?? '')
     : null;
-  const text = withRegionSharing(
-    noticeText(notice.key, getInvolved?.applications ?? []),
-    notice.key,
-    regionVisible,
-  );
+  const text = withRegionSharing(noticeText(notice.key, volunteering), notice.key, regionVisible);
 
   return accountPage(env, request, '/account/', {
     fill: (rewriter) => {
       let filled = fillDiscordProfile(rewriter, discord, regionVisible);
-      if (getInvolved) filled = fillGetInvolved(filled, getInvolved);
+      if (volunteering)
+        filled = fillVolunteering(filled, volunteering, Boolean(connectedDiscord?.linked)).on(
+          '[data-slot="contact-rows"]',
+          showHtml(contactRows(home)),
+        );
       if (person.membership_status !== 'member')
         filled = filled.on('[data-slot="discord-manage"]', {
           element(element) {
@@ -125,7 +169,7 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
         filled = filled.on('[data-slot="phone"]', showText(formatPhone(person.phone)));
       }
       if (view.area) filled = filled.on('[data-slot="area"]', showText(view.area));
-      if (view.onMailingList) {
+      if (volunteering) {
         filled = filled
           .on(
             '[data-slot="member-since"]',
@@ -135,8 +179,7 @@ export const onRequestGet: PagesFunction<SignInPagesEnv> = async ({ env, request
                 : t('account.member'),
             ),
           )
-          .on('[data-slot="mailing-list"]', show());
-        filled = filled.on('[data-slot="member-check"]', show());
+          .on('[data-slot="member-check"]', show());
       } else {
         filled = filled
           .on('[data-slot="rejoin"]', show())

@@ -1,0 +1,11 @@
+---
+// Roles, projects and teams a member can take on. Filled by functions/account/index.ts.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+---
+
+<h2 class="text-title-lg">{t('volunteer.workHeading')}</h2>
+<div data-slot="open-work-list"></div>
+<div data-slot="teams" hidden>
+  <h3 class="mt-10 text-title-md">{t('applications.teamsHeading')}</h3>
+  <ul class="mt-4 border-b border-on-surface/15" data-slot="teams-list"></ul>
+</div>

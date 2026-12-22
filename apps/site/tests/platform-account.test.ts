@@ -4,8 +4,8 @@ import test from 'node:test';
 import {
   accountView,
   confirmEmailChange,
-  leaveMailingList,
-  rejoinMailingList,
+  turnOffNewsletter,
+  turnOnNewsletter,
   startEmailChange,
   updateArea,
   updatePhone,
@@ -15,6 +15,7 @@ import { deleteAccount, exportData, sendDeleteCode } from '../platform/account-d
 import { createSession, readSession } from '@lasvegasfortransit/platform-storage/auth';
 import type { GeocodeResult } from '@lasvegasfortransit/platform-integrations/census';
 import { PersonService } from '@lasvegasfortransit/platform-storage/person-service';
+import { leaveLvbt } from '@lasvegasfortransit/platform-storage/departures';
 import { loadNewsletterPlan } from '@lasvegasfortransit/platform-storage/newsletter-sync-store';
 import {
   everyStoredText,
@@ -86,12 +87,12 @@ function codeFrom(subject: string | undefined): string {
   return /^(\d{6})/.exec(subject ?? '')?.[1] ?? '';
 }
 
-void test('the account shows membership, details and the mailing list', async () => {
+void test('the account shows membership, details and the newsletter', async () => {
   const db = memoryDb();
   const person = await member(db);
   const view = await accountView(db, person.id);
   assert.ok(view);
-  assert.equal(view.onMailingList, true);
+  assert.equal(view.newsletterOn, true);
   assert.ok(view.memberSince);
   assert.equal(view.person.phone, '+17025550123');
 });
@@ -201,7 +202,7 @@ void test('leaving makes a former member, and rejoining records a new consent', 
   );
   const db = memoryDb();
   const person = await member(db);
-  assert.equal(await leaveMailingList(env(db), person.id), 'left');
+  assert.equal(await leaveLvbt(db, person.id), 'left');
   assert.equal(
     (await new PersonService(db).getPerson(person.id))?.membership_status,
     'former_member',
@@ -214,7 +215,7 @@ void test('leaving makes a former member, and rejoining records a new consent', 
 
   // Separate user actions have distinct timestamps; an exact tie favors withdrawal.
   await new Promise((resolve) => setTimeout(resolve, 2));
-  assert.equal(await rejoinMailingList(env(db), person), 'rejoined');
+  assert.equal(await turnOnNewsletter(env(db), person), true);
   assert.equal((await new PersonService(db).getPerson(person.id))?.membership_status, 'member');
   const sources = db.raw
     .prepare('SELECT source FROM consent_records WHERE withdrawn_at IS NULL')
@@ -226,7 +227,7 @@ void test('leaving makes a former member, and rejoining records a new consent', 
   assert.equal(upstream.mock.callCount(), 0);
 });
 
-void test('leaving records withdrawal and retry work even when the mailing provider fails', async () => {
+void test('turning off the newsletter keeps membership and queues the change even when the mailing provider fails', async () => {
   for (const failure of ['rejected', 'network', 'missing_config']) {
     const db = memoryDb();
     const person = await member(db);
@@ -242,23 +243,20 @@ void test('leaving records withdrawal and retry work even when the mailing provi
     const originalFetch = globalThis.fetch;
     try {
       globalThis.fetch = fetcher;
-      assert.equal(await leaveMailingList(config, person.id), 'left');
+      assert.equal(await turnOffNewsletter(config, person.id), true);
       assert.equal(requests, 0);
     } finally {
       globalThis.fetch = originalFetch;
     }
-    assert.equal((await accountView(db, person.id))?.onMailingList, false);
-    assert.equal(
-      (await new PersonService(db).getPerson(person.id))?.membership_status,
-      'former_member',
-    );
+    assert.equal((await accountView(db, person.id))?.newsletterOn, false);
+    assert.equal((await new PersonService(db).getPerson(person.id))?.membership_status, 'member');
     assert.equal(
       db.raw.prepare('SELECT state FROM newsletter_sync_jobs WHERE person_id=?').get(person.id)
         ?.state,
       'queued',
     );
-    assert.equal(await leaveMailingList(env(db), person.id), 'left');
-    assert.equal((await accountView(db, person.id))?.onMailingList, false);
+    assert.equal(await turnOffNewsletter(env(db), person.id), true);
+    assert.equal((await accountView(db, person.id))?.newsletterOn, false);
   }
 });
 
@@ -274,7 +272,7 @@ void test('an explicit rejoin renews consent even if an older active preference 
         "UPDATE newsletter_sync_jobs SET activation_consent_id=NULL,state='done' WHERE person_id=?",
       )
       .run(person.id);
-    assert.equal(await rejoinMailingList(env(db), person), 'rejoined');
+    assert.equal(await turnOnNewsletter(env(db), person), true);
     assert.equal((await loadNewsletterPlan(db, person.id))?.allowActivation, true);
     assert.equal(db.raw.prepare('SELECT count(*) AS n FROM consent_records').get()?.n, 2);
     assert.equal(upstream.mock.callCount(), 0);

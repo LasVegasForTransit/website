@@ -1,0 +1,52 @@
+---
+// One of the member's tasks. Filled by functions/account/tasks/index.ts.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Button from '../../../components/app/Button.astro';
+import { inputClass, labelClass, linkClass } from '../../../components/app/styles';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+---
+
+<BaseLayout title={t('volunteer.taskPage.title')} noindex>
+  <section class="container-page pt-12 pb-16 md:pt-16 md:pb-24">
+    <div class="max-w-3xl">
+      <p><a href="/account/" class={linkClass}>{t('account.back')}</a></p>
+      <h1 class="text-headline-lg mt-6 [overflow-wrap:anywhere]" data-slot="heading">
+        {t('volunteer.taskPage.title')}
+      </h1>
+      <p class="lede mt-4 whitespace-pre-line [overflow-wrap:anywhere]" data-slot="details" hidden>
+      </p>
+      <p
+        class="mt-6 bg-primary-container p-5 font-bold text-on-primary-container"
+        data-slot="status"
+        hidden
+      >
+      </p>
+      <dl class="mt-8 grid gap-5 sm:grid-cols-3" data-slot="facts"></dl>
+      <div data-slot="finish" hidden>
+        <form method="post" action="/account/tasks/" class="mt-10">
+          <input type="hidden" name="id" value="" />
+          <label for="note" class={labelClass} data-slot="note-label"></label>
+          <textarea
+            id="note"
+            name="note"
+            rows="4"
+            maxlength="2000"
+            class:list={[inputClass, 'max-w-xl']}></textarea>
+          <div class="mt-6">
+            <Button busyLabel={t('account.saving')}>{t('volunteer.taskPage.submit')}</Button>
+          </div>
+        </form>
+        <section class="mt-14">
+          <h2 class="text-title-lg">{t('volunteer.taskPage.giveBackHeading')}</h2>
+          <p class="mt-3 max-w-prose" data-slot="give-back-body"></p>
+          <form method="post" action="/account/tasks/" class="mt-5">
+            <input type="hidden" name="id" value="" />
+            <Button variant="secondary" name="action" value="give_back"
+              >{t('volunteer.taskPage.giveBack')}</Button
+            >
+          </form>
+        </section>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

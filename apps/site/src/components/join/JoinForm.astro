@@ -8,7 +8,7 @@ import ErrorSummary from '../app/ErrorSummary.astro';
 import Notice from '../app/Notice.astro';
 import OfflineNotice from '../app/OfflineNotice.astro';
 import TextField from '../app/TextField.astro';
-import { buttonClass, choiceClass, errorClass } from '../app/styles';
+import { buttonClass, choiceClass, errorClass, hintClass } from '../app/styles';
 import { t } from '@lasvegasfortransit/platform-core/messages';
 
 interface Props {
@@ -35,6 +35,7 @@ const { action } = Astro.props;
 
 <form method="post" action={action} novalidate data-enhance class="mt-8 space-y-8">
   <input type="hidden" name="origin" value="join_form" />
+  <input type="hidden" name="opening" value="" data-slot="opening" />
   <input type="hidden" name="referral" value="" data-slot="referral" />
   <input type="hidden" name="form_token" value="" data-slot="form-token" />
 
@@ -69,6 +70,14 @@ const { action } = Astro.props;
       error={t('join.phoneError')}
     />
 
+    <label class="flex items-start gap-3">
+      <input type="checkbox" name="may_call" value="yes" class={choiceClass} />
+      <span>
+        <span class="block font-bold">{t('join.contactLabel')}</span>
+        <span class={hintClass}>{t('join.contactHint')}</span>
+      </span>
+    </label>
+
     <div>
       <p id="consent-error" data-error-for="consent" hidden class={errorClass}>
         {t('join.consentError')}
@@ -82,7 +91,10 @@ const { action } = Astro.props;
           required
           class={choiceClass}
         />
-        <span>{t('join.consentLabel')}</span>
+        <span>
+          <span class="block">{t('join.consentLabel')}</span>
+          <span class:list={[hintClass, 'block font-normal']}>{t('join.newsletterNote')}</span>
+        </span>
       </label>
     </div>
 
@@ -95,19 +107,11 @@ const { action } = Astro.props;
     <p class="text-on-surface-variant focus:outline-none" tabindex="-1" data-join-stage-heading>
       Share what you'd like, or skip these questions.
     </p>
-    <ChoiceGroup
-      name="interests"
-      legend={t('join.interestsHeading')}
-      hint={t('join.interestsHint')}
-      type="checkbox"
-      cards
-      options={[
-        { value: 'events', label: t('join.interestEvents') },
-        { value: 'meetings', label: t('join.interestMeetings') },
-        { value: 'volunteering', label: t('join.interestVolunteering') },
-        { value: 'news', label: t('join.interestNews') },
-      ]}
-    />
+    <fieldset data-slot="teams" aria-describedby="teams-hint" hidden>
+      <legend class="text-title-lg">{t('join.interestsHeading')}</legend>
+      <p id="teams-hint" class={hintClass}>{t('join.interestsHint')}</p>
+      <div class="mt-4 space-y-3" data-slot="team-choices"></div>
+    </fieldset>
 
     <TextField
       name="discord_username"

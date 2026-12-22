@@ -45,9 +45,17 @@ void test('every catalog key is used and every used key exists', () => {
     .map((file) => readFileSync(file, 'utf8'))
     .join('\n');
   const used = new Set([...code.matchAll(/\bt\(\s*'([a-zA-Z_.]+)'/g)].map((match) => match[1]));
+  // Keys chosen by a condition or a lookup, and keys built from a kind or a stage.
+  const quoted = new Set([...code.matchAll(/'([a-zA-Z_]+(?:\.[a-zA-Z_]+)+)'/g)].map((m) => m[1]));
+  const families = [...code.matchAll(/\bt\(\s*`([a-zA-Z_.]+\.)\$\{/g)].map((match) => match[1]);
   const defined = new Set(catalogKeys(en));
   const missing = [...used].filter((key) => key && !defined.has(key));
-  const unused = [...defined].filter((key) => !used.has(key));
+  const unused = [...defined].filter(
+    (key) =>
+      !used.has(key) &&
+      !quoted.has(key) &&
+      !families.some((family) => family && key.startsWith(family)),
+  );
   assert.deepEqual(
     missing,
     [],

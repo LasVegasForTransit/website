@@ -1,15 +1,12 @@
 ---
-import { paths } from '../lib/paths';
+// How to become a member, and the ways to volunteer. Roles and projects each have
+// their own page; functions/join/index.ts fills in how many are open.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
-import { getCollection } from 'astro:content';
+import VolunteerChoices from '../components/join/VolunteerChoices.astro';
 import { site } from '../lib/site';
 import { generalInterestMailto } from '../lib/role-mailto';
 import { membershipUrl, membershipPrintUrl } from '../lib/membership';
-
-const roles = (await getCollection('roles')).sort(
-  (a, b) => (a.data.order ?? 99) - (b.data.order ?? 99),
-);
 ---
 
 <BaseLayout
@@ -40,12 +37,12 @@ const roles = (await getCollection('roles')).sort(
   <section id="membership" class="container-page pt-16 pb-12 md:pt-24 md:pb-16">
     <h2 class="text-headline-lg max-w-3xl">Become a member.</h2>
     <div class="mt-6 max-w-2xl space-y-4 leading-relaxed">
-      <p>Membership is free and takes a minute. Join the mailing list and you're a member.</p>
+      <p>Membership is free and takes a minute. Fill in one form and you're a member.</p>
       <p>
-        You'll get our newsletter — the easiest way to keep up with the 2028 service cuts, the 2027
-        legislative session, and the times we need people to show up. And the more members we have,
-        the more weight we carry: when we meet with officials, the number of people behind us is
-        part of the argument.
+        You'll get our newsletter, the easiest way to keep up with the 2028 service cuts, the 2027
+        legislative session, and the times we need people to show up. You can turn it off and stay a
+        member. The more members we have, the more weight we carry: when we meet with officials, the
+        number of people behind us is part of the argument.
       </p>
     </div>
     <div class="mt-8">
@@ -63,34 +60,9 @@ const roles = (await getCollection('roles')).sort(
   <section id="team" class="container-page py-16 md:py-24">
     <h2 class="text-headline-lg max-w-3xl">Join the team.</h2>
     <p class="lede mt-6 max-w-2xl">
-      We're a small team taking on a big problem. Every role here is real work — and if none of
-      these fit exactly, we'll find one that does.
+      We're a small team taking on a big problem. Help for a few hours a week, or on one project.
     </p>
-
-    <div class="mt-10 border-t border-outline-variant/15">
-      {
-        roles.map((role) => (
-          <div class="py-6 border-b border-outline-variant/15 flex flex-col md:flex-row md:items-baseline gap-4 md:gap-8 reveal">
-            <div class="md:w-52 shrink-0">
-              <a
-                href={paths.role(role.id)}
-                class="text-title-lg font-bold hover:text-primary transition-colors"
-              >
-                {role.data.title}
-              </a>
-              <p class="mt-1 text-sm font-bold opacity-60">{role.data.commitment}</p>
-            </div>
-            <p class="flex-1 leading-relaxed">{role.data.summary}</p>
-            <a
-              href={paths.role(role.id)}
-              class="shrink-0 text-sm font-bold underline underline-offset-4 decoration-2 decoration-primary"
-            >
-              View role
-            </a>
-          </div>
-        ))
-      }
-    </div>
+    <div class="mt-12"><VolunteerChoices /></div>
 
     <div class="pt-10 mt-12">
       <h3 class="text-title-lg">Not sure where you fit in?</h3>

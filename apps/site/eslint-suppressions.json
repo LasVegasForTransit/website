@@ -84,11 +84,6 @@
       "count": 2
     }
   },
-  "public/scripts/role-sticky-bar.js": {
-    "no-undef": {
-      "count": 6
-    }
-  },
   "public/scripts/route-transition.js": {
     "no-undef": {
       "count": 6

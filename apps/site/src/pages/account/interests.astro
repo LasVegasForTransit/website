@@ -1,0 +1,20 @@
+---
+// The teams a member would like to help and when they are free. Served through
+// functions/account/interests/index.ts, which fills in the teams and the saved answers.
+import WeekPicker from '../../components/account/WeekPicker.astro';
+import AccountFormPage from '../../components/app/AccountFormPage.astro';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+---
+
+<AccountFormPage
+  title={t('volunteer.interests.title')}
+  intro={t('volunteer.interests.intro')}
+  action="/account/interests/"
+  submitLabel={t('volunteer.interests.save')}
+>
+  <fieldset>
+    <legend class="text-title-lg">{t('volunteer.interests.teamsLabel')}</legend>
+    <div class="mt-5 space-y-3" data-slot="team-choices"></div>
+  </fieldset>
+  <WeekPicker />
+</AccountFormPage>

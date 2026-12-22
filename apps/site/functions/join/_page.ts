@@ -9,6 +9,7 @@
 import { signToken, verifyToken } from '@lasvegasfortransit/platform-core/signing';
 import {
   INTERESTS,
+  validOpening,
   validReferral,
   type Interest,
 } from '@lasvegasfortransit/platform-core/join-form';
@@ -89,6 +90,8 @@ export interface JoinStep {
   address: string;
   interests: Interest[];
   referral: string | null;
+  /** The role, project or task they picked before joining. */
+  opening: string | null;
 }
 
 export async function joinStepCookie(secret: string, step: JoinStep): Promise<string> {
@@ -102,6 +105,7 @@ export async function joinStepCookie(secret: string, step: JoinStep): Promise<st
       address: step.address,
       interests: step.interests.join(','),
       referral: step.referral ?? '',
+      opening: step.opening ?? '',
     },
   });
   return `${JOIN_COOKIE}=${token}; Path=/join/member; Max-Age=${JOIN_STEP_MINUTES * 60}; HttpOnly; Secure; SameSite=Lax`;
@@ -122,6 +126,7 @@ export async function readJoinStep(secret: string, request: Request): Promise<Jo
       .split(',')
       .filter((interest): interest is Interest => INTERESTS.includes(interest as Interest)),
     referral: validReferral(payload.data?.referral ?? null),
+    opening: validOpening(payload.data?.opening ?? null),
   };
 }
 

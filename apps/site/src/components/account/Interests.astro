@@ -1,0 +1,11 @@
+---
+// The teams and hours a member picked. Filled by functions/account/index.ts.
+import { linkClass } from '../app/styles';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+---
+
+<h2 class="text-title-lg">{t('volunteer.interestsHeading')}</h2>
+<div data-slot="interest-summary"></div>
+<a href="/account/interests/" class={`${linkClass} mt-3 inline-flex min-h-11 items-center`}
+  >{t('volunteer.interestsChange')}</a
+>

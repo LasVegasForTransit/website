@@ -3,10 +3,15 @@ import { t } from '@lasvegasfortransit/platform-core/messages';
 import { orderAccountSections } from '../../../platform/account-sections';
 import Membership from './Membership.astro';
 import Details from './Details.astro';
-import MailingList from './MailingList.astro';
 import Discord from './Discord.astro';
 import Data from './Data.astro';
-import GetInvolved from './GetInvolved.astro';
+import Applications from './Applications.astro';
+import Contact from './Contact.astro';
+import FinishedTasks from './FinishedTasks.astro';
+import Interests from './Interests.astro';
+import Leave from './Leave.astro';
+import OpenWork from './OpenWork.astro';
+import Teams from './Teams.astro';
 
 const accountSections = orderAccountSections([
   {
@@ -18,11 +23,51 @@ const accountSections = orderAccountSections([
     className: '',
   },
   {
-    id: 'get-involved',
-    position: 15,
-    component: GetInvolved,
-    navigationLabel: t('applications.nav'),
-    slot: 'get-involved',
+    id: 'team',
+    position: 11,
+    component: Teams,
+    navigationLabel: t('volunteer.teamsNav'),
+    slot: 'team',
+    className: '',
+  },
+  {
+    id: 'applications',
+    position: 12,
+    component: Applications,
+    navigationLabel: t('applications.applicationsHeading'),
+    slot: 'applications',
+    className: '',
+  },
+  {
+    id: 'finished-tasks',
+    position: 13,
+    component: FinishedTasks,
+    navigationLabel: null,
+    slot: 'finished-tasks',
+    className: '',
+  },
+  {
+    id: 'open-work',
+    position: 14,
+    component: OpenWork,
+    navigationLabel: t('volunteer.workNav'),
+    slot: 'volunteering',
+    className: '',
+  },
+  {
+    id: 'interests',
+    position: 16,
+    component: Interests,
+    navigationLabel: t('volunteer.interestsNav'),
+    slot: 'volunteering',
+    className: '',
+  },
+  {
+    id: 'contact',
+    position: 18,
+    component: Contact,
+    navigationLabel: t('volunteer.contactNav'),
+    slot: 'volunteering',
     className: '',
   },
   {
@@ -32,14 +77,6 @@ const accountSections = orderAccountSections([
     navigationLabel: t('account.detailsNav'),
     slot: null,
     className: '',
-  },
-  {
-    id: 'mailing-list',
-    position: 30,
-    component: MailingList,
-    navigationLabel: t('account.emailNav'),
-    slot: null,
-    className: 'bg-surface-container p-7',
   },
   {
     id: 'discord',
@@ -55,7 +92,15 @@ const accountSections = orderAccountSections([
     component: Data,
     navigationLabel: t('account.dataNav'),
     slot: null,
-    className: 'bg-surface-container p-7',
+    className: '',
+  },
+  {
+    id: 'leave',
+    position: 95,
+    component: Leave,
+    navigationLabel: t('volunteer.leaveNav'),
+    slot: 'volunteering',
+    className: '',
   },
 ]);
 
@@ -75,22 +120,24 @@ const MembershipSummary = membership.component;
       aria-label={t('account.sectionsLabel')}
       class="mt-8 flex max-w-full flex-nowrap gap-2 overflow-x-auto whitespace-nowrap pb-2"
     >
-      {sections.map((section) => (
-        <a
-          href={`#${section.id}`}
-          class="press shrink-0 bg-surface-container px-4 py-2 font-bold no-underline hover:bg-primary-container"
-          data-slot={section.slot ? `${section.slot}-nav` : undefined}
-          hidden={Boolean(section.slot)}
-        >
-          {section.navigationLabel}
-        </a>
-      ))}
+      {sections
+        .filter((section) => section.navigationLabel)
+        .map((section) => (
+          <a
+            href={`#${section.id}`}
+            class="press shrink-0 bg-surface-container px-4 py-2 font-bold no-underline hover:bg-primary-container"
+            data-slot={section.slot ? `${section.slot}-nav` : undefined}
+            hidden={Boolean(section.slot)}
+          >
+            {section.navigationLabel}
+          </a>
+        ))}
     </nav>
   )
 }
 {
   part === 'content' && (
-    <div class="mt-8 max-w-4xl space-y-8">
+    <div class="mt-12 max-w-4xl space-y-14">
       {sections.map(({ id, component: Component, slot, className }) => (
         <section
           id={id}

@@ -301,37 +301,30 @@ export function letterSchema(letter: LetterLike, canonicalUrl: string): JsonLd {
   };
 }
 
-// Mirror of the roles Zod schema in src/content.config.ts — same reasoning
-// as EventLike/LetterLike above.
+// The parts of a role listing the schema needs (platform-storage/src/openings.ts).
 interface RoleLike {
   data: {
     title: string;
     summary: string;
+    /** The listing's text, already HTML. */
+    bodyHtml: string;
     commitment: string;
     team?: string | undefined;
     datePosted: Date;
+    /** The last day it is open, when it has one. */
+    validThrough?: string | undefined;
   };
 }
 
 // All roles are unpaid, remote-first volunteer positions open to Nevada
 // residents — see the Technical Lead posting ("remote-first organization")
 // and the org's Las Vegas Valley-specific mission. `description` is built
-// from the structured fields already on the entry (org context + summary +
-// commitment/team) rather than the full MDX body: rendering that body to an
-// HTML string would require Astro's Container API, which is still
-// `experimental_`-prefixed — not a tradeoff worth making for 4 low-traffic
-// posting pages.
-//
-// TODO: once `experimental_AstroContainer` (astro/container) graduates to a
-// stable export, render the role's full MDX `Content` to an HTML string with
-// it and use that as `description` instead — it's what Google's JobPosting
-// guide actually wants ("complete HTML representation including
-// responsibilities, qualifications, skills, hours, education, experience"),
-// which the current summary/commitment-only version only partially covers.
+// from the listing: who we are, the summary, the full text and the time it takes.
 export function jobPostingSchema(role: RoleLike, canonicalUrl: string): JsonLd {
   const description = [
     `<p>${site.orgIntro}</p>`,
     `<p>${role.data.summary}</p>`,
+    role.data.bodyHtml,
     `<p>Time commitment: ${role.data.commitment}.${role.data.team ? ` Team: ${role.data.team}.` : ''}</p>`,
   ].join('');
 
@@ -341,6 +334,7 @@ export function jobPostingSchema(role: RoleLike, canonicalUrl: string): JsonLd {
     title: role.data.title,
     description,
     datePosted: role.data.datePosted.toISOString(),
+    ...(role.data.validThrough && { validThrough: role.data.validThrough }),
     employmentType: 'VOLUNTEER',
     url: canonicalUrl,
     hiringOrganization: {

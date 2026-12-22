@@ -1,0 +1,62 @@
+---
+// The page for volunteer roles or projects. functions/join/_list.ts fills in the list
+// staff edit in the staff portal.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PageHero from '../../components/PageHero.astro';
+import VolunteerChoices from '../../components/join/VolunteerChoices.astro';
+import { generalInterestMailto } from '../../lib/role-mailto';
+import { buttonClass, inputClass, labelClass, linkClass } from '../../components/app/styles';
+import { paths } from '../../lib/paths';
+import { site } from '../../lib/site';
+import { listPath, VOLUNTEER_LISTS } from '../../lib/volunteer-lists';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+
+export function getStaticPaths() {
+  return VOLUNTEER_LISTS.map(({ kind, slug }) => ({ params: { list: slug }, props: { kind } }));
+}
+const { kind } = Astro.props;
+const title = t(`openWork.title.${kind}`);
+---
+
+<BaseLayout title={title} description={t(`openWork.intro.${kind}`)}>
+  <div class="container-page pt-8 md:pt-12">
+    <Breadcrumbs section={{ name: 'Join', href: paths.join }} current={title} />
+  </div>
+  <PageHero title={`${title}.`} lede={t(`openWork.intro.${kind}`)} compact />
+  <section class="container-page py-12 md:py-16" aria-label={title}>
+    {
+      kind === 'project' && (
+        <form method="get" action={listPath(kind)} role="search" class="mb-12 max-w-xl">
+          <label for="q" class={labelClass}>
+            {t('openWork.searchLabel')}
+          </label>
+          <div class="mt-2 flex items-stretch gap-3">
+            <input
+              id="q"
+              name="q"
+              type="search"
+              maxlength="100"
+              class:list={[inputClass, '!mt-0 min-w-0']}
+            />
+            <button type="submit" class={buttonClass.primary}>
+              {t('openWork.search')}
+            </button>
+          </div>
+        </form>
+      )
+    }
+    <div data-slot="openings"><p>{t('openWork.unavailable')}</p></div>
+  </section>
+  <section class="container-page pt-4 pb-16 md:pb-24">
+    <h2 class="text-headline-sm">{t('openWork.others')}</h2>
+    <div class="mt-8"><VolunteerChoices except={kind} /></div>
+    <p class="mt-12">
+      Not sure where you fit in? <a
+        href={generalInterestMailto()}
+        data-print-url={site.email.general}
+        class={linkClass}>Email {site.email.general}</a
+      >
+    </p>
+  </section>
+</BaseLayout>

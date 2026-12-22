@@ -5,7 +5,7 @@ import { signToken } from '@lasvegasfortransit/platform-core/signing';
 import { PersonService } from '@lasvegasfortransit/platform-storage/person-service';
 import { memoryDb } from '@lasvegasfortransit/platform-storage/test-db';
 
-void test('one-click unsubscribe accepts withdrawal without a session or provider availability', async (t) => {
+void test('one-click unsubscribe turns off the newsletter and keeps the membership', async (t) => {
   const db = memoryDb();
   const people = new PersonService(db);
   const { person } = await people.upsertFromSource({
@@ -47,57 +47,22 @@ void test('one-click unsubscribe accepts withdrawal without a session or provide
     Promise.resolve(new Response(null, { status: 503 })),
   );
   assert.equal((await invoke()).status, 200);
+  const member = await people.getPerson(person.id);
+  assert.equal(member?.membership_status, 'member');
+  assert.equal(member?.email, 'one-click@example.org');
+  const consent = db.raw
+    .prepare('SELECT withdrawn_at, withdrawn_source FROM consent_records WHERE person_id=?')
+    .get(person.id);
+  assert.ok(consent?.withdrawn_at);
+  assert.equal(consent.withdrawn_source, 'removal_link');
   assert.equal(
-    db.raw.prepare('SELECT count(*) AS n FROM consent_records WHERE person_id=?').get(person.id)?.n,
-    0,
-  );
-  assert.equal(
-    db.raw.prepare('SELECT count(*) AS n FROM consent_withdrawals WHERE person_id=?').get(person.id)
+    db.raw.prepare('SELECT count(*) AS n FROM person_deletion_log WHERE person_id=?').get(person.id)
       ?.n,
     0,
   );
-  const receipt = db.raw
-    .prepare('SELECT * FROM person_deletion_log WHERE person_id=?')
-    .get(person.id);
-  assert.ok(receipt);
-  assert.equal(receipt.requested_by, 'member');
-  assert.equal(receipt.reason, 'requested');
-  assert.ok(
-    typeof receipt.completed_at === 'string' && Number.isFinite(Date.parse(receipt.completed_at)),
-  );
-  assert.equal(JSON.stringify(receipt).includes('one-click@example.org'), false);
-  assert.equal(await people.getPerson(person.id), null);
-  assert.equal(db.raw.prepare('SELECT email FROM people').get()?.email, null);
-  assert.equal(
-    db.raw.prepare('SELECT state FROM newsletter_sync_jobs WHERE person_id=?').get(person.id)
-      ?.state,
-    'queued',
-  );
+  // Mail apps can repeat the request.
   assert.equal((await invoke()).status, 200);
-  assert.deepEqual(
-    db.raw.prepare('SELECT * FROM person_deletion_log WHERE person_id=?').get(person.id),
-    receipt,
-  );
-  const { person: replacement } = await people.upsertFromSource({
-    source: 'join_form',
-    fields: { email: 'one-click@example.org' },
-    consent: {
-      scope: 'newsletter',
-      source: 'join_form',
-      method: 'checkbox',
-      wordingVersion: 'join-form-v1',
-    },
-  });
-  assert.notEqual(replacement.id, person.id);
-  const beforeReplay = db.raw
-    .prepare('SELECT * FROM newsletter_sync_jobs WHERE person_id=?')
-    .get(replacement.id);
-  assert.equal((await invoke()).status, 200);
-  assert.equal((await people.getPerson(replacement.id))?.membership_status, 'member');
-  assert.deepEqual(
-    db.raw.prepare('SELECT * FROM newsletter_sync_jobs WHERE person_id=?').get(replacement.id),
-    beforeReplay,
-  );
+  assert.equal((await people.getPerson(person.id))?.membership_status, 'member');
   assert.equal(upstream.mock.callCount(), 0);
 });
 
