@@ -1,0 +1,171 @@
+---
+// Administrators choose the Discord channel that hears about new applications, and who is pinged.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import {
+  alertPeople,
+  alertSettings,
+  failedAlerts,
+} from '@lasvegasfortransit/platform-storage/application-alerts';
+import { issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
+import Button from '../../../../../site/src/components/app/Button.astro';
+import StaffLayout from '../../../layouts/StaffLayout.astro';
+import { alertAction, alertChoices, alertProblem } from '../../../lib/application-alerts';
+import { messageResponse } from '../../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff?.actor.staffAdmin) return messageResponse(t('staff.common.accessDenied'), 403);
+if (Astro.request.method === 'POST') return await alertAction(Astro.request, staff);
+const [settings, people, choices, failed] = await Promise.all([
+  alertSettings(staff.db),
+  alertPeople(staff.db),
+  alertChoices(staff),
+  failedAlerts(staff.db, staff.actor),
+]);
+const issue = () => issueFormToken(staff.db, staff.actor, 'application-alerts');
+const tokens = { save: await issue(), test: await issue(), retry: await issue() };
+const query = Astro.url.searchParams;
+const problem = alertProblem(query.get('problem'));
+const channel = settings?.channelName ?? '';
+const done = {
+  saved: t('staff.alerts.saved'),
+  tested: t('staff.alerts.tested', { channel }),
+  retried: t('staff.alerts.retried'),
+}[query.get('done') ?? ''];
+const lost = settings?.pingPersonId && !settings.pingDiscordId;
+const pings = settings?.pingName && !lost;
+const status = !settings
+  ? t('staff.alerts.off')
+  : pings
+    ? t('staff.alerts.on', { channel, name: settings.pingName ?? '' })
+    : t('staff.alerts.onQuiet', { channel });
+const groups = [...new Set(choices?.channels.map((item) => item.category))];
+const listed = choices?.channels.some((item) => item.id === settings?.channelId);
+const roleListed = choices?.roles.some((item) => item.id === settings?.pingRoleId);
+---
+
+<StaffLayout title={t('staff.alerts.title')} description={t('staff.alerts.description')}>
+  <a slot="breadcrumb" href="/applications/" class="staff-back">{t('staff.applications.back')}</a>
+  {
+    done && (
+      <p role="status" class="staff-help">
+        {done}
+      </p>
+    )
+  }
+  {
+    problem && (
+      <p role="alert" class="staff-error">
+        {problem}
+      </p>
+    )
+  }
+  <p
+    class:list={['staff-status', (done || problem) && 'mt-4', !settings && 'staff-status-neutral']}
+  >
+    {status}
+  </p>
+  {
+    lost && (
+      <p class="staff-error">{t('staff.alerts.pingLost', { name: settings.pingName ?? '' })}</p>
+    )
+  }
+  {
+    failed > 0 && (
+      <form method="post" action="/applications/alerts/" class="staff-form staff-editor">
+        <input type="hidden" name="token" value={tokens.retry} />
+        <input type="hidden" name="action" value="retry" />
+        <div>
+          <p class="staff-status staff-status-attention">
+            {t('staff.alerts.failed', { count: failed })}
+          </p>
+          <p class="staff-help">{t('staff.alerts.failedHint')}</p>
+        </div>
+        <Button variant="secondary">{t('staff.alerts.retry')}</Button>
+      </form>
+    )
+  }
+  {!choices && !problem && <p class="staff-error">{t('staff.alerts.problems.unavailable')}</p>}
+  <form method="post" action="/applications/alerts/" class="staff-form staff-editor">
+    <input type="hidden" name="token" value={tokens.save} />
+    <input type="hidden" name="action" value="save" />
+    <div>
+      <label for="channel">{t('staff.alerts.channel')}</label>
+      <select id="channel" name="channel" aria-describedby="channel-hint">
+        <option value="" selected={!settings}>{t('staff.alerts.noChannel')}</option>
+        {
+          settings && !listed && (
+            <option value={settings.channelId} selected>
+              {choices
+                ? t('staff.alerts.unavailableChoice', { name: `#${channel}` })
+                : `#${channel}`}
+            </option>
+          )
+        }
+        {
+          groups.map((category) => {
+            const items = choices?.channels.filter((item) => item.category === category) ?? [];
+            const options = items.map((item) => (
+              <option value={item.id} selected={item.id === settings?.channelId}>
+                #{item.name}
+              </option>
+            ));
+            return category ? <optgroup label={category}>{options}</optgroup> : options;
+          })
+        }
+      </select>
+      <p id="channel-hint" class="staff-help">{t('staff.alerts.channelHint')}</p>
+    </div>
+    <div>
+      <label for="ping">{t('staff.alerts.ping')}</label>
+      <select id="ping" name="ping" aria-describedby="ping-hint">
+        <option value="" selected={!settings?.pingPersonId && !settings?.pingRoleId}>
+          {t('staff.alerts.noPing')}
+        </option>
+        <optgroup label={t('staff.alerts.pingPeople')}>
+          {
+            people.map((person) => (
+              <option
+                value={`person:${person.id}`}
+                selected={person.id === settings?.pingPersonId}
+                disabled={!person.discordId}
+              >
+                {person.discordId
+                  ? person.name
+                  : t('staff.alerts.notConnected', { name: person.name })}
+              </option>
+            ))
+          }
+        </optgroup>
+        {
+          (choices?.roles.length || settings?.pingRoleId) && (
+            <optgroup label={t('staff.alerts.pingRoles')}>
+              {settings?.pingRoleId && !roleListed && (
+                <option value={`role:${settings.pingRoleId}`} selected>
+                  {choices
+                    ? t('staff.alerts.unavailableChoice', { name: `@${settings.pingName ?? ''}` })
+                    : `@${settings.pingName ?? ''}`}
+                </option>
+              )}
+              {choices?.roles.map((role) => (
+                <option value={`role:${role.id}`} selected={role.id === settings?.pingRoleId}>
+                  @{role.name}
+                </option>
+              ))}
+            </optgroup>
+          )
+        }
+      </select>
+      <p id="ping-hint" class="staff-help">{t('staff.alerts.pingHint')}</p>
+    </div>
+    <p class="staff-help">{t('staff.alerts.privacy')}</p>
+    <Button>{t('staff.alerts.save')}</Button>
+  </form>
+  {
+    settings && (
+      <form method="post" action="/applications/alerts/" class="staff-form">
+        <input type="hidden" name="token" value={tokens.test} />
+        <input type="hidden" name="action" value="test" />
+        <Button variant="secondary">{t('staff.alerts.test')}</Button>
+      </form>
+    )
+  }
+</StaffLayout>

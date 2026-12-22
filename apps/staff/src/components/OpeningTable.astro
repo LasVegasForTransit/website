@@ -1,0 +1,87 @@
+---
+// One kind of listing as a table. Projects are grouped by kind of work.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { formatDay } from '@lasvegasfortransit/platform-core/las-vegas-day';
+import { WORK_TYPES } from '@lasvegasfortransit/platform-core/work-types';
+import type { OpeningKind, StaffOpening } from '@lasvegasfortransit/platform-storage/openings';
+import { openingHref, openingOwner } from '../lib/openings';
+interface Props {
+  kind: OpeningKind;
+  entries: readonly StaffOpening[];
+}
+const { kind, entries } = Astro.props;
+const columns = {
+  team: t('staff.openings.team'),
+  time: t(`staff.openings.timeColumn.${kind}`),
+  people: t('staff.openings.applications'),
+  contact: t('staff.openings.contact'),
+  closes: t(`staff.openings.closesColumn.${kind}`),
+};
+const groups =
+  kind === 'role'
+    ? [{ label: null, entries }]
+    : [...WORK_TYPES, null]
+        .map((type) => ({
+          label: type ? t(`openWork.workType.${type}`) : t('staff.openings.notSet'),
+          entries: entries.filter((entry) => entry.workType === type),
+        }))
+        .filter((group) => group.entries.length > 0);
+---
+
+<div class="staff-table-card">
+  <table class="staff-opening-table">
+    <caption class="sr-only">{t(`staff.openings.title.${kind}`)}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{t(`staff.openings.one.${kind}`)}</th>
+        {Object.values(columns).map((label) => <th scope="col">{label}</th>)}
+      </tr>
+    </thead>
+    {
+      groups.map((group) => (
+        <tbody>
+          {group.label && (
+            <tr class="staff-opening-group">
+              <th scope="rowgroup" colspan="6">
+                {group.label}
+              </th>
+            </tr>
+          )}
+          {group.entries.map((entry) => {
+            const owner = openingOwner(entry);
+            return (
+              <tr>
+                <th scope="row">
+                  <a href={openingHref(entry)} class="staff-person-link">
+                    {entry.title}
+                  </a>
+                </th>
+                <td data-label={columns.team}>
+                  {entry.committeeName ?? t('staff.openings.noTeam')}
+                </td>
+                <td data-label={columns.time}>
+                  {entry.timeEstimate || t('staff.openings.notSet')}
+                </td>
+                <td data-label={columns.people}>
+                  {entry.waitingApplications > 0 ? (
+                    <a href="/applications/" class="staff-opening-waiting">
+                      {t('staff.openings.waiting', { count: entry.waitingApplications })}
+                    </a>
+                  ) : (
+                    t('staff.openings.noneWaiting')
+                  )}
+                </td>
+                <td data-label={columns.contact}>
+                  {owner ?? <span class="staff-warning">{t('staff.openings.noContact')}</span>}
+                </td>
+                <td data-label={columns.closes}>
+                  {entry.closesOn ? formatDay(entry.closesOn) : t('staff.openings.noLastDay')}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      ))
+    }
+  </table>
+</div>

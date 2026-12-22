@@ -28,22 +28,19 @@ export async function exerciseWelcomeHandoff(
   assert.equal(await page.getByRole('link', { name: 'View member profile' }).count(), 0);
   await page.getByRole('button', { name: 'Assign to me', exact: true }).click();
   await page.getByRole('heading', { name: 'Help them get involved' }).waitFor();
-  assert.ok((await page.content()).includes('Coming to events, Volunteering on a team'));
-  assert.equal(await page.getByLabel('Committee', { exact: true }).locator('option').count(), 2);
-  await page.getByLabel('Committee', { exact: true }).selectOption('events');
+  assert.ok((await page.content()).includes('Interested in: Events Committee'));
+  assert.equal(await page.getByLabel('Team', { exact: true }).locator('option').count(), 2);
+  await page.getByLabel('Team', { exact: true }).selectOption('events');
   const [assigned] = await Promise.all([
     page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' && response.url().includes(`/welcome/${person.id}/`),
     ),
-    page.getByRole('button', { name: 'Add to committee', exact: true }).click(),
+    page.getByRole('button', { name: 'Add to team', exact: true }).click(),
   ]);
   assert.equal(assigned.status(), 303, assigned.status() === 303 ? '' : await assigned.text());
   await page.waitForURL(`${path}#get-involved`);
-  assert.equal(
-    await page.getByRole('button', { name: 'Add to committee', exact: true }).count(),
-    0,
-  );
+  assert.equal(await page.getByRole('button', { name: 'Add to team', exact: true }).count(), 0);
   assert.ok((await page.content()).includes('In Events Committee.'));
   assert.equal(await page.getByRole('link', { name: 'View member profile' }).count(), 1);
   const assignment = await fixture.db

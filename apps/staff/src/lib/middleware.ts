@@ -3,6 +3,7 @@ import { t } from '@lasvegasfortransit/platform-core/messages';
 import { verifyAccessAssertion } from '@lasvegasfortransit/platform-integrations/access-identity';
 import { resolveStaffContext, type StaffEnv, type StaffLocals } from './context';
 import { messageResponse, privateResponse } from './responses';
+import { sendMemberNotices } from '@lasvegasfortransit/platform-integrations/member-notices';
 import { authFormOrigins } from './auth-form-origins';
 export { staffOriginAllowed } from '@lasvegasfortransit/platform-integrations/staff-auth-config';
 import {
@@ -12,7 +13,12 @@ import {
 export async function staffMiddleware(
   request: Request,
   env: Partial<StaffEnv>,
-  context: { locals: StaffLocals; next: () => Promise<Response>; fetch?: typeof fetch },
+  context: {
+    locals: StaffLocals;
+    next: () => Promise<Response>;
+    fetch?: typeof fetch;
+    waitUntil?: (work: Promise<unknown>) => void;
+  },
 ): Promise<Response> {
   try {
     const mode = staffAuthMode(env);
@@ -41,8 +47,13 @@ export async function staffMiddleware(
       context.locals.staff = staff;
     }
 
+    const response = await context.next();
+    // A saved change can queue emails. They go out after the page answers, and the jobs worker
+    // retries any that fail.
+    if (request.method === 'POST' && response.status === 303)
+      context.waitUntil?.(sendMemberNotices(platform));
     return privateResponse(
-      recoverStaffResponse(await context.next()),
+      recoverStaffResponse(response),
       new URL(request.url).pathname,
       authFormOrigins(env, new URL(request.url)),
     );

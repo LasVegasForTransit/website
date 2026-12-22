@@ -1,0 +1,80 @@
+---
+// Give a task to someone who is on a team, or on a project that has none.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { can } from '@lasvegasfortransit/platform-core/permissions';
+import { consumeFormToken, issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
+import { StaffTaskService } from '@lasvegasfortransit/platform-storage/volunteer-tasks';
+import Button from '../../../../../site/src/components/app/Button.astro';
+import TaskFields from '../../../components/TaskFields.astro';
+import StaffLayout from '../../../layouts/StaffLayout.astro';
+import { field } from '../../../lib/forms';
+import { readTask } from '../../../lib/task-form';
+import { messageResponse } from '../../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
+const personId = (Astro.url.searchParams.get('person') ?? '').slice(0, 50);
+const teamId = (Astro.url.searchParams.get('team') ?? '').slice(0, 50) || null;
+if (
+  teamId ? !can(staff.actor, 'committee.assign', { committeeId: teamId }) : !staff.actor.staffAdmin
+)
+  return messageResponse(t('staff.common.accessDenied'), 403);
+const person = await staff.db
+  .prepare(
+    `SELECT trim(coalesce(p.given_name,'')||' '||coalesce(p.family_name,'')) AS name,coalesce(c.name,j.project_title) AS place
+     FROM people p JOIN volunteer_journeys j ON j.person_id=p.id LEFT JOIN committees c ON c.id=?2
+     WHERE p.id=?1 AND p.deleted_at IS NULL AND CASE WHEN ?2 IS NULL THEN j.project_title IS NOT NULL
+       ELSE EXISTS(SELECT 1 FROM committee_assignments WHERE person_id=p.id AND committee_id=?2 AND ended_at IS NULL) END`,
+  )
+  .bind(personId, teamId)
+  .first<{ name: string; place: string }>();
+if (!person) return messageResponse(t('staff.tasks.notOnTeam'), 404);
+const action = `/tasks/new/?person=${personId}&team=${teamId ?? ''}`;
+let invalid = false;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (
+    !(await consumeFormToken(staff.db, staff.actor, {
+      action: `task:new:${personId}`,
+      token: field(form, 'token', 43),
+    }))
+  )
+    return messageResponse(t('staff.common.formExpired'), 409);
+  const outcome = await new StaffTaskService(staff.db).give(staff.actor, {
+    personId,
+    committeeId: teamId,
+    task: readTask(form),
+  });
+  if (outcome === 'ok') return Astro.redirect(`/people/${personId}/#next-step`, 303);
+  if (outcome === 'forbidden') return messageResponse(t('staff.tasks.notOnTeam'), 403);
+  invalid = true;
+  Astro.response.status = 400;
+}
+const token = await issueFormToken(staff.db, staff.actor, `task:new:${personId}`);
+---
+
+<StaffLayout
+  title={t('staff.tasks.newTitle', { name: person.name || t('staff.common.nameNotRecorded') })}
+  description={t('staff.tasks.newDescription')}
+>
+  <a slot="breadcrumb" href={`/people/${personId}/`} class="staff-back">
+    {t('staff.navigation.backProfile')}
+  </a>
+  <span slot="heading-meta" class="staff-member-meta">{person.place}</span>
+  {
+    invalid && (
+      <p role="alert" class="staff-error">
+        {t('staff.tasks.invalid')}
+      </p>
+    )
+  }
+  <form method="post" action={action} class="staff-form staff-narrow">
+    <input type="hidden" name="token" value={token} />
+    <TaskFields label={t('staff.tasks.choose')} />
+    <div class="staff-application-actions">
+      <Button>{t('staff.tasks.give')}</Button>
+      <a href={`/people/${personId}/`} class="staff-secondary-button">
+        {t('staff.common.cancel')}
+      </a>
+    </div>
+  </form>
+</StaffLayout>

@@ -213,7 +213,7 @@ try {
     await page.getByRole('main').getByText('Amina Staff', { exact: true }).isVisible(),
     true,
   );
-  assert.equal(await page.getByText('Not on this committee', { exact: true }).count(), 2);
+  assert.equal(await page.getByText('Not on this team', { exact: true }).count(), 2);
   assert.equal(await page.getByText('Leon Staff', { exact: true }).isVisible(), true);
   assert.equal(await page.getByText('Missing Google access', { exact: true }).isVisible(), true);
   assert.equal((await page.content()).includes('unknown-user'), false);

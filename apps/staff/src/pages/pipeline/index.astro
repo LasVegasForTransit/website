@@ -1,0 +1,104 @@
+---
+// Where every volunteer is. Stages come from what is recorded, so nobody sets one here.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { STAGES, type Stage } from '@lasvegasfortransit/platform-core/journey';
+import { InvalidCursor } from '@lasvegasfortransit/platform-storage/staff-history';
+import { JourneyService } from '@lasvegasfortransit/platform-storage/volunteer-journeys';
+import StaffLayout from '../../layouts/StaffLayout.astro';
+import { ledTeams, pipelineName, stepDeadline, stepLine, toneClass } from '../../lib/volunteers';
+import { messageResponse } from '../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
+const requested = Astro.url.searchParams.get('stage');
+const stage: Stage = STAGES.find((entry) => entry === requested) ?? 'joined';
+const service = new JourneyService(staff.db);
+const teams = await ledTeams(staff);
+let pipeline;
+try {
+  pipeline = await service.pipeline(staff.actor, {
+    stage,
+    cursor: Astro.url.searchParams.get('cursor') ?? undefined,
+  });
+} catch (error) {
+  if (error instanceof InvalidCursor) return messageResponse(t('staff.people.invalidLink'), 400);
+  throw error;
+}
+const totals = teams === null ? await service.totals() : null;
+---
+
+<StaffLayout
+  title={t('staff.volunteers.pipeline')}
+  description={teams === null
+    ? t('staff.volunteers.pipelineAll')
+    : t('staff.volunteers.pipelineTeams', { teams })}
+>
+  {
+    totals && (
+      <p slot="heading-meta" class="staff-help">
+        {t('staff.volunteers.totals', {
+          members: totals.members.toLocaleString('en-US'),
+          subscribers: totals.subscribers.toLocaleString('en-US'),
+        })}
+      </p>
+    )
+  }
+  <nav class="staff-stages" aria-label={t('staff.volunteers.stagesLabel')}>
+    {
+      STAGES.map((entry) => (
+        <a href={`/pipeline/?stage=${entry}`} aria-current={entry === stage ? 'page' : undefined}>
+          <strong>{pipeline.counts[entry].toLocaleString('en-US')}</strong>{' '}
+          {t(`staff.volunteers.stage.${entry}`)}
+        </a>
+      ))
+    }
+  </nav>
+  {
+    pipeline.items.length > 0 ? (
+      <ul
+        class="staff-welcome-list staff-volunteer-list"
+        aria-label={t(`staff.volunteers.stage.${stage}`)}
+      >
+        {pipeline.items.map((person) => {
+          const due = stepDeadline(person);
+          const name = pipelineName(person);
+          return (
+            <li class="staff-welcome-row">
+              <div>
+                <a href={`/people/${person.personId}/`} class="staff-person-link">
+                  {name}
+                </a>
+                <p class="staff-volunteer-reason">{stepLine(person)}</p>
+                {person.teamName && <p class="staff-welcome-meta">{person.teamName}</p>}
+              </div>
+              <p class:list={['staff-status', toneClass[due.tone]]}>{due.label}</p>
+              <div class="staff-welcome-action">
+                <a
+                  href={`/people/${person.personId}/`}
+                  class="staff-secondary-button"
+                  aria-label={t('staff.volunteers.openProfileFor', { name })}
+                >
+                  {t('staff.volunteers.openProfile')}
+                </a>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      <div class="staff-empty">
+        <h2>{t('staff.volunteers.stageEmpty')}</h2>
+        <p>{t('staff.volunteers.stageEmptyBody')}</p>
+      </div>
+    )
+  }
+  {
+    pipeline.nextCursor && (
+      <a
+        href={`/pipeline/?stage=${stage}&cursor=${encodeURIComponent(pipeline.nextCursor)}`}
+        class="staff-next"
+      >
+        {t('staff.volunteers.more')}
+      </a>
+    )
+  }
+</StaffLayout>

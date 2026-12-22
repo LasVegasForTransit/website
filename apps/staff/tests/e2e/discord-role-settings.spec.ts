@@ -57,7 +57,7 @@ async function save(page: Page) {
     page.waitForResponse(
       (r) => r.request().method() === 'POST' && r.url().includes('/committees/'),
     ),
-    page.getByRole('button', { name: 'Save committee', exact: true }).click(),
+    page.getByRole('button', { name: 'Save team', exact: true }).click(),
   ]);
   await page.waitForLoadState('load');
   return response;
@@ -97,7 +97,7 @@ async function exercise(enabled: boolean) {
     const page = await context.newPage();
     assert.equal((await page.goto(`${ORIGIN}/committees/events/settings/`))?.status(), 200);
     await page.getByText('Account connections', { exact: true }).click();
-    const committee = page.getByLabel('Committee Discord role', { exact: true }),
+    const committee = page.getByLabel('Team Discord role', { exact: true }),
       lead = page.getByLabel('Lead Discord role (optional)', { exact: true });
     assert.equal(await committee.isDisabled(), !enabled);
     assert.equal(await lead.isDisabled(), !enabled);
@@ -128,7 +128,7 @@ async function exercise(enabled: boolean) {
         .locator('option')
         .allTextContents()
         .then((x) => x.join('|')),
-      'No committee role|Events|Events leads',
+      'No team role|Events|Events leads',
     );
     assert.ok(!/\d{17,20}|fixture-token/.test(await page.locator('body').innerText()));
     const bounds = await committee.boundingBox();

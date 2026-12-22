@@ -1,0 +1,63 @@
+---
+// The team's next meeting. It goes in every welcome email and on each member's account.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { formatDay, lasVegasDay } from '@lasvegasfortransit/platform-core/las-vegas-day';
+import { MEETING_LIMIT, type TeamDetails } from '@lasvegasfortransit/platform-storage/team-details';
+import Button from '../../../site/src/components/app/Button.astro';
+interface Props {
+  team: TeamDetails;
+  token: string;
+  invalid: boolean;
+}
+const { team, token, invalid } = Astro.props;
+---
+
+<section id="meeting" class="staff-section" aria-labelledby="meeting-heading">
+  <h2 id="meeting-heading">{t('staff.team.nextMeeting')}</h2>
+  {
+    team.nextMeetingOn ? (
+      <p>
+        <strong>{formatDay(team.nextMeetingOn)}</strong>
+        {team.nextMeetingDetails && <span class="block">{team.nextMeetingDetails}</span>}
+      </p>
+    ) : (
+      <p class="staff-help">{t('staff.team.noMeeting')}</p>
+    )
+  }
+  {
+    invalid && (
+      <p role="alert" class="staff-error">
+        {t('staff.team.meetingInvalid')}
+      </p>
+    )
+  }
+  <details class="staff-disclosure" open={invalid || !team.nextMeetingOn}>
+    <summary>{t('staff.team.changeMeeting')}</summary>
+    <form method="post" action={`/committees/${team.id}/#meeting`} class="staff-form">
+      <input type="hidden" name="token" value={token} />
+      <input type="hidden" name="action" value="meeting" />
+      <div class="staff-date-field">
+        <label for="meeting_on">{t('staff.team.meetingOn')}</label>
+        <input
+          id="meeting_on"
+          name="meeting_on"
+          type="date"
+          min={lasVegasDay(new Date())}
+          value={team.nextMeetingOn ?? ''}
+        />
+      </div>
+      <div>
+        <label for="meeting_details">{t('staff.team.meetingDetails')}</label>
+        <input
+          id="meeting_details"
+          name="meeting_details"
+          maxlength={MEETING_LIMIT}
+          value={team.nextMeetingDetails}
+          aria-describedby="meeting-hint"
+        />
+        <p id="meeting-hint" class="staff-help">{t('staff.team.meetingHint')}</p>
+      </div>
+      <Button variant="secondary">{t('staff.team.meetingSave')}</Button>
+    </form>
+  </details>
+</section>

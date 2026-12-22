@@ -1,3 +1,90 @@
 ---
-return Astro.redirect('/people/', 303);
+// The first screen: everything waiting on this person, the longest overdue first, with one
+// button per row. JourneyService.needsYou decides what belongs here.
+import { needReason } from '@lasvegasfortransit/platform-core/need-reason';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { JourneyService } from '@lasvegasfortransit/platform-storage/volunteer-journeys';
+import StaffLayout from '../layouts/StaffLayout.astro';
+import {
+  deadline,
+  dueDay,
+  ledTeams,
+  needAction,
+  needLink,
+  needOwner,
+  toneClass,
+} from '../lib/volunteers';
+import { messageResponse } from '../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
+const teams = await ledTeams(staff);
+const { items, overdue, tasksInProgress } = await new JourneyService(staff.db).needsYou(
+  staff.actor,
+);
+const rows = items.map((need) => ({
+  need,
+  name:
+    need.name ||
+    (need.kind === 'failed_alerts' ? t('staff.volunteers.alerts') : t('staff.volunteers.emails')),
+  due: deadline(dueDay(need.dueAt)),
+  owner: teams === null ? needOwner(need) : null,
+}));
 ---
+
+<StaffLayout
+  title={t('staff.volunteers.needsYou')}
+  description={teams === null
+    ? t('staff.volunteers.needsYouAll')
+    : t('staff.volunteers.needsYouTeams', { teams })}
+>
+  <section class="staff-queue-header" aria-label={t('staff.volunteers.summary')}>
+    <dl class="staff-stat-row">
+      <div class="staff-stat">
+        <dt>
+          {teams === null ? t('staff.volunteers.waitingAll') : t('staff.volunteers.waiting')}
+        </dt>
+        <dd>{items.length}</dd>
+      </div>
+      <div class:list={['staff-stat', overdue > 0 && 'staff-stat-attention']}>
+        <dt>{t('staff.volunteers.overdue')}</dt>
+        <dd>{overdue}</dd>
+      </div>
+      <div class="staff-stat">
+        <dt><a href="/tasks/">{t('staff.volunteers.working')}</a></dt>
+        <dd>{tasksInProgress}</dd>
+      </div>
+    </dl>
+  </section>
+  {
+    rows.length > 0 ? (
+      <ul class="staff-welcome-list staff-volunteer-list" aria-label={t('staff.volunteers.list')}>
+        {rows.map(({ need, name, due, owner }) => (
+          <li class="staff-welcome-row">
+            <div>
+              <a href={needLink(need)} class="staff-person-link">
+                {name}
+              </a>
+              <p class="staff-volunteer-reason">{needReason(need)}</p>
+              {owner && <p class="staff-welcome-meta">{t('staff.volunteers.owner', { owner })}</p>}
+            </div>
+            <p class:list={['staff-status', toneClass[due.tone]]}>{due.label}</p>
+            <div class="staff-welcome-action">
+              <a
+                href={needLink(need)}
+                class="staff-secondary-button"
+                aria-label={t('staff.volunteers.actionFor', { action: needAction(need), name })}
+              >
+                {needAction(need)}
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="staff-empty">
+        <h2>{t('staff.volunteers.empty')}</h2>
+        <p>{t('staff.volunteers.emptyBody')}</p>
+      </div>
+    )
+  }
+</StaffLayout>

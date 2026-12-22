@@ -137,32 +137,20 @@ export async function exerciseMemberSummary(
   await people.withdrawConsent(person.id, {
     scope: 'newsletter',
     source: 'account',
-    withdrawnAt: '2025-02-10T12:00:00Z',
+    withdrawnAt: new Date().toISOString(),
   });
   await page.reload();
+  assert.equal(await summary.getByText('Newsletter off', { exact: true }).isVisible(), true);
   assert.equal(
-    await summary
-      .getByText('Unsubscribed from LVBT updates Feb 10, 2025.', { exact: true })
-      .isVisible(),
+    await summary.getByText('Member since Mar 15, 2024', { exact: true }).isVisible(),
     true,
   );
-  assert.equal(await summary.getByText('Former member', { exact: true }).isVisible(), true);
+  assert.equal(
+    await summary.getByText('Former member', { exact: true }).count(),
+    0,
+    'turning off the newsletter does not end membership',
+  );
   assert.equal(await summary.getByText('Left mailing list', { exact: true }).count(), 0);
-  await fixture.db
-    .prepare(
-      "UPDATE consent_records SET withdrawn_time_basis='observed' WHERE person_id=? AND withdrawn_at IS NOT NULL",
-    )
-    .bind(person.id)
-    .run();
-  await page.reload();
-  assert.equal(
-    await summary
-      .getByText('Unsubscribe recorded Feb 10, 2025. The original change date wasn’t provided.', {
-        exact: true,
-      })
-      .isVisible(),
-    true,
-  );
   assert.equal(await summary.getByText(/^Left LVBT /).count(), 0);
   await page.getByText('Record history', { exact: true }).click();
   assert.equal(
@@ -179,13 +167,14 @@ export async function exerciseMemberSummary(
     true,
     'older participation remains visible despite newer unrelated record activity',
   );
-  await people.recordConsent(person.id, { ...consent, givenAt: '2026-01-20T12:00:00Z' });
+  await people.recordConsent(person.id, { ...consent, givenAt: new Date().toISOString() });
   await page.reload();
   assert.equal(
-    await summary.getByText('Member since Jan 20, 2026', { exact: true }).isVisible(),
+    await summary.getByText('Member since Mar 15, 2024', { exact: true }).isVisible(),
     true,
+    'turning the newsletter back on does not restart membership',
   );
-  assert.equal(await summary.getByText('Member since Mar 15, 2024', { exact: true }).count(), 0);
+  assert.equal(await summary.getByText('Newsletter on', { exact: true }).isVisible(), true);
   for (const committeeId of ['events', 'advocacy']) {
     const assigned = await fixture.committees.assign({
       personId: person.id,
@@ -248,7 +237,7 @@ export async function exerciseMemberSummary(
       assert.ok(link && remove);
       assert.ok(link.height >= 44 && remove.height >= 44);
       const add = await associationForm
-        .getByRole('button', { name: 'Add to committee', exact: true })
+        .getByRole('button', { name: 'Add to team', exact: true })
         .boundingBox();
       const signOut = await signOutBox(page);
       assert.ok(add && signOut);
@@ -269,9 +258,7 @@ export async function exerciseMemberSummary(
       path: `${fixture.root}/test-results/staff/member-summary-${name}.png`,
     });
     const contact = await page.getByRole('region', { name: 'Contact', exact: true }).boundingBox();
-    const committees = await page
-      .getByRole('region', { name: 'Teams and groups', exact: true })
-      .boundingBox();
+    const committees = await page.getByRole('region', { name: 'Teams', exact: true }).boundingBox();
     assert.ok(contact && committees);
     assertContactPlacement(contact, committees, width);
     const cells = page.locator('.staff-contact-details > div');

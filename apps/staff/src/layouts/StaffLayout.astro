@@ -59,13 +59,27 @@ if (staff && consoleVisible) {
   const manage = can(staff.actor, 'staff_admin.manage');
   navGroups.push(
     {
-      label: t('staff.navigation.groupPeople'),
+      label: t('staff.navigation.groupVolunteers'),
       items: [
-        item('/people/', t('staff.navigation.members'), ['/people']),
-        ...(welcomeVisible(staff) ? [item('/welcome/', t('staff.navigation.welcome'))] : []),
+        item('/', t('staff.navigation.needsYou'), ['/tasks', '/suggest', '/emails']),
+        item('/pipeline/', t('staff.navigation.pipeline')),
         ...(applicationsVisible(staff)
           ? [item('/applications/', t('staff.applications.navigation'))]
           : []),
+        ...(welcomeVisible(staff) ? [item('/welcome/', t('staff.navigation.welcome'))] : []),
+      ],
+    },
+    {
+      label: t('staff.navigation.groupOpenings'),
+      items: [
+        item('/openings/roles/', t('staff.openings.title.role')),
+        item('/openings/projects/', t('staff.openings.title.project')),
+      ],
+    },
+    {
+      label: t('staff.navigation.groupPeople'),
+      items: [
+        item('/people/', t('staff.navigation.members'), ['/people']),
         item('/committees/', t('staff.navigation.committees')),
       ],
     },
@@ -107,6 +121,7 @@ if (staff && consoleVisible) {
 }
 const groups = navGroups.filter((group) => group.items.length);
 const current = (entry: NavItem) =>
+  path === entry.href ||
   entry.match.some((prefix) => path === prefix || path.startsWith(prefix.replace(/\/?$/, '/')))
     ? 'page'
     : undefined;

@@ -102,7 +102,7 @@ export async function exerciseAccountAccess(page: Page, fixture: Fixture) {
   await page
     .getByLabel('Reason for leaving Events Committee', { exact: true })
     .selectOption('stepped_back');
-  await submit(page, 'Remove from committee');
+  await submit(page, 'Remove from team');
   const ended = await fixture.db
     .prepare('SELECT ended_at FROM committee_assignments WHERE id=?')
     .bind(assigned.value.id)
@@ -158,7 +158,7 @@ export async function exerciseLeadAccountAccess(page: Page, fixture: Fixture) {
   );
   assert.equal(await accounts.locator('.staff-account-row').count(), 0);
   assert.equal(await accounts.getByRole('button', { name: 'Try again', exact: true }).count(), 0);
-  assert.equal(await accounts.getByText('Remove from committee', { exact: true }).count(), 0);
+  assert.equal(await accounts.getByText('Remove from team', { exact: true }).count(), 0);
   assert.equal(await accounts.getByText('Advocacy Team', { exact: true }).count(), 0);
   assert.equal(
     await page.getByRole('link', { name: 'Download member record', exact: true }).count(),

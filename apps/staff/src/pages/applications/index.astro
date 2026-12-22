@@ -6,15 +6,16 @@ import { t } from '@lasvegasfortransit/platform-core/messages';
 import { CommitteeApplicationService } from '@lasvegasfortransit/platform-storage/committee-applications';
 import {
   applicantName,
-  applicationDay,
+  applicationDeadline,
+  applicationDecision,
   applicationTarget,
-  applicationWaiting,
   applicationsVisible,
 } from '../../lib/applications';
+import { toneClass } from '../../lib/volunteers';
 import { messageResponse } from '../../lib/responses';
 const staff = Astro.locals.staff;
 if (!staff || !applicationsVisible(staff))
-  return messageResponse("You don't have access to this", 403);
+  return messageResponse(t('staff.common.accessDenied'), 403);
 const service = new CommitteeApplicationService(staff.db);
 const showDecided = Astro.url.searchParams.get('view') === 'decided';
 const waiting = await service.queue(staff.actor);
@@ -32,6 +33,7 @@ const items = showDecided ? await service.decided(staff.actor) : waiting;
     <a href="/applications/?view=decided" aria-current={showDecided ? 'page' : undefined}>
       {t('staff.applications.decidedTab')}
     </a>
+    {staff.actor.staffAdmin && <a href="/applications/alerts/">{t('staff.alerts.title')}</a>}
   </nav>
   {
     items.length ? (
@@ -47,11 +49,7 @@ const items = showDecided ? await service.decided(staff.actor) : waiting;
               <a href={`/applications/${application.id}/`} class="staff-person-link">
                 {applicantName(application)}
               </a>
-              <p class="staff-welcome-meta">
-                {applicationTarget(application)}
-                {showDecided &&
-                  ` · ${t('staff.applications.decidedDate', { date: applicationDay(application.decidedAt) })}`}
-              </p>
+              <p class="staff-welcome-meta">{applicationTarget(application)}</p>
             </div>
             {showDecided ? (
               <p
@@ -60,16 +58,11 @@ const items = showDecided ? await service.decided(staff.actor) : waiting;
                   application.state !== 'accepted' && 'staff-status-neutral',
                 ]}
               >
-                {application.state === 'accepted'
-                  ? t('staff.applications.accepted', { name: application.decidedByName ?? '' })
-                  : application.state === 'declined'
-                    ? t('staff.applications.declined', { name: application.decidedByName ?? '' })
-                    : t('staff.applications.withdrawn')}
+                {applicationDecision(application)}
               </p>
             ) : (
-              <p class:list={['staff-status', application.overdue && 'staff-status-attention']}>
-                {applicationWaiting(application)}
-                {application.overdue && ` · ${t('staff.applications.overdue')}`}
+              <p class:list={['staff-status', toneClass[applicationDeadline(application).tone]]}>
+                {applicationDeadline(application).label}
               </p>
             )}
             <div class="staff-welcome-action">

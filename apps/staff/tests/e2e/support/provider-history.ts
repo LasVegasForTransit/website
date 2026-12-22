@@ -116,7 +116,8 @@ export async function exerciseProviderHistory(
     await page.goto(`${ORIGIN}/people/${personId}/`);
     const facts = page.getByRole('region', { name: 'Member summary', exact: true });
     assert.equal(await facts.getByText('Former member', { exact: true }).isVisible(), true);
-    assert.equal(await facts.getByText(/^Unsubscribed from LVBT updates /).isVisible(), true);
+    assert.equal(await facts.getByText(/^Left LVBT /).isVisible(), true);
+    assert.equal(await facts.getByText('Newsletter off', { exact: true }).isVisible(), true);
     assert.equal(await page.getByText('Access history', { exact: true }).count(), 0);
     assert.equal(await page.getByText('Discord access granted', { exact: true }).count(), 0);
     assert.equal(await page.getByText('Discord access removed', { exact: true }).count(), 0);

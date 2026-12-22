@@ -1,0 +1,45 @@
+---
+// The task a lead gives, and the day to finish it by.
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { TASK_LIMITS } from '@lasvegasfortransit/platform-storage/volunteer-tasks';
+import { taskDays } from '../lib/task-form';
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+const days = taskDays();
+---
+
+<div>
+  <label for="task_title">{label}</label>
+  <input
+    id="task_title"
+    name="task_title"
+    maxlength={TASK_LIMITS.title}
+    required
+    aria-describedby="task-title-hint"
+  />
+  <p id="task-title-hint" class="staff-help">{t('staff.applications.taskHint')}</p>
+</div>
+<div>
+  <label for="task_details">{t('staff.applications.taskDetails')}</label>
+  <textarea
+    id="task_details"
+    name="task_details"
+    rows="3"
+    maxlength={TASK_LIMITS.details}
+    aria-describedby="task-details-hint"></textarea>
+  <p id="task-details-hint" class="staff-help">{t('staff.tasks.notesHint')}</p>
+</div>
+<div class="staff-date-field">
+  <label for="due_on">{t('staff.applications.finishBy')}</label>
+  <input
+    id="due_on"
+    name="due_on"
+    type="date"
+    required
+    min={days.min}
+    max={days.max}
+    value={days.usual}
+  />
+</div>

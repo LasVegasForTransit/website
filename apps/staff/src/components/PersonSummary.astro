@@ -1,4 +1,5 @@
 ---
+// Membership and the newsletter are separate: someone can turn the newsletter off and stay.
 import type { StaffPerson } from '@lasvegasfortransit/platform-storage/staff-people';
 import { t, formatFullDate } from '@lasvegasfortransit/platform-core/messages';
 import { MEMBERSHIP_LABELS } from '../lib/people';
@@ -6,39 +7,25 @@ interface Props {
   profile: StaffPerson;
 }
 const { profile } = Astro.props;
-const newsletter = profile.consents.filter((consent) => consent.scope === 'newsletter');
-const active = newsletter.filter((consent) => consent.withdrawn_at === null);
-const since = active
-  .map((consent) => consent.given_at)
-  .filter((date) => Number.isFinite(Date.parse(date)))
-  .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
-const left = newsletter
-  .filter((consent) => consent.withdrawn_at && Number.isFinite(Date.parse(consent.withdrawn_at)))
-  .sort((a, b) => Date.parse(b.withdrawn_at!) - Date.parse(a.withdrawn_at!))[0];
-const membershipLabel = MEMBERSHIP_LABELS[profile.person.membership_status];
-const date = profile.person.membership_status === 'member' ? since : left?.withdrawn_at;
-const explanation =
-  profile.person.membership_status === 'member'
-    ? since
-      ? t('staff.profile.memberSince', { date: formatFullDate(new Date(since)) })
-      : t('staff.profile.memberUpdates')
-    : profile.person.membership_status === 'former_member'
-      ? left?.withdrawn_at
-        ? left.withdrawn_time_basis === 'observed'
-          ? t('staff.profile.unsubscribeRecorded', {
-              date: formatFullDate(new Date(left.withdrawn_at)),
-            })
-          : t('staff.profile.unsubscribedOn', {
-              date: formatFullDate(new Date(left.withdrawn_at)),
-            })
-        : t('staff.profile.formerUpdates')
-      : t('staff.profile.noSignup');
+const { membership_status: status } = profile.person;
+const { memberSince, leftAt, newsletterOn } = profile.standing;
+const date = status === 'member' ? memberSince : status === 'former_member' ? leftAt : null;
+const explanation = date
+  ? t(status === 'member' ? 'staff.profile.memberSince' : 'staff.profile.leftOn', {
+      date: formatFullDate(new Date(date)),
+    })
+  : status === 'not_member'
+    ? t('staff.profile.noSignup')
+    : null;
 ---
 
 <section aria-label={t('staff.profile.summary')} class="staff-member-membership">
   <h2>{t('staff.profile.membership')}</h2>
-  <p class="staff-membership-state"><strong>{membershipLabel}</strong></p>
+  <p class="staff-membership-state"><strong>{MEMBERSHIP_LABELS[status]}</strong></p>
   <p class="staff-membership-explanation">
     {date ? <time datetime={date}>{explanation}</time> : explanation}
+    <span class="block">
+      {newsletterOn ? t('staff.profile.newsletterOn') : t('staff.profile.newsletterOff')}
+    </span>
   </p>
 </section>

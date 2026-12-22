@@ -6,7 +6,7 @@ import { InvalidCursor } from '@lasvegasfortransit/platform-storage/staff-histor
 import type { Page } from '@lasvegasfortransit/platform-core/staff-types';
 import type { WelcomeQueueRow } from '@lasvegasfortransit/platform-core/welcome';
 import { t } from '@lasvegasfortransit/platform-core/messages';
-import { welcomeName, welcomeSource, welcomeInterestLabels } from '../../lib/welcome';
+import { welcomeName, welcomeSource } from '../../lib/welcome';
 import { messageResponse } from '../../lib/responses';
 import { issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
 import { ulid } from '@lasvegasfortransit/platform-core/ids';
@@ -43,10 +43,7 @@ for (const item of open)
 const more = page.nextCursor ? '+' : '';
 ---
 
-<StaffLayout
-  title="Welcome new members"
-  description="Say hello and help new members find their place. Those waiting longest come first."
->
+<StaffLayout title={t('staff.welcome.title')} description={t('staff.welcome.description')}>
   <div class="space-y-4">
     {
       error && (
@@ -146,7 +143,7 @@ const more = page.nextCursor ? '+' : '';
                   {person.interests.length > 0 && (
                     <p class="staff-welcome-meta">
                       {t('staff.welcome.interests', {
-                        interests: welcomeInterestLabels(person.interests),
+                        interests: person.interests.join(', '),
                       })}
                     </p>
                   )}

@@ -18,6 +18,11 @@ import PersonParticipation from '../../../components/PersonParticipation.astro';
 import { staffParticipation } from '@lasvegasfortransit/platform-storage/staff-participation';
 import PersonRecord from '../../../components/PersonRecord.astro';
 import PersonSummary from '../../../components/PersonSummary.astro';
+import PersonNextStep from '../../../components/PersonNextStep.astro';
+import { journeyFor } from '@lasvegasfortransit/platform-storage/volunteer-journeys';
+import { memberInterests } from '@lasvegasfortransit/platform-storage/member-preferences';
+import { hourSummary } from '@lasvegasfortransit/platform-storage/availability-hours';
+import { submitCheckIn } from '../../../lib/check-in';
 import MemberAccess from '../../../components/MemberAccess.astro';
 import { submitAccessAction, type AccessFeedback } from '../../../lib/account-access';
 import { submitCommittee, type CommitteeFeedback } from '../../../lib/committees';
@@ -62,6 +67,8 @@ if (Astro.request.method === 'POST') {
     const retried = await retryWorkspaceConsole(staff.db, staff.actor, profile.person.id);
     if (!retried) return messageResponse(t('staff.access.actionChanged'), 409);
     return Astro.redirect(Astro.url.pathname + Astro.url.search + '#accounts', 303);
+  } else if (action === 'check_in') {
+    return await submitCheckIn(await Astro.request.formData(), staff, profile.person.id);
   } else if (action === 'organization_role') {
     const result = await submitPersonRole(Astro.request, staff, profile.person.id);
     if (result instanceof Response) return result;
@@ -80,6 +87,9 @@ if (Astro.request.method === 'POST') {
   }
 }
 const { person } = profile;
+const journey = await journeyFor(staff.db, person.id);
+const interests = await memberInterests(staff.db, person.id);
+const free = hourSummary(interests.availableHours);
 const enrollment = await workspaceEnrollment(staff.db, person.id);
 const participation = await staffParticipation(staff.db, staff.actor.personId, person.id);
 if (!participation) return messageResponse(t('staff.common.accessDenied'), 404);
@@ -141,6 +151,7 @@ const combinations = await personMerges(staff.db, staff.actor, person.id);
       </p>
     )
   }
+  {journey && <PersonNextStep journey={journey} />}
   <div class="staff-member-profile">
     <PersonSummary profile={profile} />
     <div class="staff-profile">
@@ -170,6 +181,11 @@ const combinations = await personMerges(staff.db, staff.actor, person.id);
                   <dt>{t('staff.common.phone')}</dt>
                   <dd>
                     <a href={`tel:${person.phone}`}>{formatPhone(person.phone)}</a>
+                    <span class="staff-facts-note">
+                      {profile.standing.mayCall
+                        ? t('staff.applications.phoneOk')
+                        : t('staff.applications.phoneNo')}
+                    </span>
                   </dd>
                 </>
               </div>
@@ -185,6 +201,26 @@ const combinations = await personMerges(staff.db, staff.actor, person.id);
                     {(regionName(person.region_id) ?? person.place_name) &&
                       ` · ${regionName(person.region_id) ?? person.place_name}`}
                   </dd>
+                </>
+              </div>
+            )
+          }
+          {
+            interests.teams.length > 0 && (
+              <div>
+                <>
+                  <dt>{t('staff.applications.interested')}</dt>
+                  <dd>{interests.teams.map((team) => team.name).join(', ')}</dd>
+                </>
+              </div>
+            )
+          }
+          {
+            free && (
+              <div>
+                <>
+                  <dt>{t('staff.applications.availability')}</dt>
+                  <dd>{free}</dd>
                 </>
               </div>
             )

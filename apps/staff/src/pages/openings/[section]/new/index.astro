@@ -1,0 +1,33 @@
+---
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import OpeningForm from '../../../../components/OpeningForm.astro';
+import StaffLayout from '../../../../layouts/StaffLayout.astro';
+import {
+  openingSection,
+  sectionKind,
+  submitOpening,
+  type OpeningFeedback,
+} from '../../../../lib/openings';
+import { messageResponse } from '../../../../lib/responses';
+const staff = Astro.locals.staff;
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
+const kind = sectionKind(Astro.params.section);
+if (!kind) return messageResponse(t('staff.common.accessDenied'), 404);
+let feedback: OpeningFeedback | undefined;
+if (Astro.request.method === 'POST') {
+  const result = await submitOpening(Astro.request, staff, kind, null);
+  if (result instanceof Response) return result;
+  feedback = result;
+  Astro.response.status = 400;
+}
+---
+
+<StaffLayout
+  title={t(`staff.openings.add.${kind}`)}
+  description={t(`staff.openings.newBody.${kind}`)}
+>
+  <a slot="breadcrumb" href={openingSection(kind)} class="staff-back"
+    >← {t(`staff.openings.title.${kind}`)}</a
+  >
+  <OpeningForm kind={kind} current={null} feedback={feedback} />
+</StaffLayout>

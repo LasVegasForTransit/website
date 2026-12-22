@@ -8,8 +8,15 @@ import { MEMBERSHIP_LABELS } from '../../../lib/people';
 import { displayLabel } from '../../../lib/presentation';
 import { welcomeName } from '../../../lib/welcome';
 import { messageResponse } from '../../../lib/responses';
+import { t } from '@lasvegasfortransit/platform-core/messages';
+import { issueFormToken } from '@lasvegasfortransit/platform-storage/form-tokens';
+import { teamDetails } from '@lasvegasfortransit/platform-storage/team-details';
+import InstantJoin from '../../../components/InstantJoin.astro';
+import TeamInterested from '../../../components/TeamInterested.astro';
+import TeamMeeting from '../../../components/TeamMeeting.astro';
+import { submitTeamAction } from '../../../lib/team-actions';
 const staff = Astro.locals.staff;
-if (!staff) return messageResponse("You don't have access to this", 403);
+if (!staff) return messageResponse(t('staff.common.accessDenied'), 403);
 let view;
 const cursor = Astro.url.searchParams.get('cursor');
 const pastCursor = Astro.url.searchParams.get('past');
@@ -24,6 +31,16 @@ try {
 }
 if (!view) return messageResponse("You don't have access to this", 404);
 const { committee, current, past } = view;
+let meetingInvalid = false;
+if (Astro.request.method === 'POST') {
+  const result = await submitTeamAction(Astro.request, staff, committee.id);
+  if (result instanceof Response) return result;
+  meetingInvalid = true;
+  Astro.response.status = 400;
+}
+const team = await teamDetails(staff.db, committee.id);
+const leads = can(staff.actor, 'committee.assign', { committeeId: committee.id });
+const teamToken = leads ? await issueFormToken(staff.db, staff.actor, `team:${committee.id}`) : '';
 function moreLink(key: string, cursor: string) {
   const url = new URL(Astro.url);
   url.searchParams.set(key, cursor);
@@ -32,12 +49,17 @@ function moreLink(key: string, cursor: string) {
 ---
 
 <StaffLayout title={committee.name} description={committee.description || undefined}>
-  <a slot="breadcrumb" href="/committees/" class="staff-back">← Teams and groups</a>
+  <a slot="breadcrumb" href="/committees/" class="staff-back">← Teams</a>
   {
     can(staff.actor, 'committee.settings') && (
       <a slot="heading-meta" href={`/committees/${committee.id}/settings/`} class="staff-edit-link">
-        Edit committee
+        Edit team
       </a>
+    )
+  }
+  {
+    team && leads && committee.id !== 'board' && (
+      <TeamMeeting team={team} token={teamToken} invalid={meetingInvalid} />
     )
   }
   {
@@ -60,10 +82,10 @@ function moreLink(key: string, cursor: string) {
   {
     can(staff.actor, 'committee.assign', { committeeId: committee.id }) &&
       committee.acceptingMembers && (
-        <p class="staff-help">Members can be part of more than one committee.</p>
+        <p class="staff-help">Members can be part of more than one team.</p>
       )
   }
-  <ul class="staff-team-roster" aria-label="Current committee members">
+  <ul class="staff-team-roster" aria-label="Current team members">
     {
       current.items.map((person) => (
         <li>
@@ -96,6 +118,16 @@ function moreLink(key: string, cursor: string) {
       <a href={moreLink('cursor', current.nextCursor)} class="staff-next">
         Next page →
       </a>
+    )
+  }
+  {
+    leads && committee.id !== 'board' && (
+      <TeamInterested teamId={committee.id} teamName={committee.name} />
+    )
+  }
+  {
+    team && staff.actor.staffAdmin && committee.id !== 'board' && (
+      <InstantJoin team={team} token={teamToken} />
     )
   }
   {
