@@ -41,7 +41,7 @@ void test('candidate and activation smoke include marker and browser resources i
   const origin = `http://127.0.0.1:${address.port}`;
   try {
     for (const [waitForPropagation, limit] of [
-      [false, 20],
+      [false, 24],
       [true, 32],
     ] as const) {
       received = 0;

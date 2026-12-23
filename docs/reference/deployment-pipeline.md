@@ -134,7 +134,7 @@ rejected before upload. The build payload cannot be promoted to production.
 
 Staging, PR publication and production promotion select the `hosted-acceptance` browser project. Its
 single test checks the marker, rendered assets, mobile navigation, a nested route and the
-missing-page response. Publication verification reserves 20 requests for candidate smoke, 64 for
+missing-page response. Publication verification reserves 24 requests for candidate smoke, 60 for
 hosted acceptance, and 32 for activated-origin smoke: at most 116 requests across all three stages.
 PR publication uses only the first two stages, for at most 84. The production workflow also performs
 four fixed precondition reads outside those stages, so its maximum is 120. Using `pnpm promote` adds
