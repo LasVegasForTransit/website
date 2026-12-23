@@ -66,7 +66,7 @@ the domain currently serves; record its originating Actions run ID for promotion
 A new build from `main` can replace this domain while review is ongoing. Review the version URL
 recorded in that run's upload step when you need to return to the selected build.
 
-Publication checks limit how many website requests each stage can send: 20 for candidate smoke, 64
+Publication checks limit how many website requests each stage can send: 24 for candidate smoke, 60
 for the representative browser test, and 32 for activated-origin smoke, totaling at most 116. Pull
 request publication omits activation, so its maximum is 84. The production workflow has four
 additional fixed precondition reads, giving a maximum of 120; `pnpm promote` adds one

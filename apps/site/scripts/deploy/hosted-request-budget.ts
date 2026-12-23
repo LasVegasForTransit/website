@@ -1,8 +1,8 @@
 import type { APIRequestContext, BrowserContext } from '@playwright/test';
 
 export const HOSTED_REQUEST_LIMIT = 116;
-export const HOSTED_ACCEPTANCE_LIMIT = 64;
-export const CANDIDATE_SMOKE_LIMIT = 20;
+export const HOSTED_ACCEPTANCE_LIMIT = 60;
+export const CANDIDATE_SMOKE_LIMIT = 24;
 export const ACTIVATED_SMOKE_LIMIT = 32;
 export const ACTIVATION_MARKER_LIMIT = 5;
 export const ACTIVATION_MARKER_WAIT_MS = 20_000;
